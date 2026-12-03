@@ -31,10 +31,37 @@ beforeEach(() => {
 });
 
 describe("GET /api/health", () => {
-  it("returns ok", async () => {
-    const res = await request(createApp()).get("/api/health");
+  it("returns ok without looking up the session", async () => {
+    const res = await request(createApp())
+      .get("/api/health")
+      .set("Cookie", "yume_session=valid-token");
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: "ok" });
+    expect(sessionFindFirstMock).not.toHaveBeenCalled();
+  });
+
+  it("logs probe timing when enabled without including request data", async () => {
+    vi.stubEnv("HEALTH_LOG_ENABLED", "true");
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+
+    try {
+      await request(createApp())
+        .get("/api/health?token=query-secret")
+        .set("Cookie", "yume_session=cookie-secret")
+        .expect(200);
+
+      expect(log).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(log.mock.calls[0]?.[0] ?? "{}")).toEqual({
+        event: "health_ping",
+        method: "GET",
+        path: "/api/health",
+        status: 200,
+        durationMs: expect.any(Number),
+      });
+    } finally {
+      log.mockRestore();
+      vi.unstubAllEnvs();
+    }
   });
 });
 

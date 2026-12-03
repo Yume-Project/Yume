@@ -58,6 +58,7 @@ pnpm install
 
 # Tạo file môi trường
 cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
 
 # Khởi động Database & Mailpit
 docker compose up -d
@@ -88,6 +89,17 @@ pnpm dev
 | Web App    | http://localhost:5173            |
 | API Health | http://localhost:3000/api/health |
 | Mailpit UI | http://localhost:8025            |
+
+Web dùng đường dẫn tương đối `/api` và `/uploads`. Khi chạy Vite,
+`API_PROXY_TARGET` trong `apps/web/.env` là địa chỉ backend. Đặt
+`WEB_BASE_URL` trong `apps/api/.env` theo URL người dùng mở trên trình duyệt
+để cấu hình CORS và tạo liên kết xác minh. Email xác minh cần thêm
+`SMTP_HOST`, `SMTP_PORT` và `SMTP_FROM`.
+
+`/api/health` kiểm tra API có phản hồi và không truy vấn cơ sở dữ liệu. Đặt
+`HEALTH_LOG_ENABLED=true` để ghi trạng thái HTTP và thời gian xử lý mỗi lần
+kiểm tra. Log khởi động ghi cổng lắng nghe và mã commit nếu có
+`RENDER_GIT_COMMIT` hoặc `GIT_COMMIT_SHA`.
 
 _Lưu ý: Nếu bạn có thay đổi cấu trúc Database (sửa file `schema.prisma`), hãy nhớ chạy `pnpm db:migrate` lại._
 
