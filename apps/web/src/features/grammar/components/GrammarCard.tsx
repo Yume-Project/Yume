@@ -1,33 +1,31 @@
-import { Link } from "react-router";
 import type { GrammarListItem } from "@app/shared";
-import type { GrammarListLocationState } from "../pages/GrammarListPage";
 
-type GrammarCardProps = {
+export default function GrammarCard({
+  grammar,
+  selected,
+  onSelect,
+}: {
   grammar: GrammarListItem;
-  listState?: GrammarListLocationState;
-};
-
-function GrammarCard({ grammar, listState }: GrammarCardProps) {
+  selected: boolean;
+  onSelect: () => void;
+}) {
   return (
-    <Link
-      to={`/grammar/${grammar.id}`}
-      state={listState}
-      className="grammar-card"
+    <button
+      type="button"
+      className="grammar-lookup-row"
+      aria-pressed={selected}
+      onClick={onSelect}
     >
-      <div className="grammar-card-top">
-        <h2 className="grammar-pattern" lang="ja">
-          {grammar.pattern}
-        </h2>
-        {grammar.jlpt && (
-          <span className={`grammar-jlpt grammar-jlpt-n${grammar.jlpt}`}>
-            N{grammar.jlpt}
-          </span>
-        )}
-      </div>
-      <p className="grammar-title">{grammar.title}</p>
-      <p className="grammar-meaning">{grammar.meaning}</p>
-    </Link>
+      <span className="grammar-lookup-row-copy">
+        <strong lang="ja">{grammar.pattern}</strong>
+        <span>{grammar.meaning}</span>
+      </span>
+      {grammar.jlpt && (
+        <span className="grammar-lookup-level">N{grammar.jlpt}</span>
+      )}
+      <span className="grammar-lookup-chevron" aria-hidden="true">
+        ›
+      </span>
+    </button>
   );
 }
-
-export default GrammarCard;

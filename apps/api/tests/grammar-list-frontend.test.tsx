@@ -5,6 +5,7 @@ import { createElement } from "../../web/node_modules/react/index.js";
 import { renderToStaticMarkup } from "../../web/node_modules/react-dom/server.js";
 import type { GrammarListItem } from "@app/shared";
 import GrammarCard from "../../web/src/features/grammar/components/GrammarCard.js";
+import GrammarPreview from "../../web/src/features/grammar/components/GrammarPreview.js";
 import GrammarListPage, {
   type GrammarListLocationState,
 } from "../../web/src/features/grammar/pages/GrammarListPage.js";
@@ -41,11 +42,13 @@ const grammar: GrammarListItem = {
 };
 
 describe("grammar list frontend", () => {
-  it("renders the styled search bar", () => {
+  it("renders search, the JLPT filter, and a submit button", () => {
     const markup = renderWithRouter(createElement(GrammarListPage));
 
-    expect(markup).toContain('class="grammar-search"');
-    expect(markup).toContain("Tất cả cấp độ");
+    expect(markup).toContain('role="search"');
+    expect(markup).toContain('type="search"');
+    expect(markup).toContain("Tất cả");
+    expect(markup).toMatch(/<button type="submit"[^>]*>Tìm kiếm<\/button>/);
   });
 
   it("restores keyword and JLPT level when coming back from a detail page", () => {
@@ -57,24 +60,50 @@ describe("grammar list frontend", () => {
 
     expect(markup).toContain('value="được"');
     expect(markup).toMatch(/<option value="4" selected="">N4<\/option>/);
-    expect(markup).toContain("Kết quả tìm kiếm");
+    expect(markup).toContain('aria-label="Xóa tìm kiếm"');
   });
 
   it("starts with an empty search when opened directly", () => {
     const markup = renderWithRouter(createElement(GrammarListPage));
 
     expect(markup).toContain('value=""');
-    expect(markup).toContain("Tổng số ngữ pháp");
+    expect(markup).not.toContain('aria-label="Xóa tìm kiếm"');
   });
 
-  it("renders a card with pattern, JLPT badge, title and meaning", () => {
-    const markup = renderWithRouter(createElement(GrammarCard, { grammar }));
+  it("renders a selectable result with the pattern, JLPT, and meaning", () => {
+    const markup = renderWithRouter(
+      createElement(GrammarCard, {
+        grammar,
+        selected: true,
+        onSelect: () => {},
+      }),
+    );
+
+    expect(markup).toContain('aria-pressed="true"');
+    expect(markup).toContain(">N4</span>");
+    expect(markup).toContain("〜てもいいです");
+    expect(markup).toContain("Làm ~ cũng được");
+  });
+
+  it("shows the saved example and translation in the preview with a detail link", () => {
+    const markup = renderWithRouter(
+      createElement(GrammarPreview, {
+        grammar,
+        listState: { jlpt: "4", selectedId: grammar.id },
+        example: {
+          id: 8,
+          japanese: "ここに座ってもいいです。",
+          vietnamese: "Bạn có thể ngồi đây.",
+        },
+        isLoading: false,
+      }),
+    );
 
     expect(markup).toContain('href="/grammar/15"');
-    expect(markup).toContain('class="grammar-card-top"');
-    expect(markup).toContain("grammar-jlpt grammar-jlpt-n4");
-    expect(markup).toContain("〜てもいいです");
     expect(markup).toContain("Xin phép, cho phép");
-    expect(markup).toContain("Làm ~ cũng được");
+    expect(markup).toContain(
+      '<blockquote lang="ja">ここに座ってもいいです。</blockquote>',
+    );
+    expect(markup).toContain("<figcaption>Bạn có thể ngồi đây.</figcaption>");
   });
 });
