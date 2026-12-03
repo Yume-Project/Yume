@@ -3,14 +3,23 @@ import { Link } from "react-router";
 import Navbar from "../../../components/Navbar";
 import ConfirmDialog from "../../kanji/components/ConfirmDialog";
 import { useAuth } from "../../../contexts/auth-context";
-import { fetchReadingList, deleteReading, type ReadingPassage } from "../api";
+import {
+  fetchReadingList,
+  deleteReading,
+  type ReadingListResponse,
+  type ReadingPassage,
+} from "../api";
+import ReadingCatalogCard from "../components/ReadingCatalogCard";
 import "./ReadingListPage.css";
+
+const LEVELS = [null, 5, 4, 3, 2, 1];
 
 export default function ReadingListPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
 
-  const [passages, setPassages] = useState<ReadingPassage[]>([]);
+  const [passages, setPassages] = useState<ReadingListResponse["passages"]>([]);
+  const [level, setLevel] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -86,145 +95,76 @@ export default function ReadingListPage() {
     }
   };
 
+  const visiblePassages =
+    level === null
+      ? passages
+      : passages.filter((passage) => passage.jlpt === level);
+
   return (
-    <div className="reading-page">
+    <div className="reading-catalog">
       <Navbar />
 
-      <main className="reading-main">
-        <section className="reading-hero">
-          <span className="reading-eyebrow">YUME JAPANESE LEARNING</span>
-          <h1>Luyện đọc tiếng Nhật</h1>
-          <p>
-            Khám phá các bài đọc tiếng Nhật theo cấp độ JLPT và nâng cao khả
-            năng đọc hiểu của bạn.
-          </p>
-        </section>
-
-        <section className="reading-content">
-          <div className="reading-section-heading">
-            <div>
-              <h2>Danh sách bài đọc</h2>
-              <p>Chọn nội dung phù hợp với trình độ tiếng Nhật của bạn.</p>
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-              <span className="reading-count">{passages.length} bài đọc</span>
-              {isAdmin && (
-                <Link
-                  to="/reading/new"
-                  style={{
-                    padding: "8px 16px",
-                    background: "var(--color-brand)",
-                    color: "white",
-                    textDecoration: "none",
-                    borderRadius: "8px",
-                    fontSize: "14px",
-                    fontWeight: "600",
-                  }}
-                >
-                  + Thêm bài đọc
-                </Link>
-              )}
-            </div>
+      <main className="reading-main reading-catalog-main">
+        <header className="reading-catalog-heading">
+          <div>
+            <h1>Luyện đọc tiếng Nhật</h1>
+            <p>Chọn bài đọc theo cấp độ JLPT của bạn.</p>
           </div>
-
-          {loading && (
-            <div className="reading-state">Đang tải danh sách bài đọc...</div>
+          {isAdmin && (
+            <Link to="/reading/new" className="reading-catalog-primary">
+              + Thêm bài đọc
+            </Link>
           )}
+        </header>
 
-          {!loading && error && (
-            <div className="reading-state reading-error">
+        <div className="reading-filters" role="group" aria-label="Cấp độ JLPT">
+          <span aria-hidden="true">Cấp độ JLPT</span>
+          <div className="reading-filter-options">
+            {LEVELS.map((option) => (
+              <button
+                key={option ?? "all"}
+                type="button"
+                aria-pressed={level === option}
+                onClick={() => setLevel(option)}
+              >
+                {option === null ? "Tất cả" : `N${option}`}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <section aria-label="Danh sách bài đọc" aria-busy={loading}>
+          {loading ? (
+            <div className="reading-state" role="status">
+              Đang tải danh sách bài đọc...
+            </div>
+          ) : error ? (
+            <div className="reading-state reading-error" role="alert">
               <p>{error}</p>
-              <button type="button" onClick={() => void handleRetry()}>
+              <button
+                type="button"
+                className="reading-catalog-primary"
+                onClick={() => void handleRetry()}
+              >
                 Thử lại
               </button>
             </div>
-          )}
-
-          {!loading && !error && passages.length === 0 && (
-            <div className="reading-state">Hiện chưa có bài đọc nào.</div>
-          )}
-
-          {!loading && !error && passages.length > 0 && (
+          ) : visiblePassages.length === 0 ? (
+            <div className="reading-state" role="status">
+              {level === null
+                ? "Hiện chưa có bài đọc nào."
+                : `Chưa có bài đọc ở cấp độ N${level}.`}
+            </div>
+          ) : (
             <div className="reading-grid">
-              {passages.map((passage) => (
-                <div
-                  className="reading-card"
+              {visiblePassages.map((passage) => (
+                <ReadingCatalogCard
                   key={passage.id}
-                  style={{ display: "flex", flexDirection: "column" }}
-                >
-                  {/* Bọc nội dung vào Link, không bọc nút Admin vào trong */}
-                  <Link
-                    to={`/reading/${passage.id}`}
-                    style={{
-                      textDecoration: "none",
-                      color: "inherit",
-                      flex: 1,
-                    }}
-                  >
-                    <div className="reading-card-top">
-                      <span className="reading-card-label">BÀI ĐỌC</span>
-                      <span className="reading-level">
-                        {passage.jlpt !== null
-                          ? `JLPT N${passage.jlpt}`
-                          : "Chưa phân cấp"}
-                      </span>
-                    </div>
-
-                    <h3>{passage.title}</h3>
-
-                    <div className="reading-card-footer">
-                      <span>Mã bài đọc: #{passage.id}</span>
-                    </div>
-                  </Link>
-
-                  {/* Các nút Admin nằm ngoài Link */}
-                  {isAdmin && (
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "8px",
-                        marginTop: "12px",
-                        paddingTop: "12px",
-                        borderTop: "1px solid var(--color-line)",
-                      }}
-                    >
-                      <Link
-                        to={`/reading/${passage.id}/edit`}
-                        style={{
-                          flex: 1,
-                          textAlign: "center",
-                          padding: "6px 0",
-                          background: "#e2e8f0",
-                          borderRadius: "6px",
-                          textDecoration: "none",
-                          color: "var(--color-ink)",
-                          fontSize: "13px",
-                          fontWeight: "500",
-                        }}
-                      >
-                        Sửa
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => setPendingDelete(passage)}
-                        style={{
-                          flex: 1,
-                          padding: "6px 0",
-                          background: "#fee2e2",
-                          color: "#b91c1c",
-                          border: "none",
-                          borderRadius: "6px",
-                          cursor: "pointer",
-                          fontSize: "13px",
-                          fontWeight: "500",
-                        }}
-                      >
-                        Xóa
-                      </button>
-                    </div>
-                  )}
-                </div>
+                  passage={passage}
+                  onDelete={
+                    isAdmin ? () => setPendingDelete(passage) : undefined
+                  }
+                />
               ))}
             </div>
           )}

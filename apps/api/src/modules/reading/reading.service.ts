@@ -2,12 +2,30 @@ import { prisma } from "../../lib/prisma.js";
 import { badRequest, notFound } from "../../errors.js";
 import type { ReadingInput } from "@app/shared";
 
-export async function listReadingPassages() {
+function makeReadingExcerpt(content: string) {
+  const text = content.trim().replace(/\s+/gu, " ");
+  const excerpt = text.match(/^.{0,160}/u)?.[0] ?? "";
+  return excerpt.length < text.length ? `${excerpt.trimEnd()}…` : excerpt;
+}
+
+export async function listReadingPassages(includeExcerpt = false) {
   const passages = await prisma.readingPassage.findMany({
-    select: { id: true, title: true, jlpt: true },
+    select: {
+      id: true,
+      title: true,
+      jlpt: true,
+      ...(includeExcerpt && { content: true }),
+    },
     orderBy: [{ jlpt: "asc" }, { title: "asc" }, { id: "asc" }],
   });
-  return { passages };
+  return {
+    passages: includeExcerpt
+      ? passages.map(({ content, ...passage }) => ({
+          ...passage,
+          excerpt: makeReadingExcerpt(content),
+        }))
+      : passages,
+  };
 }
 
 export async function getReadingPassageById(id: number) {
