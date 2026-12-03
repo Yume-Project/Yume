@@ -1,8 +1,10 @@
-div.content-editor {
+div.content-editor,
+div.management-layout {
   background: #fff;
 }
 
-.content-editor main {
+.content-editor main,
+.management-layout main {
   --color-bg: #fff;
   --color-surface: #fff;
   --color-brand: #075bb1;
@@ -14,7 +16,7 @@ div.content-editor {
   color: var(--color-ink);
 }
 
-.content-editor main :focus-visible {
+:is(.content-editor, .management-layout) main :focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }

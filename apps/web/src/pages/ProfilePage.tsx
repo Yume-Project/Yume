@@ -105,19 +105,13 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="profile-layout">
+    <div className="profile-layout management-layout">
       <Navbar />
       <main className="profile-main">
         <div className="profile-card">
           <h1>Thông tin cá nhân</h1>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "24px",
-              marginBottom: "32px",
-            }}
-          >
+          <p className="profile-subtitle">Quản lý thông tin hồ sơ của bạn.</p>
+          <div className="profile-avatar-row">
             <div className="avatar-wrapper">
               {profile?.avatarKey ? (
                 <img
@@ -132,35 +126,27 @@ export default function ProfilePage() {
               )}
             </div>
             <div>
-              <label
-                htmlFor="avatar-upload"
-                className="btn-outline"
-                style={{ cursor: "pointer", display: "inline-block" }}
-              >
+              <label htmlFor="avatar-upload" className="profile-upload-button">
                 {isUploading ? "Đang tải..." : "Đổi ảnh đại diện"}
               </label>
               <input
                 id="avatar-upload"
                 type="file"
                 accept="image/png, image/jpeg, image/webp"
-                style={{ display: "none" }}
+                className="profile-upload-input"
                 onChange={handleAvatarUpload}
               />
-              <p
-                style={{
-                  fontSize: "12px",
-                  color: "var(--color-muted)",
-                  marginTop: "8px",
-                }}
-              >
+              <p className="profile-upload-hint">
                 Hỗ trợ JPG, PNG, WebP. Tối đa 2MB.
               </p>
             </div>
           </div>
-          <p className="profile-subtitle">Quản lý thông tin hồ sơ của bạn.</p>
 
           {profileMsg.text && (
-            <div className={`profile-alert ${profileMsg.type}`}>
+            <div
+              className={`profile-alert ${profileMsg.type}`}
+              role={profileMsg.type === "error" ? "alert" : "status"}
+            >
               {profileMsg.text}
             </div>
           )}
@@ -171,8 +157,15 @@ export default function ProfilePage() {
             profile && (
               <form onSubmit={handleUpdateProfile} className="profile-form">
                 <div className="form-group">
-                  <label>Email (Không thể thay đổi)</label>
-                  <input type="email" value={profile.email} disabled />
+                  <label htmlFor="profile-email">
+                    Email (Không thể thay đổi)
+                  </label>
+                  <input
+                    id="profile-email"
+                    type="email"
+                    value={profile.email}
+                    disabled
+                  />
                 </div>
 
                 <div className="form-group">
@@ -188,8 +181,9 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="form-group">
-                  <label>Vai trò</label>
+                  <label htmlFor="profile-role">Vai trò</label>
                   <input
+                    id="profile-role"
                     type="text"
                     value={
                       profile.role === "ADMIN" ? "Quản trị viên" : "Người dùng"
@@ -201,7 +195,7 @@ export default function ProfilePage() {
                 <div className="form-actions">
                   <button
                     type="submit"
-                    className="btn-primary"
+                    className="profile-save-button"
                     disabled={isSavingProfile}
                   >
                     {isSavingProfile ? "Đang lưu..." : "Lưu thay đổi"}
@@ -213,14 +207,17 @@ export default function ProfilePage() {
         </div>
 
         {/* FORM ĐỔI MẬT KHẨU */}
-        <div className="profile-card" style={{ marginTop: "32px" }}>
+        <div className="profile-card">
           <h2>Đổi mật khẩu</h2>
           <p className="profile-subtitle">
             Bảo vệ tài khoản bằng mật khẩu mạnh.
           </p>
 
           {passwordMsg.text && (
-            <div className={`profile-alert ${passwordMsg.type}`}>
+            <div
+              className={`profile-alert ${passwordMsg.type}`}
+              role={passwordMsg.type === "error" ? "alert" : "status"}
+            >
               {passwordMsg.text}
             </div>
           )}
@@ -266,7 +263,7 @@ export default function ProfilePage() {
             <div className="form-actions">
               <button
                 type="submit"
-                className="btn-primary"
+                className="profile-save-button"
                 disabled={isSavingPassword}
               >
                 {isSavingPassword ? "Đang xử lý..." : "Đổi mật khẩu"}

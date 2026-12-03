@@ -1,142 +1,47 @@
-.grammar-admin-layout {
-  min-height: 100vh;
-  background: var(--color-bg);
+.grammar-main.grammar-admin-main {
+  max-width: 940px;
 }
 
-.grammar-admin-main {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 48px 24px 64px;
-}
-
-.grammar-admin-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 32px;
-}
-
-.grammar-admin-header h1 {
-  margin: 0 0 12px;
-  font-size: 32px;
-}
-
-.grammar-admin-header p {
-  color: var(--color-muted);
-}
-
-.grammar-admin-eyebrow {
-  margin: 0 0 8px;
+.grammar-admin-back {
+  display: inline-block;
+  margin-bottom: 20px;
   color: var(--color-brand);
-  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 1.5px;
+  text-decoration: none;
 }
 
-.grammar-admin-total {
-  min-width: 170px;
-  padding: 20px 24px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
+.grammar-admin-back:hover {
+  text-decoration: underline;
 }
 
-.grammar-admin-total span,
-.grammar-admin-total strong {
-  display: block;
-}
-
-.grammar-admin-total span {
-  margin-bottom: 8px;
-  color: var(--color-muted);
-  font-size: 13px;
-}
-
-.grammar-admin-total strong {
-  color: var(--color-brand);
-  font-size: 30px;
+.grammar-admin-main .grammar-admin-detail {
+  max-width: none;
+  padding: clamp(18px, 4vw, 32px);
+  box-shadow: none;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
 }
 
 .grammar-admin-add-button {
   display: inline-flex;
+  min-height: 44px;
+  box-sizing: border-box;
   align-items: center;
-  justify-content: center;
-  padding: 12px 18px;
-  color: white;
+  padding: 8px 14px;
+  color: #fff;
   background: var(--color-brand);
-  border-radius: 10px;
-  font-weight: 600;
+  border-radius: 8px;
+  font-weight: 700;
   text-decoration: none;
-  white-space: nowrap;
 }
 
 .grammar-admin-add-button:hover {
-  filter: brightness(0.94);
-}
-
-.grammar-admin-success {
-  margin: 0 0 20px;
-  padding: 12px 16px;
-  color: #176b3a;
-  background: rgba(23, 107, 58, 0.08);
-  border-radius: 10px;
-}
-
-.grammar-admin-edit-link {
-  color: var(--color-brand);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.grammar-admin-edit-link:hover {
-  text-decoration: underline;
-}
-
-.grammar-admin-title-link {
-  color: var(--color-brand);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.grammar-admin-title-link:hover {
-  text-decoration: underline;
-}
-
-.grammar-admin-delete-button {
-  margin-left: 12px;
-  padding: 0;
-  color: #a32222;
-  background: none;
-  border: 0;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.grammar-admin-delete-button:hover {
-  text-decoration: underline;
-}
-
-.grammar-admin-search {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 20px;
-  color: var(--color-muted);
-  font-weight: 600;
-}
-
-.grammar-admin-search input {
-  width: min(100%, 420px);
-  padding: 11px 14px;
-  border: 1px solid var(--color-line);
-  border-radius: 10px;
-  font: inherit;
+  background: var(--color-brand-hover);
 }
 
 .grammar-admin-detail-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 20px;
@@ -164,7 +69,7 @@
 
 .grammar-admin-examples li {
   padding: 14px 16px;
-  background: var(--color-bg);
+  background: #f4f8fc;
   border-radius: 10px;
   overflow-wrap: anywhere;
 }
@@ -175,79 +80,4 @@
 
 .grammar-admin-examples li p:last-child {
   margin-bottom: 0;
-}
-
-.grammar-admin-table-wrapper {
-  overflow-x: auto;
-  background: var(--color-surface);
-  border-radius: var(--radius-card);
-}
-
-.grammar-admin-table-wrapper table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.grammar-admin-table-wrapper th,
-.grammar-admin-table-wrapper td {
-  padding: 16px;
-  border-bottom: 1px solid var(--color-line);
-  vertical-align: top;
-}
-
-.grammar-admin-table-wrapper th {
-  color: var(--color-muted);
-  background: #f2f0ea;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.grammar-admin-table-wrapper tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.grammar-admin-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 16px;
-  margin-top: 24px;
-}
-
-.grammar-admin-pagination button {
-  padding: 10px 16px;
-  color: white;
-  background: var(--color-brand);
-  border: 0;
-  border-radius: 10px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.grammar-admin-pagination button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-@media (max-width: 768px) {
-  .grammar-admin-main {
-    padding: 28px 16px 40px;
-  }
-
-  .grammar-admin-header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .grammar-admin-header h1 {
-    font-size: 26px;
-  }
-
-  .grammar-admin-search,
-  .grammar-admin-detail-heading {
-    align-items: stretch;
-    flex-direction: column;
-  }
 }

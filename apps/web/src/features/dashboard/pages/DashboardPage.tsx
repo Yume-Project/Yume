@@ -92,15 +92,16 @@ function DashboardPage() {
     : [];
 
   return (
-    <div className="admin-layout">
+    <div className="admin-layout management-layout">
       <Navbar />
 
       <main className="admin-main">
         <header className="admin-page-header">
           <div>
-            <p className="admin-eyebrow">YUME · QUẢN TRỊ</p>
             <h1>Dashboard</h1>
-            <p>Tổng quan tình hình hoạt động của hệ thống.</p>
+            <p className="admin-description">
+              Tổng quan tình hình hoạt động của hệ thống.
+            </p>
           </div>
 
           <button type="button" onClick={refreshDashboard} disabled={isLoading}>
@@ -108,10 +109,10 @@ function DashboardPage() {
           </button>
         </header>
 
-        {isLoading && <p>Đang tải dữ liệu thống kê...</p>}
+        {isLoading && <p role="status">Đang tải dữ liệu thống kê...</p>}
 
         {!isLoading && errorMessage && (
-          <div role="alert">
+          <div className="dashboard-error" role="alert">
             <p>{errorMessage}</p>
             <button type="button" onClick={refreshDashboard}>
               Thử lại

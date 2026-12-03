@@ -17,17 +17,9 @@
   margin-bottom: 32px;
 }
 
-.admin-eyebrow {
-  margin: 0 0 8px;
-  color: var(--color-brand);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-}
-
 .admin-page-header h1 {
   margin: 0 0 12px;
-  font-size: 32px;
+  font-size: clamp(1.65rem, 4vw, 2.25rem);
   font-weight: 700;
 }
 
@@ -41,8 +33,7 @@
   padding: 20px 24px;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  border-radius: 14px;
 }
 
 .admin-total-card span {
@@ -57,58 +48,27 @@
   font-size: 30px;
 }
 
-.admin-main form[role="search"] {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
-  padding: 20px 24px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-}
-
-.admin-main form[role="search"] label {
-  flex-shrink: 0;
-  font-weight: 600;
-}
-
-.admin-main form[role="search"] input {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 480px;
-  padding: 12px 16px;
-  color: var(--color-ink);
-  background: var(--color-bg);
-  border: 1px solid var(--color-line);
-  border-radius: 10px;
-  font: inherit;
-}
-
-.admin-main form[role="search"] input:focus {
-  border-color: var(--color-brand);
-  outline: 2px solid rgba(47, 62, 158, 0.12);
-}
-
 .admin-main > p {
   color: var(--color-muted);
 }
 
 .admin-main table {
   width: 100%;
-  border-collapse: collapse;
+  border-spacing: 0;
+  border: 1px solid var(--color-line);
+  overflow: hidden;
   background: var(--color-surface);
 }
 
 .admin-main > table,
 .admin-main > p + table {
-  border-radius: var(--radius-card);
+  border-radius: 14px;
 }
 
 .admin-main table th {
   padding: 16px;
   color: var(--color-muted);
-  background: #f2f0ea;
+  background: #f0f6fc;
   font-size: 13px;
   font-weight: 700;
   text-align: left;
@@ -127,7 +87,7 @@
 }
 
 .admin-main table tbody tr:hover {
-  background: #fcfbf8;
+  background: #f7fbff;
 }
 
 .admin-main table td a {
@@ -143,7 +103,8 @@
   margin: 3px;
   padding: 8px 12px;
   color: var(--color-brand);
-  background: white;
+  background: #fff;
+  min-height: 36px;
   border: 1px solid var(--color-line);
   border-radius: 8px;
   font: inherit;
@@ -153,11 +114,11 @@
 }
 
 .admin-main table td button:hover:not(:disabled) {
-  background: var(--accent-bg);
+  background: #eaf4fd;
   border-color: var(--color-brand);
 }
 
-.admin-main table td button:last-child {
+.admin-main table td .admin-user-delete {
   color: var(--color-danger);
 }
 
@@ -170,7 +131,8 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-top: 24px;
 }
 
@@ -206,11 +168,6 @@
 
   .admin-page-header h1 {
     font-size: 26px;
-  }
-
-  .admin-main form[role="search"] {
-    align-items: stretch;
-    flex-direction: column;
   }
 
   .admin-main table {

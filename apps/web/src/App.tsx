@@ -1,4 +1,4 @@
-import "./components/ContentEditor.css";
+import "./components/PageTheme.css";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import RegisterPage from "./pages/RegisterPage";
 import LoginPage from "./pages/LoginPage";

@@ -85,10 +85,10 @@ function GrammarAdminDetailPage() {
         : "—";
 
   return (
-    <div className="grammar-layout">
+    <div className="grammar-layout management-layout">
       <Navbar />
-      <main className="grammar-main">
-        <Link className="grammar-back" to="/grammar">
+      <main className="grammar-main grammar-admin-main">
+        <Link className="grammar-admin-back" to="/grammar">
           ← Quay lại danh sách
         </Link>
 
@@ -102,9 +102,8 @@ function GrammarAdminDetailPage() {
           </p>
         ) : (
           <article className="grammar-detail grammar-admin-detail">
-            <div className="grammar-admin-detail-heading">
+            <header className="grammar-admin-detail-heading">
               <div>
-                <p className="grammar-eyebrow">YUME · QUẢN TRỊ NGỮ PHÁP</p>
                 <h1>{grammar.title}</h1>
               </div>
               <Link
@@ -113,7 +112,7 @@ function GrammarAdminDetailPage() {
               >
                 Sửa ngữ pháp
               </Link>
-            </div>
+            </header>
 
             <dl className="grammar-detail-fields">
               <div>
