@@ -4,8 +4,6 @@ import HomePractice from "../features/home/HomePractice";
 import LearningIcon from "../features/home/LearningIcon";
 import { learningLinks } from "../features/home/home-navigation";
 import studyDesk from "../features/home/study-desk.webp";
-import homeHero from "../assets/home-hero.webp";
-import Navbar from "../components/Navbar";
 import "./HomePage.css";
 
 const startingPoints = [
@@ -61,11 +59,6 @@ export default function HomePage() {
                 Tra từ điển
               </Link>
             </div>
-            <p className="hero-desc">
-              YUME giúp bạn học tiếng Nhật từ con số 0. Làm quen với từ vựng,
-              Kanji và ngữ pháp cơ bản, rồi luyện đọc và ôn tập bằng flashcard
-              theo nhịp của mình.
-            </p>
           </div>
           <img
             className="yume-home__hero-image"
@@ -102,27 +95,6 @@ export default function HomePage() {
         </section>
 
         <HomePractice />
-          <img
-            className="home-hero-image"
-            src={homeHero}
-            width={1024}
-            height={576}
-            alt="Người học luyện viết tiếng Nhật với sổ tay và bảng chữ cái"
-            fetchPriority="high"
-          />
-        </section>
-
-        <section className="home-phrase" aria-labelledby="home-phrase-title">
-          <h2 id="home-phrase-title">Câu tiếng Nhật hôm nay</h2>
-          <p className="home-phrase-japanese" lang="ja">
-            はじめまして。
-          </p>
-          <p className="home-phrase-reading" lang="ja-Latn">
-            Hajimemashite.
-          </p>
-          <p>Rất vui được làm quen.</p>
-          <p className="home-phrase-note">Dùng khi gặp ai đó lần đầu.</p>
-        </section>
       </main>
       <footer className="yume-home__footer">
         <div className="yume-home__container">
