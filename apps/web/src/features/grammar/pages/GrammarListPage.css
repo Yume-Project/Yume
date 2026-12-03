@@ -481,3 +481,24 @@
     padding-inline: 10px;
   }
 }
+
+.grammar-lookup-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.grammar-lookup-admin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.grammar-lookup-delete {
+  font: inherit;
+  color: #b91c1c;
+  cursor: pointer;
+}

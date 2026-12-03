@@ -9,12 +9,14 @@ export default function GrammarPreview({
   example,
   isLoading,
   error,
+  onDelete,
 }: {
   grammar: GrammarListItem;
   listState: GrammarListLocationState;
   example?: GrammarExampleItem;
   isLoading: boolean;
   error?: string;
+  onDelete?: (grammar: GrammarListItem) => void;
 }) {
   const headingId = useId();
   const showTitle =
@@ -63,6 +65,28 @@ export default function GrammarPreview({
         <h3>Ý nghĩa</h3>
         <p>{grammar.meaning}</p>
       </section>
+      {onDelete && (
+        <div
+          className="grammar-lookup-admin"
+          aria-label="Quản lý ngữ pháp"
+          role="group"
+        >
+          <Link
+            to={`/admin/grammar/${grammar.id}/edit`}
+            state={listState}
+            className="grammar-lookup-detail"
+          >
+            Sửa
+          </Link>
+          <button
+            type="button"
+            className="grammar-lookup-detail grammar-lookup-delete"
+            onClick={() => onDelete(grammar)}
+          >
+            Xóa
+          </button>
+        </div>
+      )}
     </article>
   );
 }

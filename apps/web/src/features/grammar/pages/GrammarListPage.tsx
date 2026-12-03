@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import {
   GRAMMAR_KEYWORD_MAX_LENGTH,
+  type GrammarListItem,
   type GrammarListResponse,
 } from "@app/shared";
 import Navbar from "../../../components/Navbar";
-import { fetchGrammarList, GRAMMAR_PAGE_SIZE as PAGE_SIZE } from "../api";
+import { useAuth } from "../../../contexts/auth-context";
+import ConfirmDialog from "../../kanji/components/ConfirmDialog";
+import {
+  deleteGrammar,
+  fetchGrammarList,
+  GRAMMAR_PAGE_SIZE as PAGE_SIZE,
+} from "../api";
 import GrammarResults from "../components/GrammarResults";
 import "./GrammarListPage.css";
 
@@ -16,6 +23,7 @@ export type GrammarListLocationState = {
   keyword?: string;
   jlpt?: string;
   selectedId?: number;
+  successMessage?: string;
 };
 
 // Wait for the user to stop typing before searching.
@@ -23,7 +31,12 @@ const SEARCH_DELAY_MS = 300;
 const JLPT_OPTIONS = [5, 4, 3, 2, 1];
 
 function GrammarListPage() {
-  const restored = useLocation().state as GrammarListLocationState | null;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const restored = location.state as GrammarListLocationState | null;
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
+  const [selectedId] = useState(restored?.selectedId);
 
   const searchInput = useRef<HTMLInputElement>(null);
   const [page, setPage] = useState(
@@ -36,12 +49,54 @@ function GrammarListPage() {
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
 
+  const [pendingDelete, setPendingDelete] = useState<GrammarListItem | null>(
+    null,
+  );
+  const [deleteError, setDeleteError] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState(
+    restored?.successMessage ?? "",
+  );
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    if (!restored?.successMessage) return;
+
+    const state = { ...restored };
+    delete state.successMessage;
+    void navigate(location.pathname + location.search + location.hash, {
+      replace: true,
+      state,
+    });
+  }, [location, navigate, restored]);
+
+  async function confirmDelete() {
+    if (!isAdmin || !pendingDelete || isDeleting) return;
+
+    setIsDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteGrammar(pendingDelete.id);
+      setPendingDelete(null);
+      setSuccessMessage("Đã xóa ngữ pháp thành công.");
+      setRefresh((value) => value + 1);
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error
+          ? error.message
+          : "Không thể xóa dữ liệu ngữ pháp.",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   const isFiltering = Boolean(keyword || jlpt);
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   // Keep page in range once the total is known; before the first response
   // keep the requested (possibly restored) page.
   const currentPage = data ? Math.min(page, totalPages) : page;
-  const requestKey = `${currentPage}:${keyword}:${jlpt}`;
+  const requestKey = `${currentPage}:${keyword}:${jlpt}:${refresh}`;
   const isLoading = loadedKey !== requestKey;
 
   // Apply the typed keyword after a short pause. Only a real change resets
@@ -71,6 +126,12 @@ function GrammarListPage() {
         if (cancelled) return;
 
         setData(result);
+        setPage(
+          Math.min(
+            currentPage,
+            Math.max(1, Math.ceil(result.total / PAGE_SIZE)),
+          ),
+        );
         setErrorMessage("");
         setLoadedKey(requestKey);
       })
@@ -109,7 +170,7 @@ function GrammarListPage() {
     page: currentPage,
     keyword,
     jlpt,
-    selectedId: restored?.selectedId,
+    selectedId,
   };
   const [first, ...rest] = data?.grammars ?? [];
 
@@ -119,8 +180,19 @@ function GrammarListPage() {
 
       <main className="grammar-lookup">
         <header className="grammar-lookup-heading">
-          <h1>Tra cứu ngữ pháp</h1>
-          <p>Tra cứu và ôn tập các mẫu ngữ pháp tiếng Nhật theo JLPT.</p>
+          <div>
+            <h1>Tra cứu ngữ pháp</h1>
+            <p>Tra cứu và ôn tập các mẫu ngữ pháp tiếng Nhật theo JLPT.</p>
+          </div>
+          {isAdmin && (
+            <Link
+              to="/admin/grammar/create"
+              className="grammar-lookup-detail"
+              state={listState}
+            >
+              Thêm ngữ pháp
+            </Link>
+          )}
         </header>
 
         <form
@@ -173,6 +245,8 @@ function GrammarListPage() {
           </button>
         </form>
 
+        {successMessage && <p role="status">{successMessage}</p>}
+
         <section aria-label="Kết quả ngữ pháp" aria-busy={isLoading}>
           {isLoading ? (
             <p className="grammar-lookup-state" role="status">
@@ -187,6 +261,14 @@ function GrammarListPage() {
               items={[first, ...rest]}
               total={data.total}
               listState={listState}
+              onDelete={
+                isAdmin
+                  ? (grammar) => {
+                      setDeleteError("");
+                      setPendingDelete(grammar);
+                    }
+                  : undefined
+              }
             />
           ) : (
             <p className="grammar-lookup-state" role="status">
@@ -219,6 +301,25 @@ function GrammarListPage() {
           </nav>
         )}
       </main>
+      {isAdmin && pendingDelete && (
+        <ConfirmDialog
+          title="Xóa ngữ pháp"
+          confirmLabel="Xóa ngữ pháp"
+          busyLabel="Đang xóa..."
+          isBusy={isDeleting}
+          errorMessage={deleteError}
+          onConfirm={() => void confirmDelete()}
+          onCancel={() => {
+            if (!isDeleting) setPendingDelete(null);
+          }}
+        >
+          <p>
+            Bạn có chắc chắn muốn xóa ngữ pháp{" "}
+            <strong>{pendingDelete.title}</strong> không?
+          </p>
+          <p>Các ví dụ thuộc ngữ pháp này cũng sẽ bị xóa.</p>
+        </ConfirmDialog>
+      )}
     </div>
   );
 }
