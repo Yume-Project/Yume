@@ -105,6 +105,18 @@ _Lưu ý: Nếu bạn có thay đổi cấu trúc Database (sửa file `schema.p
 
 ---
 
+## Kiểm tra bản Docker
+
+```bash
+docker build -t yume:local .
+bash scripts/smoke-docker.sh yume:local
+```
+
+Image phục vụ Web và API trên cùng cổng `3000` (có thể đổi bằng `PORT`).
+Khi chạy với dữ liệu thật, truyền `DATABASE_URL` trỏ đến PostgreSQL mà container
+có thể kết nối và chạy Prisma migrations trước khi khởi động. Đặt
+`WEB_BASE_URL` theo địa chỉ công khai để tạo liên kết xác minh.
+
 ## Kiểm tra trước khi commit (Bắt buộc)
 
 Trước khi tạo Pull Request, luôn chạy 2 lệnh sau để đảm bảo code không làm hỏng CI:
