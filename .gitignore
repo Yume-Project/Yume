@@ -15,3 +15,5 @@ apps/api/.windsurf/
 apps/api/skills-lock.json
 uploads/
 apps/api/jmdict-eng.json
+
+/test-results/

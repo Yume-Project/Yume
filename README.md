@@ -209,3 +209,15 @@ Dữ liệu từ điển (khi được import) lấy từ hai nguồn thuộc El
 - [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) — từ điển Hán tự
 
 License của EDRDG cho phép sử dụng, sao chép và phân phối lại, kể cả cho mục đích thương mại, với điều kiện phải ghi công EDRDG trong tài liệu sản phẩm.
+
+### Manually smoke-test production
+
+Set the GitHub Actions repository variable `YUME_PRODUCTION_URL` to the deployed HTTPS origin. After the workflow is on `main`, open **Actions → Production smoke test → Run workflow**. It checks public grammar search, detail, and a translated example using the seeded pattern `〜は〜です`. The workflow runs independently of CI and deployment. Failed browser runs upload screenshots and traces for seven days.
+
+To run the same check locally:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+YUME_PRODUCTION_URL=https://yume-02n1.onrender.com pnpm smoke:production
+```
