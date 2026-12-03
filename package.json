@@ -11,6 +11,7 @@
     "test": "pnpm -r --if-present test",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
+    "db:import-content": "pnpm --filter api db:import-content",
     "db:up": "docker compose up -d db",
     "db:generate": "pnpm --filter api exec prisma generate",
     "db:migrate": "pnpm --filter api exec prisma migrate dev",
