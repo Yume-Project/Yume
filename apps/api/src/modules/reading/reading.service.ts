@@ -41,6 +41,28 @@ export async function getReadingPassageById(id: number) {
   });
 }
 
+export async function getReadingPassageForEdit(id: number) {
+  return prisma.readingPassage.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      title: true,
+      content: true,
+      translation: true,
+      jlpt: true,
+      questions: {
+        select: {
+          question: true,
+          options: true,
+          correctIndex: true,
+          position: true,
+        },
+        orderBy: [{ position: "asc" }, { id: "asc" }],
+      },
+    },
+  });
+}
+
 // --- Quiz Services ---
 export async function getReadingQuestionsByPassageId(passageId: number) {
   const passage = await prisma.readingPassage.findUnique({
@@ -172,7 +194,11 @@ export async function createReading(data: ReadingInput) {
   });
 }
 
-export async function updateReading(id: number, data: ReadingInput) {
+export async function updateReading(
+  id: number,
+  data: ReadingInput,
+  preserveQuestions = false,
+) {
   return prisma.readingPassage.update({
     where: { id },
     data: {
@@ -180,15 +206,17 @@ export async function updateReading(id: number, data: ReadingInput) {
       content: data.content,
       translation: data.translation ?? null,
       jlpt: data.jlpt ?? null,
-      questions: {
-        deleteMany: {},
-        create: data.questions.map((q) => ({
-          question: q.question,
-          options: q.options,
-          correctIndex: q.correctIndex,
-          position: q.position,
-        })),
-      },
+      ...(!preserveQuestions && {
+        questions: {
+          deleteMany: {},
+          create: data.questions.map((q) => ({
+            question: q.question,
+            options: q.options,
+            correctIndex: q.correctIndex,
+            position: q.position,
+          })),
+        },
+      }),
     },
     include: { questions: true },
   });

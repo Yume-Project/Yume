@@ -3,6 +3,7 @@ import { badRequest, notFound } from "../../errors.js";
 import { readingInputSchema } from "@app/shared";
 import {
   getReadingPassageById,
+  getReadingPassageForEdit,
   listReadingPassages,
   getReadingQuestionsByPassageId,
   submitReadingQuiz,
@@ -58,6 +59,24 @@ export const getReadingQuestions: RequestHandler = async (req, res, next) => {
       return;
     }
     res.status(200).json({ success: true, questions });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getReadingEdit: RequestHandler = async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      next(badRequest("Mã bài đọc không hợp lệ."));
+      return;
+    }
+    const passage = await getReadingPassageForEdit(id);
+    if (!passage) {
+      next(notFound("Không tìm thấy bài đọc."));
+      return;
+    }
+    res.json({ passage });
   } catch (error) {
     next(error);
   }
@@ -165,7 +184,11 @@ export const putReading: RequestHandler = async (req, res, next) => {
         badRequest(result.error.issues.map((i) => i.message).join(", ")),
       );
     }
-    const reading = await updateReading(id, result.data);
+    const reading = await updateReading(
+      id,
+      result.data,
+      req.query.preserveQuestions === "true",
+    );
     res.status(200).json({ reading });
   } catch (error) {
     next(error);

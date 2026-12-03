@@ -3,9 +3,10 @@ import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "../../types.js";
 
-const { findManyMock, findUniqueMock } = vi.hoisted(() => ({
+const { findManyMock, findUniqueMock, updateMock } = vi.hoisted(() => ({
   findManyMock: vi.fn(),
   findUniqueMock: vi.fn(),
+  updateMock: vi.fn(),
 }));
 
 vi.mock("../../lib/prisma.js", () => ({
@@ -13,6 +14,7 @@ vi.mock("../../lib/prisma.js", () => ({
     readingPassage: {
       findMany: findManyMock,
       findUnique: findUniqueMock,
+      update: updateMock,
     },
   },
 }));
@@ -22,6 +24,7 @@ import { errorHandler, notFoundHandler } from "../../middleware/error.js";
 
 function makeApp(user?: AuthUser) {
   const app = express();
+  app.use(express.json());
 
   app.use((req, _res, next) => {
     if (user) req.user = user;
@@ -36,6 +39,7 @@ function makeApp(user?: AuthUser) {
 }
 
 const user: AuthUser = { id: 2, role: "USER" };
+const admin: AuthUser = { id: 3, role: "ADMIN" };
 
 const samplePassages = [
   { id: 1, title: "私の一日", jlpt: 5 },
@@ -48,6 +52,69 @@ const samplePassageDetail = {
   content: "私は毎朝六時に起きます。",
   jlpt: 5,
 };
+
+describe("admin Reading editor", () => {
+  const question = {
+    question: "何時に起きますか。",
+    options: ["六時", "七時", "八時", "九時"],
+    correctIndex: 0,
+    position: 1,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    findUniqueMock.mockResolvedValue({
+      ...samplePassageDetail,
+      questions: [question],
+    });
+    updateMock.mockResolvedValue(samplePassageDetail);
+  });
+
+  it.each([
+    [undefined, 401],
+    [user, 403],
+  ] as const)(
+    "does not expose the editable answer key to %j",
+    async (viewer, status) => {
+      const response = await request(makeApp(viewer)).get(
+        "/api/reading/1/edit",
+      );
+      expect(response.status).toBe(status);
+      expect(findUniqueMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("loads stored questions and the answer key for admins", async () => {
+    const response = await request(makeApp(admin)).get("/api/reading/1/edit");
+    expect(response.status).toBe(200);
+    expect(response.body.passage.questions).toEqual([question]);
+  });
+
+  it("keeps question rows on a text-only update", async () => {
+    const response = await request(makeApp(admin))
+      .put("/api/reading/1?preserveQuestions=true")
+      .send({
+        ...samplePassageDetail,
+        title: "新しい題名",
+        questions: [question],
+      });
+    expect(response.status).toBe(200);
+    const update = updateMock.mock.calls[0]?.[0];
+    expect(update.data.title).toBe("新しい題名");
+    expect(update.data).not.toHaveProperty("questions");
+  });
+
+  it("keeps the existing replacement contract for explicit question updates", async () => {
+    await request(makeApp(admin))
+      .put("/api/reading/1")
+      .send({ ...samplePassageDetail, questions: [question] })
+      .expect(200);
+    expect(updateMock.mock.calls[0]?.[0].data.questions).toEqual({
+      deleteMany: {},
+      create: [question],
+    });
+  });
+});
 
 describe("GET /api/reading", () => {
   beforeEach(() => {
