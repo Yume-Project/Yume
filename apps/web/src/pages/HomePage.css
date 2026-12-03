@@ -43,23 +43,22 @@
   margin-inline: auto;
 }
 
-.yume-home__header,
-.yume-home__footer {
-  border-bottom: 1px solid var(--home-line);
-}
-
-.yume-home__header-inner,
 .yume-home__footer > div,
-.yume-home__navigation,
-.yume-home__links,
-.yume-home__account {
+.yume-home__links {
   display: flex;
   align-items: center;
 }
 
-.yume-home__header-inner {
-  gap: clamp(24px, 4vw, 62px);
-  min-height: 66px;
+.yume-home .yume-home__brand {
+  color: var(--home-blue);
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.055em;
+}
+
+.yume-home__links {
+  display: flex;
+  align-items: center;
 }
 
 .yume-home .yume-home__brand {
@@ -91,11 +90,6 @@
   text-underline-offset: 4px;
 }
 
-.yume-home__account {
-  gap: 8px;
-  min-height: 42px;
-}
-
 .yume-home .yume-home__button {
   display: inline-flex;
   min-height: 42px;
@@ -117,104 +111,13 @@
   background: var(--home-blue-dark);
 }
 
-.yume-home .yume-home__button--outline,
-.yume-home .yume-home__button--text {
+.yume-home .yume-home__button--outline {
   background: #fff;
   color: var(--home-blue);
 }
 
-.yume-home .yume-home__button--text {
-  border-color: transparent;
-}
-
-.yume-home .yume-home__button--outline:hover,
-.yume-home .yume-home__button--text:hover {
+.yume-home .yume-home__button--outline:hover {
   background: var(--home-pale);
-}
-
-.yume-home .yume-home__menu-toggle {
-  display: none;
-}
-
-.yume-home__popover {
-  position: relative;
-}
-
-.yume-home__popover summary {
-  list-style: none;
-}
-
-.yume-home__popover summary::-webkit-details-marker {
-  display: none;
-}
-
-.yume-home__popover summary img {
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.yume-home__popover summary span {
-  overflow: hidden;
-  max-width: 9rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.yume-home__popover-panel {
-  position: absolute;
-  z-index: 2;
-  inset-block-start: calc(100% + 8px);
-  inset-inline-end: 0;
-  display: grid;
-  gap: 10px;
-  width: max-content;
-  max-width: min(20rem, calc(100vw - 40px));
-  padding: 14px;
-  border: 1px solid var(--home-line);
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 8px 20px #0b1a2c18;
-}
-
-.yume-home__popover-panel button {
-  width: fit-content;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--home-blue);
-  font: inherit;
-  cursor: pointer;
-  text-align: start;
-}
-
-.yume-home__popover-panel :is(a, button):hover {
-  text-decoration: underline;
-}
-
-.yume-home__notification-panel {
-  width: min(20rem, calc(100vw - 40px));
-  max-height: 24rem;
-  overflow: auto;
-}
-
-.yume-home__notification-panel ul {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.yume-home__notification-panel li {
-  display: grid;
-  gap: 4px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--home-line);
-}
-
-.yume-home__notification-panel time {
-  color: var(--home-text);
-  font-size: 0.875rem;
 }
 
 .yume-home__hero {
@@ -407,40 +310,6 @@
 
 .yume-home :lang(ja) {
   font-family: "Noto Sans JP", sans-serif;
-}
-
-@media (max-width: 900px) {
-  .yume-home__header-inner {
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0 18px;
-    padding-block: 10px;
-  }
-
-  .yume-home .yume-home__menu-toggle {
-    display: inline-flex;
-  }
-
-  .yume-home__navigation {
-    display: none;
-    flex: 0 0 100%;
-    flex-direction: column;
-    align-items: start;
-    padding-block: 16px 6px;
-  }
-
-  .yume-home__navigation[data-open="true"] {
-    display: flex;
-  }
-
-  .yume-home__account {
-    flex-wrap: wrap;
-  }
-
-  .yume-home__popover-panel {
-    position: static;
-    margin-top: 6px;
-  }
 }
 
 @media (max-width: 680px) {

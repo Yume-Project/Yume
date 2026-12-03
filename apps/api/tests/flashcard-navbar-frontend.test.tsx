@@ -46,8 +46,9 @@ describe("Flashcard navigation", () => {
     },
   );
 
-  it("does not show the Flashcard link to guests", () => {
-    expect(renderNavbar(null)).not.toContain('href="/flashcards"');
+  it("keeps the homepage Flashcard link for guests", () => {
+    expect(renderNavbar(null)).toContain('href="/flashcards"');
+    expect(renderNavbar(null, "/reading")).not.toContain('href="/flashcards"');
   });
 
   it("marks the deck list link active", () => {

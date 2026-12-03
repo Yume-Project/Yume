@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { NotificationItem, NotificationListResponse } from "@app/shared";
 
-export default function HomeNotifications() {
+export default function NavbarNotifications() {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
   const [error, setError] = useState("");
@@ -51,11 +51,11 @@ export default function HomeNotifications() {
   }
 
   return (
-    <details className="yume-home__popover">
-      <summary className="yume-home__button yume-home__button--text">
+    <details className="nav-popover">
+      <summary className="nav-button nav-button--text">
         Thông báo{unread > 0 && ` (${unread})`}
       </summary>
-      <div className="yume-home__popover-panel yume-home__notification-panel">
+      <div className="nav-popover-panel nav-notification-panel">
         {error && <p role="alert">{error}</p>}
         {!error && items.length === 0 && <p>Không có thông báo nào.</p>}
         {items.length > 0 && (
