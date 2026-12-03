@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import type { WordLookup } from "@app/shared";
 import Navbar from "../../../components/Navbar";
-import { fetchWord } from "../api";
+import { useAuth } from "../../../contexts/auth-context";
+import ConfirmDialog from "../../kanji/components/ConfirmDialog";
+import { deleteWord, fetchWord } from "../api";
 import "./WordsPage.css";
 
 const NOT_FOUND_MESSAGE = "Không tìm thấy từ vựng phù hợp";
@@ -21,6 +23,8 @@ function getJlptLabel(jlpt: number | null) {
 }
 
 function WordDetailPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const { id: idParam } = useParams();
   const id = Number(idParam);
   const isValidId = Number.isInteger(id) && id > 0;
@@ -28,6 +32,10 @@ function WordDetailPage() {
   const [word, setWord] = useState<WordLookup | null>(null);
   const [loadedId, setLoadedId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
+
+  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const isLoading = isValidId && loadedId !== id;
 
@@ -59,8 +67,24 @@ function WordDetailPage() {
     };
   }, [id, isValidId]);
 
+  async function handleDelete() {
+    if (!word || word.id !== pendingDeleteId || isDeleting) return;
+    setIsDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteWord(word.id);
+      void navigate("/words", { replace: true });
+    } catch (error: unknown) {
+      setDeleteError(
+        error instanceof Error ? error.message : "Không thể xóa từ vựng.",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   return (
-    <div className="words-layout">
+    <div className="words-layout words-detail-layout">
       <Navbar />
       <main className="words-main words-detail-main">
         <Link to="/words" className="words-back-link">
@@ -86,11 +110,13 @@ function WordDetailPage() {
           <article className="word-detail-card">
             <header className="word-detail-header">
               <div>
-                <p className="words-eyebrow">CHI TIẾT TỪ VỰNG</p>
                 <h1 className="word-detail-title" lang="ja">
                   {word.text}
                 </h1>
-                <p className="word-detail-reading" lang="ja">
+                <p
+                  className="word-detail-reading"
+                  lang={word.kana ? "ja" : undefined}
+                >
                   {word.kana ?? NOT_UPDATED_MESSAGE}
                 </p>
                 <p className="word-detail-romaji">
@@ -101,19 +127,31 @@ function WordDetailPage() {
                   <strong>{getJlptLabel(word.jlpt)}</strong>
                 </div>
               </div>
-              <span className="word-detail-kanji" lang="ja" aria-hidden="true">
-                語
-              </span>
+              {user?.role === "ADMIN" && (
+                <div
+                  className="word-detail-actions"
+                  role="group"
+                  aria-label="Quản lý từ vựng"
+                >
+                  <Link to={`/words/${word.id}/edit`}>Sửa từ</Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingDeleteId(word.id);
+                      setDeleteError("");
+                    }}
+                  >
+                    Xóa từ
+                  </button>
+                </div>
+              )}
             </header>
 
             <section
               className="word-detail-senses"
               aria-labelledby="word-meanings"
             >
-              <div className="word-detail-section-title">
-                <span className="word-detail-section-number">01</span>
-                <h2 id="word-meanings">Từ loại &amp; nghĩa</h2>
-              </div>
+              <h2 id="word-meanings">Từ loại và nghĩa</h2>
 
               {word.senses.length === 0 ? (
                 <p className="word-detail-missing">{NOT_UPDATED_MESSAGE}</p>
@@ -173,6 +211,24 @@ function WordDetailPage() {
           </div>
         )}
       </main>
+      {!isLoading &&
+        user?.role === "ADMIN" &&
+        word &&
+        pendingDeleteId === word.id &&
+        id === word.id && (
+          <ConfirmDialog
+            title="Xóa từ vựng"
+            confirmLabel="Xóa"
+            busyLabel="Đang xóa..."
+            isBusy={isDeleting}
+            errorMessage={deleteError}
+            onConfirm={handleDelete}
+            onCancel={() => setPendingDeleteId(null)}
+          >
+            Bạn có chắc chắn muốn xóa từ vựng <strong>{word.text}</strong>{" "}
+            không? Hành động này không thể hoàn tác.
+          </ConfirmDialog>
+        )}
     </div>
   );
 }
