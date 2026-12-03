@@ -89,6 +89,11 @@ pnpm dev
 | API Health | http://localhost:3000/api/health |
 | Mailpit UI | http://localhost:8025            |
 
+`/api/health` kiểm tra API có phản hồi và không truy vấn cơ sở dữ liệu. Đặt
+`HEALTH_LOG_ENABLED=true` để ghi trạng thái HTTP và thời gian xử lý mỗi lần
+kiểm tra. Log khởi động ghi cổng lắng nghe và mã commit nếu có
+`RENDER_GIT_COMMIT` hoặc `GIT_COMMIT_SHA`.
+
 _Lưu ý: Nếu bạn có thay đổi cấu trúc Database (sửa file `schema.prisma`), hãy nhớ chạy `pnpm db:migrate` lại._
 
 ---

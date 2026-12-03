@@ -14,6 +14,7 @@ import express from "express";
 import helmet from "helmet";
 import { loadSession } from "./middleware/load-session.js";
 import path from "node:path";
+import { performance } from "node:perf_hooks";
 import { healthResponseSchema } from "@app/shared";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import cors from "cors";
@@ -32,6 +33,24 @@ export function createApp() {
   );
 
   app.use(helmet());
+  app.get("/api/health", (req, res) => {
+    if (process.env.HEALTH_LOG_ENABLED === "true") {
+      const startedAt = performance.now();
+      res.once("finish", () => {
+        console.info(
+          JSON.stringify({
+            event: "health_ping",
+            method: req.method,
+            path: "/api/health",
+            status: res.statusCode,
+            durationMs: Math.round(performance.now() - startedAt),
+          }),
+        );
+      });
+    }
+    res.json(healthResponseSchema.parse({ status: "ok" }));
+  });
+
   app.use(express.json());
   app.use(cookieParser());
   app.use(loadSession);
@@ -47,10 +66,6 @@ export function createApp() {
   app.use("/api/notifications", notificationsRouter);
   app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
   app.use("/api/admin/dashboard", dashboardRouter);
-  app.get("/api/health", (_req, res) => {
-    res.json(healthResponseSchema.parse({ status: "ok" }));
-  });
-
   app.use(notFoundHandler);
   app.use(errorHandler);
 
