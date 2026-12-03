@@ -47,21 +47,34 @@ export default function ReadingForm({
   };
 
   const updateQuestionText = (index: number, value: string) => {
-    const newQ = [...questions];
-    newQ[index].question = value;
-    setQuestions(newQ);
+    setQuestions((current) =>
+      current.map((question, i) =>
+        i === index ? { ...question, question: value } : question,
+      ),
+    );
   };
 
   const updateOption = (qIndex: number, oIndex: number, value: string) => {
-    const newQ = [...questions];
-    newQ[qIndex].options[oIndex] = value;
-    setQuestions(newQ);
+    setQuestions((current) =>
+      current.map((question, i) =>
+        i === qIndex
+          ? {
+              ...question,
+              options: question.options.map((option, j) =>
+                j === oIndex ? value : option,
+              ),
+            }
+          : question,
+      ),
+    );
   };
 
   const setCorrectAnswer = (qIndex: number, oIndex: number) => {
-    const newQ = [...questions];
-    newQ[qIndex].correctIndex = oIndex;
-    setQuestions(newQ);
+    setQuestions((current) =>
+      current.map((question, i) =>
+        i === qIndex ? { ...question, correctIndex: oIndex } : question,
+      ),
+    );
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -85,194 +98,152 @@ export default function ReadingForm({
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{ display: "flex", flexDirection: "column", gap: "20px" }}
-    >
+    <form onSubmit={handleSubmit} className="reading-editor">
       {error && (
-        <div
-          style={{
-            color: "red",
-            padding: "10px",
-            background: "#fee2e2",
-            borderRadius: "8px",
-          }}
-        >
+        <p className="reading-panel reading-subpage-error" role="alert">
           {error}
-        </div>
+        </p>
       )}
 
-      <label>
-        Tiêu đề *
-        <input
-          type="text"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
-          style={{ width: "100%", padding: "10px", marginTop: "4px" }}
-        />
-      </label>
-
-      <label>
-        Nội dung tiếng Nhật *
-        <textarea
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          required
-          rows={5}
-          style={{ width: "100%", padding: "10px", marginTop: "4px" }}
-        />
-      </label>
-
-      <label>
-        Bản dịch tiếng Việt
-        <textarea
-          value={translation}
-          onChange={(e) => setTranslation(e.target.value)}
-          rows={5}
-          style={{ width: "100%", padding: "10px", marginTop: "4px" }}
-        />
-      </label>
-
-      <label>
-        Cấp độ JLPT
-        <select
-          value={jlpt}
-          onChange={(e) => setJlpt(e.target.value)}
-          style={{ width: "100%", padding: "10px", marginTop: "4px" }}
-        >
-          <option value="">Không có</option>
-          {[5, 4, 3, 2, 1].map((n) => (
-            <option key={n} value={n}>
-              N{n}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <fieldset
-        style={{
-          border: "1px solid #ccc",
-          padding: "16px",
-          borderRadius: "8px",
-        }}
+      <section
+        className="reading-panel reading-editor-section"
+        aria-labelledby="reading-content-title"
       >
-        <legend>Câu hỏi đọc hiểu</legend>
-        {questions.map((q, qi) => (
-          <div
-            key={qi}
-            style={{
-              border: "1px dashed #ccc",
-              padding: "16px",
-              marginBottom: "16px",
-              borderRadius: "8px",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                marginBottom: "8px",
-              }}
-            >
-              <strong>Câu hỏi {qi + 1}</strong>
-              <button
-                type="button"
-                onClick={() => removeQuestion(qi)}
-                style={{
-                  color: "red",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                Xóa câu hỏi
-              </button>
-            </div>
+        <h2 id="reading-content-title">Nội dung bài đọc</h2>
+        <div className="reading-editor-fields">
+          <label>
+            Tiêu đề *
             <input
               type="text"
-              value={q.question}
-              onChange={(e) => updateQuestionText(qi, e.target.value)}
-              placeholder="Nhập câu hỏi..."
+              lang="ja"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
               required
-              style={{ width: "100%", padding: "8px", marginBottom: "12px" }}
             />
+          </label>
+          <label>
+            Cấp độ JLPT
+            <select value={jlpt} onChange={(e) => setJlpt(e.target.value)}>
+              <option value="">Chưa phân cấp</option>
+              {[5, 4, 3, 2, 1].map((n) => (
+                <option key={n} value={n}>
+                  N{n}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
 
-            {q.options.map((opt: string, oi: number) => (
-              <div
-                key={oi}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  marginBottom: "8px",
-                }}
-              >
-                <span>{String.fromCharCode(65 + oi)}.</span>
-                <input
-                  type="text"
-                  value={opt}
-                  onChange={(e) => updateOption(qi, oi, e.target.value)}
-                  required
-                  style={{ flex: 1, padding: "8px" }}
-                />
-                <label
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    cursor: "pointer",
-                  }}
-                >
+        <label>
+          Nội dung tiếng Nhật *
+          <textarea
+            lang="ja"
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            required
+            rows={5}
+          />
+        </label>
+
+        <label>
+          Bản dịch tiếng Việt
+          <textarea
+            value={translation}
+            onChange={(e) => setTranslation(e.target.value)}
+            rows={4}
+          />
+        </label>
+      </section>
+
+      <section
+        className="reading-panel reading-editor-section"
+        aria-labelledby="reading-questions-title"
+      >
+        <div className="reading-editor-section-heading">
+          <h2 id="reading-questions-title">Câu hỏi đọc hiểu</h2>
+          <button
+            type="button"
+            className="reading-button"
+            onClick={addQuestion}
+          >
+            + Thêm câu hỏi
+          </button>
+        </div>
+        {questions.length === 0 && (
+          <p className="reading-subpage-muted">Chưa có câu hỏi.</p>
+        )}
+        {questions.map((question, questionIndex) => (
+          <fieldset key={questionIndex} className="reading-editor-question">
+            <legend>Câu {questionIndex + 1}</legend>
+            <button
+              type="button"
+              className="reading-button reading-button--danger"
+              onClick={() => removeQuestion(questionIndex)}
+            >
+              Xóa câu hỏi
+            </button>
+            <label>
+              Nội dung câu hỏi *
+              <input
+                type="text"
+                lang="ja"
+                value={question.question}
+                onChange={(event) =>
+                  updateQuestionText(questionIndex, event.target.value)
+                }
+                required
+              />
+            </label>
+            {question.options.map((option, optionIndex) => (
+              <div key={optionIndex} className="reading-editor-option">
+                <label>
+                  Đáp án {String.fromCharCode(65 + optionIndex)} *
+                  <input
+                    type="text"
+                    lang="ja"
+                    value={option}
+                    onChange={(event) =>
+                      updateOption(
+                        questionIndex,
+                        optionIndex,
+                        event.target.value,
+                      )
+                    }
+                    required
+                  />
+                </label>
+                <label className="reading-editor-correct">
                   <input
                     type="radio"
-                    name={`correct-${qi}`}
-                    checked={q.correctIndex === oi}
-                    onChange={() => setCorrectAnswer(qi, oi)}
+                    name={`correct-${questionIndex}`}
+                    checked={question.correctIndex === optionIndex}
+                    onChange={() =>
+                      setCorrectAnswer(questionIndex, optionIndex)
+                    }
                   />
                   Đáp án đúng
                 </label>
               </div>
             ))}
-          </div>
+          </fieldset>
         ))}
-        <button
-          type="button"
-          onClick={addQuestion}
-          style={{ padding: "8px 16px", cursor: "pointer" }}
-        >
-          + Thêm câu hỏi mới
-        </button>
-      </fieldset>
+      </section>
 
-      <div style={{ display: "flex", gap: "12px", marginTop: "16px" }}>
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          style={{
-            padding: "12px 24px",
-            background: "var(--color-brand)",
-            color: "white",
-            border: "none",
-            borderRadius: "8px",
-            cursor: "pointer",
-          }}
-        >
-          {isSubmitting ? submittingLabel : submitLabel}
-        </button>
+      <div className="reading-subpage-actions">
         <button
           type="button"
+          className="reading-button"
           onClick={onCancel}
           disabled={isSubmitting}
-          style={{
-            padding: "12px 24px",
-            background: "#eee",
-            border: "none",
-            borderRadius: "8px",
-            cursor: "pointer",
-          }}
         >
           Hủy
+        </button>
+        <button
+          type="submit"
+          className="reading-button reading-button--primary"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? submittingLabel : submitLabel}
         </button>
       </div>
     </form>

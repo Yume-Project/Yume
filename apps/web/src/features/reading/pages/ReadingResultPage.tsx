@@ -1,183 +1,160 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
-import Navbar from "../../../components/Navbar";
-import { fetchReadingResult, type ReadingResultDetailResponse } from "../api";
-import "./ReadingResultPage.css";
+import { useAuth } from "../../../contexts/auth-context";
+import ReadingPageShell from "../components/ReadingPageShell";
+import { fetchReadingResult } from "../api";
 
 function formatTime(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-
-  return `${minutes} phút ${remainingSeconds} giây`;
-}
-
-function formatDate(date: string) {
-  return new Date(date).toLocaleString("vi-VN");
+  return `${Math.floor(seconds / 60)} phút ${seconds % 60} giây`;
 }
 
 export default function ReadingResultPage() {
-  const { resultId } = useParams();
-  const [data, setData] = useState<ReadingResultDetailResponse["data"] | null>(
-    null,
-  );
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    async function loadResult() {
-      try {
-        const id = Number(resultId);
-
-        if (!Number.isInteger(id) || id <= 0) {
-          throw new Error("Mã kết quả không hợp lệ.");
-        }
-
-        const response = await fetchReadingResult(id);
-        setData(response.data);
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Không thể tải kết quả bài đọc.",
-        );
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    void loadResult();
-  }, [resultId]);
+  const { user, isLoading } = useAuth();
+  const resultId = Number(useParams().resultId);
+  const validId = Number.isInteger(resultId) && resultId > 0;
+  const query = useQuery({
+    queryKey: ["reading-result", user?.id, resultId],
+    queryFn: () => fetchReadingResult(resultId),
+    enabled: validId && !isLoading,
+    retry: false,
+    gcTime: 0,
+  });
+  const result = query.data?.data;
 
   return (
-    <>
-      <Navbar />
-
-      <main className="reading-result-page">
-        <div className="reading-result-container">
-          <Link to="/reading" className="reading-result-back">
-            ← Quay lại danh sách bài đọc
-          </Link>
-
-          {loading && (
-            <div className="reading-result-message">Đang tải kết quả...</div>
-          )}
-
-          {!loading && error && (
-            <div className="reading-result-message error">{error}</div>
-          )}
-
-          {!loading && !error && data && (
-            <>
-              <section className="reading-result-summary">
-                <span className="reading-result-eyebrow">
-                  READING COMPREHENSION
-                </span>
-
-                <h1>KẾT QUẢ BÀI ĐỌC</h1>
-                <h2>{data.passage.title}</h2>
-
-                <div className="reading-result-score">
-                  <strong>{data.score.toFixed(2)}</strong>
-                  <span>/ 10 điểm</span>
+    <ReadingPageShell backTo="/reading">
+      {!validId ? (
+        <p className="reading-panel reading-message" role="alert">
+          Mã kết quả không hợp lệ.
+        </p>
+      ) : query.isPending ? (
+        <p className="reading-panel reading-message" role="status">
+          Đang tải kết quả...
+        </p>
+      ) : query.isError ? (
+        <p className="reading-panel reading-message" role="alert">
+          {query.error.message}
+        </p>
+      ) : (
+        result && (
+          <div className="reading-result-flow">
+            <section
+              className="reading-panel reading-result-summary"
+              aria-labelledby="reading-result-title"
+            >
+              <header className="reading-subpage-heading">
+                <div>
+                  <h1 id="reading-result-title">Kết quả bài đọc</h1>
+                  <p lang="ja">{result.passage.title}</p>
                 </div>
-
-                <div className="reading-result-stats">
-                  <div>
-                    <strong>
-                      {data.correctCount}/{data.totalCount}
-                    </strong>
-                    <span>Số câu đúng</span>
-                  </div>
-
-                  <div>
-                    <strong>{formatTime(data.timeSpent)}</strong>
-                    <span>Thời gian làm bài</span>
-                  </div>
-
-                  <div>
-                    <strong>
-                      {data.totalCount > 0
-                        ? `${Math.round(
-                            (data.correctCount / data.totalCount) * 100,
-                          )}%`
-                        : "0%"}
-                    </strong>
-                    <span>Tỷ lệ chính xác</span>
-                  </div>
+                <div className="reading-score">
+                  <strong>{result.score.toFixed(2)}</strong> / 10 điểm
                 </div>
+              </header>
+              <dl className="reading-result-stats">
+                <div>
+                  <dt>Số câu đúng</dt>
+                  <dd>
+                    {result.correctCount}/{result.totalCount}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Tỷ lệ chính xác</dt>
+                  <dd>
+                    {result.totalCount
+                      ? Math.round(
+                          (result.correctCount / result.totalCount) * 100,
+                        )
+                      : 0}
+                    %
+                  </dd>
+                </div>
+                <div>
+                  <dt>Thời gian làm bài</dt>
+                  <dd>{formatTime(result.timeSpent)}</dd>
+                </div>
+              </dl>
+              <p className="reading-subpage-muted">
+                Nộp bài lúc {new Date(result.createdAt).toLocaleString("vi-VN")}
+              </p>
+            </section>
 
-                <p className="reading-result-date">
-                  Thời gian nộp bài: {formatDate(data.createdAt)}
-                </p>
-              </section>
+            <section
+              className="reading-result-review"
+              aria-labelledby="reading-review-title"
+            >
+              <h2 id="reading-review-title">Xem lại đáp án</h2>
+              {result.details.map((detail, index) => (
+                <article
+                  className="reading-panel reading-result-question"
+                  key={detail.id}
+                >
+                  <header>
+                    <strong>Câu {index + 1}</strong>
+                    <span
+                      className={
+                        detail.isCorrect
+                          ? "reading-correct"
+                          : "reading-incorrect"
+                      }
+                    >
+                      {detail.isCorrect ? "Chính xác" : "Chưa chính xác"}
+                    </span>
+                  </header>
+                  <h3 lang="ja">{detail.question.question}</h3>
+                  <ul className="reading-result-options">
+                    {detail.question.options.map((option, optionIndex) => {
+                      const isSelected = detail.selectedOption === optionIndex;
+                      const isCorrect =
+                        detail.question.correctIndex === optionIndex;
+                      return (
+                        <li
+                          key={optionIndex}
+                          className={
+                            isCorrect
+                              ? "reading-answer-correct"
+                              : isSelected
+                                ? "reading-answer-incorrect"
+                                : undefined
+                          }
+                        >
+                          <span className="reading-option-letter">
+                            {String.fromCharCode(65 + optionIndex)}
+                          </span>
+                          <span lang="ja">{option}</span>
+                          {isCorrect && (
+                            <strong>
+                              {isSelected ? "Bạn đã chọn đúng" : "Đáp án đúng"}
+                            </strong>
+                          )}
+                          {isSelected && !isCorrect && (
+                            <strong>Bạn đã chọn</strong>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </article>
+              ))}
+            </section>
 
-              <section className="reading-result-review">
-                <h2>CHI TIẾT ĐÁP ÁN</h2>
-                <p>
-                  Xem lại câu trả lời của bạn và đáp án chính xác cho từng câu
-                  hỏi.
-                </p>
-
-                {data.details.map((detail, index) => (
-                  <article
-                    className={`reading-result-question ${
-                      detail.isCorrect ? "correct" : "incorrect"
-                    }`}
-                    key={detail.id}
-                  >
-                    <div className="reading-result-question-heading">
-                      <strong>Câu {index + 1}</strong>
-                      <span>
-                        {detail.isCorrect ? "Chính xác" : "Chưa chính xác"}
-                      </span>
-                    </div>
-
-                    <h3>{detail.question.question}</h3>
-
-                    <div className="reading-result-options">
-                      {detail.question.options.map((option, optionIndex) => {
-                        const isSelected =
-                          detail.selectedOption === optionIndex;
-                        const isAnswer =
-                          detail.question.correctIndex === optionIndex;
-
-                        return (
-                          <div
-                            className={[
-                              "reading-result-option",
-                              isSelected ? "selected" : "",
-                              isAnswer ? "answer" : "",
-                            ]
-                              .filter(Boolean)
-                              .join(" ")}
-                            key={optionIndex}
-                          >
-                            <span>
-                              {String.fromCharCode(65 + optionIndex)}.
-                            </span>
-                            <span>{option}</span>
-
-                            {isAnswer && <strong>Đáp án đúng</strong>}
-
-                            {isSelected && !isAnswer && (
-                              <strong>Bạn đã chọn</strong>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </article>
-                ))}
-              </section>
-
-              <div className="reading-result-actions">
-                <Link to="/reading">Quay lại danh sách bài đọc</Link>
-                <Link to={`/reading/${data.passage.id}/questions`}>
-                  Làm lại bài đọc
-                </Link>
-              </div>
-            </>
-          )}
-        </div>
-      </main>
-    </>
+            <div className="reading-subpage-actions">
+              <Link
+                to={`/reading/${result.passage.id}`}
+                className="reading-button"
+              >
+                Đọc lại bài
+              </Link>
+              <Link
+                to={`/reading/${result.passage.id}/questions`}
+                className="reading-button reading-button--primary"
+              >
+                Làm lại bài
+              </Link>
+            </div>
+          </div>
+        )
+      )}
+    </ReadingPageShell>
   );
 }

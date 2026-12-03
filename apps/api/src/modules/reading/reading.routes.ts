@@ -4,6 +4,7 @@ import {
   getReadingPassageList,
   getReadingPassageDetail,
   getReadingQuestions,
+  getReadingEdit,
   submitReading,
   postReading,
   putReading,
@@ -21,6 +22,7 @@ router.post("/submit", requireAuth, submitReading);
 router.get("/results/:id", requireAuth, getReadingResultHandler);
 
 // --- Admin routes ---
+router.get("/:id/edit", requireRole("ADMIN"), getReadingEdit);
 router.post("/", requireRole("ADMIN"), postReading);
 router.put("/:id", requireRole("ADMIN"), putReading);
 router.delete("/:id", requireRole("ADMIN"), deleteReadingHandler);

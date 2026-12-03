@@ -19,6 +19,10 @@ export interface ReadingDetailResponse {
   passage: ReadingPassageDetail;
 }
 
+interface ReadingEditResponse {
+  passage: ReadingInput & { id: number };
+}
+
 export interface ReadingQuestion {
   id: number;
   question: string;
@@ -268,11 +272,27 @@ export async function createReading(data: ReadingInput): Promise<void> {
   }
 }
 
+export async function fetchReadingForEdit(
+  id: number,
+): Promise<ReadingEditResponse> {
+  const response = await fetch(`/api/reading/${id}/edit`, {
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new Error(
+      await getApiErrorMessage(response, "Không thể tải dữ liệu bài đọc."),
+    );
+  }
+  return (await response.json()) as ReadingEditResponse;
+}
+
 export async function updateReading(
   id: number,
   data: ReadingInput,
+  preserveQuestions = false,
 ): Promise<void> {
-  const res = await fetch(`/api/reading/${id}`, {
+  const query = preserveQuestions ? "?preserveQuestions=true" : "";
+  const res = await fetch(`/api/reading/${id}${query}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
