@@ -1,0 +1,27 @@
+meta {
+  name: missing-card
+  type: http
+  seq: 74
+}
+
+patch {
+  url: {{baseUrl}}/api/flashcards/decks/{{deckId}}/cards/{{cardId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "back": "Gone"
+  }
+}
+
+tests {
+  test("missing-card returns 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}
+
+docs {
+  Source: 1.14/TC12, 1.14/TC17
+}

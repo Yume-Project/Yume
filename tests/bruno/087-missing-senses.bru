@@ -1,0 +1,35 @@
+meta {
+  name: missing-senses
+  type: http
+  seq: 87
+}
+
+post {
+  url: {{baseUrl}}/api/words
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "text": "検証{{runId}}",
+    "jlpt": 5,
+    "readings": [
+      {
+        "kana": "けんしょう",
+        "isPrimary": true
+      }
+    ],
+    "senses": []
+  }
+}
+
+tests {
+  test("missing-senses returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.7/TC09, 1.7/TC16
+}

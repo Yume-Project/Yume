@@ -1,0 +1,27 @@
+meta {
+  name: login-other
+  type: http
+  seq: 65
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{otherEmail}}",
+    "password": "YumeFixture-123"
+  }
+}
+
+tests {
+  test("login-other returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.user.role).to.deep.equal("USER");
+    expect(res.getHeader("set-cookie").toString()).to.include("yume_session=");
+  });
+}

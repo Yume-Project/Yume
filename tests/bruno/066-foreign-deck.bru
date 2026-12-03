@@ -1,0 +1,21 @@
+meta {
+  name: foreign-deck
+  type: http
+  seq: 66
+}
+
+get {
+  url: {{baseUrl}}/api/flashcards/decks/{{deckId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("foreign-deck returns 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}
+
+docs {
+  Source: 1.14/TC05
+}

@@ -1,0 +1,28 @@
+meta {
+  name: empty-back
+  type: http
+  seq: 58
+}
+
+post {
+  url: {{baseUrl}}/api/flashcards/decks/{{deckId}}/cards
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "front": "Front",
+    "back": ""
+  }
+}
+
+tests {
+  test("empty-back returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.14/TC09, 1.14/TC16
+}

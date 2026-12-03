@@ -1,0 +1,17 @@
+meta {
+  name: foreign-reading-result
+  type: http
+  seq: 146
+}
+
+get {
+  url: {{baseUrl}}/api/reading/results/{{resultId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("foreign-reading-result returns 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

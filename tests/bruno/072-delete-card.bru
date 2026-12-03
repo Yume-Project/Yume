@@ -1,0 +1,21 @@
+meta {
+  name: delete-card
+  type: http
+  seq: 72
+}
+
+delete {
+  url: {{baseUrl}}/api/flashcards/decks/{{deckId}}/cards/{{cardId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("delete-card returns 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+docs {
+  Source: 1.14/TC04, 1.14/TC18
+}

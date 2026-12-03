@@ -1,0 +1,29 @@
+meta {
+  name: create-empty-passage
+  type: http
+  seq: 128
+}
+
+post {
+  url: {{baseUrl}}/api/reading
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "title": "Bruno empty {{runId}}",
+    "content": "日本語です。",
+    "translation": "Tiếng Nhật.",
+    "jlpt": 5,
+    "questions": []
+  }
+}
+
+tests {
+  test("create-empty-passage returns 201", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    bru.setVar("emptyPassageId", String(body.reading.id));
+  });
+}

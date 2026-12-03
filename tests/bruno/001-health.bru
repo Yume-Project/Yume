@@ -1,0 +1,26 @@
+meta {
+  name: health
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/health
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const run = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  bru.setVar("runId", run);
+  bru.setVar("fixtureEmail", "yume-bruno-" + run + "@example.com");
+  bru.setVar("otherEmail", "yume-bruno-other-" + run + "@example.com");
+}
+
+tests {
+  test("health returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.status).to.deep.equal("ok");
+  });
+}

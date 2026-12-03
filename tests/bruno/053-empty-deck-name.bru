@@ -1,0 +1,27 @@
+meta {
+  name: empty-deck-name
+  type: http
+  seq: 53
+}
+
+post {
+  url: {{baseUrl}}/api/flashcards/decks
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": ""
+  }
+}
+
+tests {
+  test("empty-deck-name returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.14/TC06
+}

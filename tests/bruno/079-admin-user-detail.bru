@@ -1,0 +1,24 @@
+meta {
+  name: admin-user-detail
+  type: http
+  seq: 79
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users/{{fixtureUserId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("admin-user-detail returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.id).to.equal(Number(bru.getVar("fixtureUserId")));
+    expect(body).not.to.have.property("passwordHash");
+  });
+}
+
+docs {
+  Source: 1.4/TC02
+}

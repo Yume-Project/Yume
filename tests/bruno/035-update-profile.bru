@@ -1,0 +1,29 @@
+meta {
+  name: update-profile
+  type: http
+  seq: 35
+}
+
+patch {
+  url: {{baseUrl}}/api/users/me
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "displayName": "Bruno Updated"
+  }
+}
+
+tests {
+  test("update-profile returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.user.displayName).to.deep.equal("Bruno Updated");
+  });
+}
+
+docs {
+  Source: 1.3/TC01, 1.3/TC12
+}

@@ -1,0 +1,23 @@
+meta {
+  name: no-grammar-match
+  type: http
+  seq: 119
+}
+
+get {
+  url: {{baseUrl}}/api/grammar?keyword={{runId}}&jlpt=1
+  body: none
+  auth: none
+}
+
+tests {
+  test("no-grammar-match returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.grammars).to.deep.equal([]);
+  });
+}
+
+docs {
+  Source: 1.10/TC06, 1.10/TC13
+}

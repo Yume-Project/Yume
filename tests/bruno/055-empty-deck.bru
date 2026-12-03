@@ -1,0 +1,23 @@
+meta {
+  name: empty-deck
+  type: http
+  seq: 55
+}
+
+get {
+  url: {{baseUrl}}/api/flashcards/decks/{{deckId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("empty-deck returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.deck.cards).to.deep.equal([]);
+  });
+}
+
+docs {
+  Source: 1.14/TC11
+}

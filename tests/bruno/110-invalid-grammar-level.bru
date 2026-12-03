@@ -1,0 +1,36 @@
+meta {
+  name: invalid-grammar-level
+  type: http
+  seq: 110
+}
+
+post {
+  url: {{baseUrl}}/api/grammar
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "title": "Bruno {{runId}}",
+    "pattern": "〜{{runId}}",
+    "meaning": "Ví dụ {{runId}}",
+    "jlpt": 6,
+    "examples": [
+      {
+        "japanese": "日本語です。",
+        "vietnamese": "Đây là tiếng Nhật."
+      }
+    ]
+  }
+}
+
+tests {
+  test("invalid-grammar-level returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.11/TC07, 1.11/TC09
+}

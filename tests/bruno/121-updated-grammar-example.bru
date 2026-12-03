@@ -1,0 +1,19 @@
+meta {
+  name: updated-grammar-example
+  type: http
+  seq: 121
+}
+
+get {
+  url: {{baseUrl}}/api/grammar/{{grammarId}}/examples
+  body: none
+  auth: none
+}
+
+tests {
+  test("updated-grammar-example returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.examples[0].japanese).to.deep.equal("更新です。");
+  });
+}

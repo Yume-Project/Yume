@@ -1,0 +1,54 @@
+meta {
+  name: empty-reading-title
+  type: http
+  seq: 124
+}
+
+post {
+  url: {{baseUrl}}/api/reading
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "title": "",
+    "content": "日本語です。",
+    "translation": "Tiếng Nhật.",
+    "jlpt": 5,
+    "questions": [
+      {
+        "question": "どれですか",
+        "options": [
+          "甲",
+          "乙",
+          "丙",
+          "丁"
+        ],
+        "correctIndex": 1,
+        "position": 1
+      },
+      {
+        "question": "どれですか",
+        "options": [
+          "甲",
+          "乙",
+          "丙",
+          "丁"
+        ],
+        "correctIndex": 1,
+        "position": 2
+      }
+    ]
+  }
+}
+
+tests {
+  test("empty-reading-title returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.13/TC06, 1.13/TC17
+}

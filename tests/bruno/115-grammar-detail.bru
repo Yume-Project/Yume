@@ -1,0 +1,23 @@
+meta {
+  name: grammar-detail
+  type: http
+  seq: 115
+}
+
+get {
+  url: {{baseUrl}}/api/grammar/{{grammarId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("grammar-detail returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.grammar.jlpt).to.deep.equal(5);
+  });
+}
+
+docs {
+  Source: 1.10/TC01
+}

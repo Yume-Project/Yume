@@ -1,0 +1,24 @@
+meta {
+  name: dashboard-after-lock
+  type: http
+  seq: 82
+}
+
+get {
+  url: {{baseUrl}}/api/admin/dashboard/statistics
+  body: none
+  auth: none
+}
+
+tests {
+  test("dashboard-after-lock returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.statistics.users.active).to.equal(Number(bru.getVar("activeBefore")) - 1);
+    expect(body.statistics.users.locked).to.equal(Number(bru.getVar("lockedBefore")) + 1);
+  });
+}
+
+docs {
+  Source: 1.5/TC02
+}

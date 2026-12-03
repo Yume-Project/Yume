@@ -1,0 +1,24 @@
+meta {
+  name: seeded-related-kanji
+  type: http
+  seq: 104
+}
+
+get {
+  url: {{baseUrl}}/api/kanji/{{linkedKanjiId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("seeded-related-kanji returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.kanji.words).to.not.be.empty;
+    expect(body.kanji.words.some(word => word.meanings.length > 0)).to.equal(true);
+  });
+}
+
+docs {
+  Source: 1.8/TC01, 1.8/TC06
+}

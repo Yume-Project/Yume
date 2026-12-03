@@ -1,0 +1,24 @@
+meta {
+  name: create-second-card
+  type: http
+  seq: 60
+}
+
+post {
+  url: {{baseUrl}}/api/flashcards/decks/{{deckId}}/cards
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "front": "月",
+    "back": "Moon"
+  }
+}
+
+tests {
+  test("create-second-card returns 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}

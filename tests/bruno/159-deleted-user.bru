@@ -1,0 +1,21 @@
+meta {
+  name: deleted-user
+  type: http
+  seq: 159
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users/{{fixtureUserId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("deleted-user returns 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}
+
+docs {
+  Source: 1.4/TC10, 1.4/TC16
+}

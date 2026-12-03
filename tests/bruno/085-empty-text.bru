@@ -1,0 +1,44 @@
+meta {
+  name: empty-text
+  type: http
+  seq: 85
+}
+
+post {
+  url: {{baseUrl}}/api/words
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "text": "",
+    "jlpt": 5,
+    "readings": [
+      {
+        "kana": "けんしょう",
+        "isPrimary": true
+      }
+    ],
+    "senses": [
+      {
+        "position": 1,
+        "glosses": [
+          {
+            "text": "kiểm thử {{runId}}"
+          }
+        ]
+      }
+    ]
+  }
+}
+
+tests {
+  test("empty-text returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.7/TC06
+}

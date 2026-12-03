@@ -1,0 +1,23 @@
+meta {
+  name: grammar-admin-list
+  type: http
+  seq: 112
+}
+
+get {
+  url: {{baseUrl}}/api/admin/grammar?keyword={{runId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("grammar-admin-list returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.grammars.map(item => item.id)).to.include(Number(bru.getVar("grammarId")));
+  });
+}
+
+docs {
+  Source: 1.11/TC04
+}

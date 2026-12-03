@@ -1,0 +1,19 @@
+meta {
+  name: card-removed
+  type: http
+  seq: 73
+}
+
+get {
+  url: {{baseUrl}}/api/flashcards/decks/{{deckId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("card-removed returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.deck.cards.map(card => card.front)).to.deep.equal(["月"]);
+  });
+}

@@ -11,7 +11,9 @@ export default function Navbar() {
   const isKanjiPage = pathname.startsWith("/kanji");
   const isWordsPage = pathname.startsWith("/words");
   const isReadingPage = pathname.startsWith("/reading");
-  const isGrammarPage = pathname.startsWith("/grammar");
+  const grammarPath = user?.role === "ADMIN" ? "/admin/grammar" : "/grammar";
+  const isGrammarPage = pathname.startsWith(grammarPath);
+  const isFlashcardsPage = pathname.startsWith("/flashcards");
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -104,7 +106,7 @@ export default function Navbar() {
             <Link to="/words" className={isWordsPage ? "active" : ""}>
               Từ vựng
             </Link>
-            <Link to="/grammar" className={isGrammarPage ? "active" : ""}>
+            <Link to={grammarPath} className={isGrammarPage ? "active" : ""}>
               Ngữ pháp
             </Link>
             <Link to="/kanji" className={isKanjiPage ? "active" : ""}>
@@ -113,14 +115,15 @@ export default function Navbar() {
             <Link to="/reading" className={isReadingPage ? "active" : ""}>
               Bài đọc
             </Link>
-            <Link to="/forum">Diễn đàn</Link>
+            {user && (
+              <Link
+                to="/flashcards"
+                className={isFlashcardsPage ? "active" : ""}
+              >
+                Flashcard
+              </Link>
+            )}
           </nav>
-          <input
-            type="search"
-            className="nav-search"
-            placeholder="Tìm từ vựng, hán tự, ngữ pháp..."
-            aria-label="Tìm kiếm"
-          />
         </div>
 
         <div className="nav-actions">
@@ -156,14 +159,6 @@ export default function Navbar() {
                       >
                         Quản lý người dùng
                       </Link>
-                      <Link
-                        to="/admin/grammar"
-                        role="menuitem"
-                        onClick={() => setIsAdminMenuOpen(false)}
-                      >
-                        Quản lý ngữ pháp
-                      </Link>
-                      <Link to="/reading">Quản lý Bài đọc</Link>
                     </div>
                   )}
                 </div>

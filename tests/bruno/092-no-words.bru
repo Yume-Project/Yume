@@ -1,0 +1,23 @@
+meta {
+  name: no-words
+  type: http
+  seq: 92
+}
+
+get {
+  url: {{baseUrl}}/api/words?q=missing-{{runId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("no-words returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.words).to.deep.equal([]);
+  });
+}
+
+docs {
+  Source: 1.6/TC04, 1.6/TC10, 1.7/TC13
+}

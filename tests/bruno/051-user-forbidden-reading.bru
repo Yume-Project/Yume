@@ -1,0 +1,25 @@
+meta {
+  name: user-forbidden-reading
+  type: http
+  seq: 51
+}
+
+post {
+  url: {{baseUrl}}/api/reading
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("user-forbidden-reading returns 403", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+docs {
+  Source: 1.13/TC05, 1.13/TC20
+}

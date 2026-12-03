@@ -1,0 +1,21 @@
+meta {
+  name: delete-deleted-word
+  type: http
+  seq: 157
+}
+
+delete {
+  url: {{baseUrl}}/api/words/{{wordId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("delete-deleted-word returns 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}
+
+docs {
+  Source: 1.7/TC11, 1.7/TC19
+}

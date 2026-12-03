@@ -1,0 +1,17 @@
+meta {
+  name: delete-empty-reading
+  type: http
+  seq: 151
+}
+
+delete {
+  url: {{baseUrl}}/api/reading/{{emptyPassageId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("delete-empty-reading returns 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

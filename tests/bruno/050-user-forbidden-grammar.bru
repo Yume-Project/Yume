@@ -1,0 +1,25 @@
+meta {
+  name: user-forbidden-grammar
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{baseUrl}}/api/grammar
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("user-forbidden-grammar returns 403", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+docs {
+  Source: 1.11/TC05, 1.11/TC18
+}

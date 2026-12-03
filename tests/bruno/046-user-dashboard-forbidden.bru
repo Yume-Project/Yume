@@ -1,0 +1,21 @@
+meta {
+  name: user-dashboard-forbidden
+  type: http
+  seq: 46
+}
+
+get {
+  url: {{baseUrl}}/api/admin/dashboard/statistics
+  body: none
+  auth: none
+}
+
+tests {
+  test("user-dashboard-forbidden returns 403", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+docs {
+  Source: 1.5/TC04, 1.5/TC08
+}

@@ -1,0 +1,23 @@
+meta {
+  name: no-personal-decks
+  type: http
+  seq: 52
+}
+
+get {
+  url: {{baseUrl}}/api/flashcards/decks
+  body: none
+  auth: none
+}
+
+tests {
+  test("no-personal-decks returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.decks.filter(deck => deck.visibility === "PERSONAL")).to.be.empty;
+  });
+}
+
+docs {
+  Source: 1.14/TC10, 1.15/TC06, 1.15/TC11
+}

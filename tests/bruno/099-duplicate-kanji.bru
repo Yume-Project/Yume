@@ -1,0 +1,26 @@
+meta {
+  name: duplicate-kanji
+  type: http
+  seq: 99
+}
+
+post {
+  url: {{baseUrl}}/api/kanji
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "character": "𠮷",
+    "jlpt": 5,
+    "strokeCount": 6,
+    "radical": "口"
+  }
+}
+
+tests {
+  test("duplicate-kanji returns 409", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+}

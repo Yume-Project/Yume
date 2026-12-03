@@ -34,48 +34,45 @@ function renderNavbar(role: "ADMIN" | "USER" | null, pathname = "/") {
 }
 
 describe("Navbar navigation by role", () => {
-  it("shows direct administration links to ADMIN without a dropdown", () => {
-    const markup = renderNavbar("ADMIN");
-
-    expect(markup).not.toContain("admin-menu");
-    expect(markup).toContain('href="/admin/dashboard"');
-    expect(markup).toContain('href="/admin/users"');
-    expect(markup).toContain('href="/admin/grammar"');
-    expect(markup).toContain("Tài khoản");
-    expect(markup).toContain('href="/reading"');
-    expect(markup).not.toContain("/forum");
-  });
-
-  it("marks admin grammar navigation active on all admin grammar routes", () => {
+  it("sends ADMIN to grammar management and marks it active", () => {
     const markup = renderNavbar("ADMIN", "/admin/grammar/42/edit");
 
     expect(markup).toMatch(/class="active" href="\/admin\/grammar"/);
   });
 
   it.each(["USER", null] as const)(
-    "%s continues to use public grammar and sees no admin links",
+    "%s uses public grammar and does not see admin navigation",
     (role) => {
-      const markup = renderNavbar(role);
+      const markup = renderNavbar(role, "/grammar");
 
-      expect(markup).toContain('href="/grammar"');
+      expect(markup).toMatch(/class="active" href="\/grammar"/);
       expect(markup).not.toContain("/admin/dashboard");
       expect(markup).not.toContain("/admin/users");
       expect(markup).not.toContain("/admin/grammar");
-      expect(markup).not.toContain("/forum");
     },
   );
+
+  it("keeps reading on the shared route and removes forum and navbar search", () => {
+    for (const role of ["ADMIN", "USER", null] as const) {
+      const markup = renderNavbar(role);
+
+      expect(markup).toContain('href="/reading"');
+      expect(markup).not.toContain("/forum");
+      expect(markup).not.toContain('type="search"');
+      expect(markup).not.toContain("nav-search");
+    }
+  });
+
+  it("shows the administration menu only to ADMIN", () => {
+    expect(renderNavbar("ADMIN")).toContain("Quản trị");
+    expect(renderNavbar("USER")).not.toContain("Quản trị");
+    expect(renderNavbar(null)).not.toContain("Quản trị");
+  });
 
   it("keeps the guest registration and login actions", () => {
     const markup = renderNavbar(null);
 
     expect(markup).toContain('href="/register"');
     expect(markup).toContain('href="/login"');
-  });
-
-  it("provides a responsive navigation toggle", () => {
-    const markup = renderNavbar("ADMIN");
-    expect(markup).toContain('aria-controls="primary-navigation"');
-    expect(markup).toContain('aria-expanded="false"');
-    expect(markup).toContain('id="primary-navigation"');
   });
 });

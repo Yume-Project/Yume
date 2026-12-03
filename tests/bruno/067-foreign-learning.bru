@@ -1,0 +1,21 @@
+meta {
+  name: foreign-learning
+  type: http
+  seq: 67
+}
+
+get {
+  url: {{baseUrl}}/api/flashcards/decks/{{deckId}}/learning
+  body: none
+  auth: none
+}
+
+tests {
+  test("foreign-learning returns 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}
+
+docs {
+  Source: 1.15/TC05, 1.15/TC10
+}

@@ -1,0 +1,26 @@
+meta {
+  name: dashboard-before
+  type: http
+  seq: 80
+}
+
+get {
+  url: {{baseUrl}}/api/admin/dashboard/statistics
+  body: none
+  auth: none
+}
+
+tests {
+  test("dashboard-before returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.statistics.users.total).to.equal(body.statistics.users.active + body.statistics.users.locked);
+    expect(body.statistics.content).to.have.all.keys("vocabulary", "grammar", "kanji", "reading");
+    bru.setVar("activeBefore", String(body.statistics.users.active));
+    bru.setVar("lockedBefore", String(body.statistics.users.locked));
+  });
+}
+
+docs {
+  Source: 1.5/TC01, 1.5/TC05, 1.5/TC07, 1.5/TC10
+}

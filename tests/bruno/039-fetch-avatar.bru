@@ -1,0 +1,19 @@
+meta {
+  name: fetch-avatar
+  type: http
+  seq: 39
+}
+
+get {
+  url: {{baseUrl}}/uploads/{{avatarKey}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("fetch-avatar returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(res.getHeader("content-type")).to.include("image/png");
+  });
+}

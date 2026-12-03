@@ -1,0 +1,27 @@
+meta {
+  name: reading-questions
+  type: http
+  seq: 134
+}
+
+get {
+  url: {{baseUrl}}/api/reading/{{passageId}}/questions
+  body: none
+  auth: none
+}
+
+tests {
+  test("reading-questions returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.questions).to.have.lengthOf(2);
+    expect(body.questions[0].options).to.have.lengthOf(4);
+    expect(body.questions[0]).not.to.have.property("correctIndex");
+    bru.setVar("q1", String(body.questions[0].id));
+    bru.setVar("q2", String(body.questions[1].id));
+  });
+}
+
+docs {
+  Source: 1.12/TC04, 1.13/TC04
+}

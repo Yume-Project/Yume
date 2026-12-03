@@ -1,0 +1,21 @@
+meta {
+  name: guest-admin-users
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users
+  body: none
+  auth: none
+}
+
+tests {
+  test("guest-admin-users returns 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}
+
+docs {
+  Source: 1.4/TC06, 1.4/TC15
+}

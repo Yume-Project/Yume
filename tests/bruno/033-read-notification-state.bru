@@ -1,0 +1,20 @@
+meta {
+  name: read-notification-state
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{baseUrl}}/api/notifications
+  body: none
+  auth: none
+}
+
+tests {
+  test("read-notification-state returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.notifications.find(n => n.id === Number(bru.getVar("notificationId"))).readAt).to.be.a("string");
+    expect(body.unreadCount).to.equal(Number(bru.getVar("unreadBefore")) - 1);
+  });
+}

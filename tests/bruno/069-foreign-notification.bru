@@ -1,0 +1,17 @@
+meta {
+  name: foreign-notification
+  type: http
+  seq: 69
+}
+
+patch {
+  url: {{baseUrl}}/api/notifications/{{notificationId}}/read
+  body: none
+  auth: none
+}
+
+tests {
+  test("foreign-notification returns 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

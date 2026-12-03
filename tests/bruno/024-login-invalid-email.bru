@@ -1,0 +1,28 @@
+meta {
+  name: login-invalid-email
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "abc@",
+    "password": "YumeFixture-123"
+  }
+}
+
+tests {
+  test("login-invalid-email returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.2/TC04, 1.2/TC14
+}

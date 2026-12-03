@@ -1,0 +1,20 @@
+meta {
+  name: seeded-related-kanji-list
+  type: http
+  seq: 103
+}
+
+get {
+  url: {{baseUrl}}/api/kanji?keyword=日
+  body: none
+  auth: none
+}
+
+tests {
+  test("seeded-related-kanji-list returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.kanji).to.not.be.empty;
+    bru.setVar("linkedKanjiId", String(body.kanji.find(item => item.character === "日").id));
+  });
+}

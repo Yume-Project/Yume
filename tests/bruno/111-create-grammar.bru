@@ -1,0 +1,38 @@
+meta {
+  name: create-grammar
+  type: http
+  seq: 111
+}
+
+post {
+  url: {{baseUrl}}/api/grammar
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "title": "Bruno {{runId}}",
+    "pattern": "〜{{runId}}",
+    "meaning": "Ví dụ {{runId}}",
+    "jlpt": 5,
+    "examples": [
+      {
+        "japanese": "日本語です。",
+        "vietnamese": "Đây là tiếng Nhật."
+      }
+    ]
+  }
+}
+
+tests {
+  test("create-grammar returns 201", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    bru.setVar("grammarId", String(body.grammar.id));
+  });
+}
+
+docs {
+  Source: 1.11/TC01, 1.11/TC13
+}

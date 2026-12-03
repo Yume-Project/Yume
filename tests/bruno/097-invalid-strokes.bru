@@ -1,0 +1,30 @@
+meta {
+  name: invalid-strokes
+  type: http
+  seq: 97
+}
+
+post {
+  url: {{baseUrl}}/api/kanji
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "character": "𠮷",
+    "jlpt": 5,
+    "strokeCount": 85,
+    "radical": "口"
+  }
+}
+
+tests {
+  test("invalid-strokes returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.9/TC08, 1.9/TC15
+}

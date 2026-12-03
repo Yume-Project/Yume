@@ -1,0 +1,31 @@
+meta {
+  name: create-deck
+  type: http
+  seq: 54
+}
+
+post {
+  url: {{baseUrl}}/api/flashcards/decks
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Bruno {{runId}}",
+    "description": "Test fixture"
+  }
+}
+
+tests {
+  test("create-deck returns 201", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.deck.visibility).to.deep.equal("PERSONAL");
+    bru.setVar("deckId", String(body.deck.id));
+  });
+}
+
+docs {
+  Source: 1.14/TC01
+}

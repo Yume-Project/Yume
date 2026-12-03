@@ -1,0 +1,21 @@
+meta {
+  name: mailpit-read-fixture
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{mailpitUrl}}/api/v1/message/{{messageId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("mailpit-read-fixture returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    const match = body.Text.match(/[?&]token=([a-f0-9]+)/);
+    expect(match).to.not.equal(null);
+    bru.setVar("verifyToken", String(match[1]));
+  });
+}
