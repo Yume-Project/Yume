@@ -46,9 +46,20 @@ describe("Flashcard navigation", () => {
     },
   );
 
-  it("keeps the homepage Flashcard link for guests", () => {
-    expect(renderNavbar(null)).toContain('href="/flashcards"');
-    expect(renderNavbar(null, "/reading")).not.toContain('href="/flashcards"');
+  it.each(["/", "/reading"])(
+    "shows the Flashcard link to guests on %s",
+    (path) => {
+      expect(renderNavbar(null, path)).toContain('href="/flashcards"');
+    },
+  );
+
+  it("marks Trang chủ active only on the homepage", () => {
+    expect(renderNavbar(null)).toMatch(
+      /aria-current="page" class="active" href="\/"[^>]*>Trang chủ<\/a>/,
+    );
+    expect(renderNavbar(null, "/reading")).toMatch(
+      /<a href="\/"[^>]*>Trang chủ<\/a>/,
+    );
   });
 
   it("marks the deck list link active", () => {

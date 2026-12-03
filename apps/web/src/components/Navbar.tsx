@@ -1,9 +1,17 @@
 import { useId, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../contexts/auth-context";
-import { learningLinks } from "./learning-links";
 import NavbarNotifications from "./NavbarNotifications";
 import "./Navbar.css";
+
+const links = [
+  { to: "/", label: "Trang chủ" },
+  { to: "/words", label: "Từ vựng" },
+  { to: "/kanji", label: "Kanji" },
+  { to: "/grammar", label: "Ngữ pháp" },
+  { to: "/reading", label: "Luyện đọc" },
+  { to: "/flashcards", label: "Flashcard" },
+];
 
 export default function Navbar() {
   const { user, isLoading, logout } = useAuth();
@@ -13,9 +21,6 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
-  const links = learningLinks.filter(
-    ({ to }) => to !== "/flashcards" || user || pathname === "/",
-  );
   const closeMenu = () => setMenuOpen(false);
 
   async function handleLogout() {
@@ -65,7 +70,8 @@ export default function Navbar() {
                   : to;
               const isCurrentPage = pathname === target;
               const isActive =
-                isCurrentPage || pathname.startsWith(target + "/");
+                isCurrentPage ||
+                (target !== "/" && pathname.startsWith(target + "/"));
               return (
                 <Link
                   key={to}
