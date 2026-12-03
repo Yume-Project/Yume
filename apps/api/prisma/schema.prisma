@@ -331,3 +331,12 @@ model ReadingResultDetail {
   @@index([questionId])
   @@map("reading_result_details")
 }
+
+model ContentImportReceipt {
+  kind     String
+  sourceId String @map("source_id")
+  digest   String
+
+  @@id([kind, sourceId])
+  @@map("content_import_receipts")
+}

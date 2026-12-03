@@ -221,3 +221,33 @@ pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
 YUME_PRODUCTION_URL=https://yume-02n1.onrender.com pnpm smoke:production
 ```
+
+### Bulk import learning content
+
+Prepare a folder with five UTF-8 NDJSON files. Each line contains one object. Use an empty file for a content type you want to omit. Keep source and license information in a separate manifest for review.
+
+Every object needs a stable `sourceId` (up to 200 characters). Use `"N1"` through `"N5"` or `null` for `jlpt`. Supply optional values as `null` and empty collections as `[]`.
+
+| File                | Fields besides `sourceId`                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| `kanji.ndjson`      | `character`, `strokeCount`, `radical`, `jlpt`, `grade`                                        |
+| `vocabulary.ndjson` | `text`, `jlpt`, `readings: [{ kana, isPrimary }]`, `senses: [{ partOfSpeech, glosses }]`      |
+| `grammar.ndjson`    | `title`, `pattern`, `meaning`, `jlpt`, `examples: [{ japanese, reading, vietnamese }]`        |
+| `reading.ndjson`    | `title`, `content`, `translation`, `jlpt`, `questions: [{ question, options, correctIndex }]` |
+| `flashcards.ndjson` | `name`, `description`, `cards: [{ sourceId, front, back }]`                                   |
+
+Vocabulary requires distinct readings with exactly one primary reading. Each sense has a string array for parts of speech and at least one Vietnamese gloss string. Each quiz question needs four distinct options and a zero-based correct answer index. Card IDs must be unique within a deck. Each line can be up to 2 MiB.
+
+```sh
+pnpm db:generate
+pnpm db:import-content /absolute/path/to/pilot
+```
+
+Validation reports file names and line numbers and requires no database connection. For a local or staging import, configure `DATABASE_URL` in `apps/api/.env` or the environment, then run:
+
+```sh
+pnpm --filter api exec prisma migrate deploy
+pnpm db:import-content /absolute/path/to/pilot --apply
+```
+
+Keep the files fixed during the import. The importer validates them before writing and commits batches of 25 records. Rerun the same input after interruption to skip committed IDs. The importer reports changed records under the same source ID and existing content with the same Kanji character, vocabulary text, grammar pattern, reading title, or shared deck name as conflicts. It leaves those records for review and exits with status 1 if any conflict or validation error occurs. Earlier successful batches remain committed. Content is inserted only, and decks are shared and have no user owner. Use the same validation and apply commands for the full dataset after reviewing the pilot.
