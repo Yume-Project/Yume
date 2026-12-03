@@ -86,7 +86,10 @@ function FlashcardStudyPage() {
   };
 
   return (
-    <div className="flashcard-layout" onClickCapture={confirmNavigation}>
+    <div
+      className="flashcard-layout flashcard-study-layout"
+      onClickCapture={confirmNavigation}
+    >
       <Navbar />
       <main className="flashcard-main flashcard-study-main">
         <button

@@ -133,9 +133,6 @@ function FlashcardStudyView({
     <section className="flashcard-study" aria-labelledby="study-title">
       <div className="flashcard-study-heading">
         <div>
-          <p className="flashcard-eyebrow">
-            {isReviewing ? "ÔN TẬP FLASHCARD" : "HỌC FLASHCARD"}
-          </p>
           <h1 id="study-title">{deck.name}</h1>
         </div>
         <button type="button" className="flashcard-study-exit" onClick={onExit}>
@@ -168,7 +165,9 @@ function FlashcardStudyView({
       <button
         type="button"
         className={`flashcard-study-card${state.answerVisible ? " is-flipped" : ""}`}
-        aria-label={state.answerVisible ? "Ẩn đáp án" : "Xem đáp án"}
+        aria-label={
+          state.answerVisible ? "Xem mặt trước" : "Lật thẻ, xem đáp án"
+        }
         aria-pressed={state.answerVisible}
         onClick={() =>
           dispatch({
@@ -195,7 +194,8 @@ function FlashcardStudyView({
           )}
         </span>
         <span className="flashcard-study-flip-hint">
-          {state.answerVisible ? "Nhấn để xem mặt trước" : "Nhấn để xem đáp án"}
+          <span aria-hidden="true">↻</span>
+          {state.answerVisible ? "Xem mặt trước" : "Lật thẻ"}
         </span>
       </button>
 
