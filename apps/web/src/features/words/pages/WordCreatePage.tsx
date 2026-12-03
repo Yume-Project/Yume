@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router";
 import Navbar from "../../../components/Navbar";
+import { useAuth } from "../../../contexts/auth-context";
 import { createWord } from "../api";
 import "./WordsPage.css";
+import "./WordFormPage.css";
 
 export default function WordCreatePage() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -88,63 +91,55 @@ export default function WordCreatePage() {
     }
   };
 
+  if (user?.role !== "ADMIN") {
+    return (
+      <div className="words-layout content-editor">
+        <Navbar />
+        <main className="words-access-message">
+          <p>Bạn không có quyền thêm từ vựng.</p>
+          <Link to="/words" className="words-back-link">
+            Quay lại tra cứu
+          </Link>
+        </main>
+      </div>
+    );
+  }
+
   return (
-    <div className="words-layout">
+    <div className="words-layout content-editor">
       <Navbar />
-      <main className="words-main" style={{ maxWidth: "800px" }}>
+      <main className="words-main word-editor-main">
         <div className="words-section-heading">
           <div>
-            <p className="words-eyebrow">YUME · QUẢN TRỊ</p>
             <h1>Thêm từ vựng mới</h1>
           </div>
-          <Link
-            to="/words"
-            className="words-pagination"
-            style={{ textDecoration: "none" }}
-          >
+          <Link to="/words" className="words-back-link">
             Quay lại
           </Link>
         </div>
 
         {error && (
-          <div
-            className="words-state words-error"
-            style={{ color: "red", marginBottom: "16px" }}
-          >
+          <div className="words-state words-error" role="alert">
             {error}
           </div>
         )}
 
-        <form
-          onSubmit={handleSubmit}
-          style={{ display: "flex", flexDirection: "column", gap: "24px" }}
-        >
-          <fieldset
-            style={{
-              padding: "20px",
-              border: "1px solid var(--color-line)",
-              borderRadius: "12px",
-            }}
-          >
+        <form onSubmit={handleSubmit} className="word-editor-form">
+          <fieldset>
             <legend>Thông tin cơ bản</legend>
-            <div style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
-              <label style={{ flex: 2 }}>
+            <div className="word-editor-basics">
+              <label>
                 Từ vựng (Kanji/Kana) *
                 <input
                   type="text"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   required
-                  style={{ padding: "10px", width: "100%", marginTop: "4px" }}
                 />
               </label>
-              <label style={{ flex: 1 }}>
+              <label>
                 Cấp độ JLPT
-                <select
-                  value={jlpt}
-                  onChange={(e) => setJlpt(e.target.value)}
-                  style={{ padding: "10px", width: "100%", marginTop: "4px" }}
-                >
+                <select value={jlpt} onChange={(e) => setJlpt(e.target.value)}>
                   <option value="">Không có</option>
                   {[5, 4, 3, 2, 1].map((l) => (
                     <option key={l} value={l}>
@@ -156,31 +151,17 @@ export default function WordCreatePage() {
             </div>
           </fieldset>
 
-          <fieldset
-            style={{
-              padding: "20px",
-              border: "1px solid var(--color-line)",
-              borderRadius: "12px",
-            }}
-          >
+          <fieldset>
             <legend>Cách đọc (Kana)</legend>
             {readings.map((r, i) => (
-              <div
-                key={i}
-                style={{
-                  display: "flex",
-                  gap: "12px",
-                  alignItems: "center",
-                  marginTop: "12px",
-                }}
-              >
+              <div key={i} className="word-editor-reading">
                 <input
                   type="text"
                   value={r.kana}
                   onChange={(e) => updateReading(i, "kana", e.target.value)}
                   placeholder="Ví dụ: にほん"
+                  aria-label={`Cách đọc ${i + 1}`}
                   required
-                  style={{ padding: "10px", flex: 1 }}
                 />
                 <label>
                   <input
@@ -196,52 +177,23 @@ export default function WordCreatePage() {
                   <button
                     type="button"
                     onClick={() => removeReading(i)}
-                    style={{
-                      color: "red",
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                    }}
+                    className="word-editor-remove"
                   >
                     Xóa
                   </button>
                 )}
               </div>
             ))}
-            <button
-              type="button"
-              onClick={addReading}
-              style={{ marginTop: "12px", cursor: "pointer" }}
-            >
+            <button type="button" onClick={addReading}>
               + Thêm cách đọc
             </button>
           </fieldset>
 
-          <fieldset
-            style={{
-              padding: "20px",
-              border: "1px solid var(--color-line)",
-              borderRadius: "12px",
-            }}
-          >
+          <fieldset>
             <legend>Nghĩa của từ</legend>
             {senses.map((s, i) => (
-              <div
-                key={i}
-                style={{
-                  border: "1px dashed #ccc",
-                  padding: "16px",
-                  marginTop: "12px",
-                  borderRadius: "8px",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    marginBottom: "8px",
-                  }}
-                >
+              <div key={i} className="word-editor-sense">
+                <div className="word-editor-sense-heading">
                   <span>
                     <strong>Nghĩa {i + 1}</strong>
                   </span>
@@ -249,25 +201,19 @@ export default function WordCreatePage() {
                     <button
                       type="button"
                       onClick={() => removeSense(i)}
-                      style={{
-                        color: "red",
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                      }}
+                      className="word-editor-remove"
                     >
                       Xóa nghĩa này
                     </button>
                   )}
                 </div>
-                <label style={{ display: "block", marginBottom: "8px" }}>
+                <label>
                   Từ loại (VD: n, v1, adj-i)
                   <input
                     type="text"
                     value={s.partOfSpeech}
                     onChange={(e) => updateSensePos(i, e.target.value)}
                     placeholder="n, v1"
-                    style={{ padding: "8px", width: "100%", marginTop: "4px" }}
                   />
                 </label>
                 <div>
@@ -277,54 +223,23 @@ export default function WordCreatePage() {
                       key={gi}
                       type="text"
                       value={g}
+                      aria-label={`Bản dịch ${gi + 1}, nghĩa ${i + 1}`}
                       onChange={(e) => updateGloss(i, gi, e.target.value)}
                       required
-                      style={{
-                        padding: "8px",
-                        width: "100%",
-                        marginTop: "4px",
-                        marginBottom: "4px",
-                      }}
                     />
                   ))}
-                  <button
-                    type="button"
-                    onClick={() => addGloss(i)}
-                    style={{
-                      fontSize: "12px",
-                      background: "none",
-                      border: "none",
-                      color: "var(--color-brand)",
-                      cursor: "pointer",
-                    }}
-                  >
+                  <button type="button" onClick={() => addGloss(i)}>
                     + Thêm bản dịch khác
                   </button>
                 </div>
               </div>
             ))}
-            <button
-              type="button"
-              onClick={addSense}
-              style={{ marginTop: "12px", cursor: "pointer" }}
-            >
+            <button type="button" onClick={addSense}>
               + Thêm nghĩa mới
             </button>
           </fieldset>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            style={{
-              padding: "16px",
-              fontSize: "16px",
-              background: "var(--color-brand)",
-              color: "white",
-              border: "none",
-              borderRadius: "8px",
-              cursor: "pointer",
-            }}
-          >
+          <button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Đang lưu..." : "Lưu từ vựng"}
           </button>
         </form>

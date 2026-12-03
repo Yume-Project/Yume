@@ -1,3 +1,4 @@
+import "./components/ContentEditor.css";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import RegisterPage from "./pages/RegisterPage";
 import LoginPage from "./pages/LoginPage";
@@ -18,6 +19,7 @@ import KanjiEditPage from "./features/kanji/pages/KanjiEditPage";
 import KanjiDetailPage from "./features/kanji/pages/KanjiDetailPage";
 import WordLookupPage from "./features/words/pages/WordLookupPage";
 import WordDetailPage from "./features/words/pages/WordDetailPage";
+import WordCreatePage from "./features/words/pages/WordCreatePage";
 import WordEditPage from "./features/words/pages/WordEditPage";
 import WordAuthGuard from "./features/words/components/WordAuthGuard";
 import ReadingListPage from "./features/reading/pages/ReadingListPage";
@@ -77,6 +79,7 @@ function App() {
           </Route>
           <Route element={<WordAuthGuard />}>
             <Route path="/words" element={<WordLookupPage />} />
+            <Route path="/words/new" element={<WordCreatePage />} />
             <Route path="/words/:id" element={<WordDetailPage />} />
             <Route path="/words/:id/edit" element={<WordEditPage />} />
           </Route>
