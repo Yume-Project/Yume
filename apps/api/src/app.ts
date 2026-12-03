@@ -23,6 +23,7 @@ import dashboardRouter from "./modules/dashboard/dashboard.routes.js";
 export function createApp() {
   const app = express();
   const webBaseUrl = process.env.WEB_BASE_URL;
+  const webDistDir = process.env.WEB_DIST_DIR;
 
   app.use(
     cors({
@@ -33,7 +34,23 @@ export function createApp() {
     }),
   );
 
-  app.use(helmet());
+  app.use(
+    webDistDir
+      ? helmet({
+          contentSecurityPolicy: {
+            directives: {
+              fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+              styleSrc: [
+                "'self'",
+                "'unsafe-inline'",
+                "https://fonts.googleapis.com",
+              ],
+              upgradeInsecureRequests: null,
+            },
+          },
+        })
+      : helmet(),
+  );
   app.get("/api/health", (req, res) => {
     if (process.env.HEALTH_LOG_ENABLED === "true") {
       const startedAt = performance.now();
@@ -67,6 +84,22 @@ export function createApp() {
   app.use("/api/notifications", notificationsRouter);
   app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
   app.use("/api/admin/dashboard", dashboardRouter);
+
+  if (webDistDir) {
+    const webRoot = path.resolve(webDistDir);
+    app.use(["/api", "/uploads"], notFoundHandler);
+    app.use(express.static(webRoot));
+    app.use("/assets", notFoundHandler);
+    app.get("/{*page}", (req, res, next) => {
+      if (!req.accepts("html")) {
+        next();
+        return;
+      }
+      res.vary("Accept");
+      res.sendFile("index.html", { root: webRoot });
+    });
+  }
+
   app.use(notFoundHandler);
   app.use(errorHandler);
 

@@ -44,3 +44,9 @@ jobs:
 
       - name: Build Application
         run: pnpm build
+
+      - name: Build Docker image
+        run: docker build -t yume:ci .
+
+      - name: Smoke-test Docker image
+        run: bash scripts/smoke-docker.sh yume:ci
