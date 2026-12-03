@@ -22,10 +22,11 @@ import cookieParser from "cookie-parser";
 import dashboardRouter from "./modules/dashboard/dashboard.routes.js";
 export function createApp() {
   const app = express();
+  const webBaseUrl = process.env.WEB_BASE_URL;
 
   app.use(
     cors({
-      origin: ["http://localhost:5173", "http://localhost:5174"],
+      origin: webBaseUrl ? new URL(webBaseUrl).origin : false,
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       allowedHeaders: ["Content-Type", "Authorization"],
