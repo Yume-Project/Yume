@@ -117,6 +117,38 @@ Khi chạy với dữ liệu thật, truyền `DATABASE_URL` trỏ đến Postgr
 có thể kết nối và chạy Prisma migrations trước khi khởi động. Đặt
 `WEB_BASE_URL` theo địa chỉ công khai để tạo liên kết xác minh.
 
+## Triển khai demo trên Render
+
+1. Tạo cơ sở dữ liệu PostgreSQL trên Neon. Sau khi cài dependencies, đặt
+   `DATABASE_URL` là URL kết nối trực tiếp của Neon trong môi trường shell riêng
+   rồi chạy lệnh sau từ thư mục gốc của repo. Áp dụng migration trước lần triển
+   khai đầu tiên và trước mỗi bản phát hành có migration mới.
+
+   ```bash
+   pnpm --filter api exec prisma migrate deploy --config prisma7.config.ts
+   ```
+
+   Database mới sẽ trống sau khi chạy migration. Thêm dữ liệu và tài khoản
+   demo riêng trước khi chia sẻ. Seed mặc định chứa tài khoản với mật khẩu
+   công khai và chỉ phù hợp cho môi trường phát triển.
+
+2. Tạo Web Service trên Render từ repo `Yume-Project/Yume`, nhánh `main`.
+   Chọn runtime **Docker**, dùng `Dockerfile` tại thư mục gốc, đặt
+   **Health Check Path** thành `/api/health` và **Auto-Deploy** thành **Off**.
+   Trong Render, đặt `DATABASE_URL` là URL kết nối pooled của Neon và
+   `WEB_BASE_URL` là URL HTTPS công khai của dịch vụ.
+3. Lưu Deploy Hook của Render vào GitHub Actions secret
+   `RENDER_DEPLOY_HOOK_URL`. Chạy workflow **CI** thủ công trên `main` để triển
+   khai commit hiện tại. Mỗi lần push lên `main`, GitHub chỉ gửi yêu cầu triển
+   khai commit đã qua CI và vẫn là commit mới nhất trên `main`.
+4. Sau khi Render báo **Live**, mở trang chủ và kiểm tra `/api/health`
+   cùng `/api/words?pageSize=1`. Health check xác nhận Express phản hồi.
+   Endpoint từ vựng xác nhận ứng dụng truy vấn được database.
+
+Trên gói Render Free, dịch vụ có thể khởi động chậm sau thời gian không hoạt
+động và ảnh đại diện tải lên có thể mất sau khi dịch vụ khởi động lại. Với bản
+demo, dùng tài khoản đã xác minh vì Render Free chặn các cổng SMTP thông dụng.
+
 ## Kiểm tra trước khi commit (Bắt buộc)
 
 Trước khi tạo Pull Request, luôn chạy 2 lệnh sau để đảm bảo code không làm hỏng CI:

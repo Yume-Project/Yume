@@ -3,6 +3,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   check:
@@ -50,3 +54,41 @@ jobs:
 
       - name: Smoke-test Docker image
         run: bash scripts/smoke-docker.sh yume:ci
+
+  deploy:
+    name: Request Render deployment
+    needs: check
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: render-production
+      cancel-in-progress: false
+    steps:
+      - name: Deploy the checked commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [[ -z "$RENDER_DEPLOY_HOOK_URL" ]]; then
+            echo "::notice::Set RENDER_DEPLOY_HOOK_URL to enable Render deployment."
+            exit 0
+          fi
+
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')
+          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+            echo "::notice::main has advanced. Skipping deployment of $GITHUB_SHA."
+            exit 0
+          fi
+
+          status=$(curl --silent --fail --max-time 30 --proto '=https' \
+            --output /dev/null --write-out '%{http_code}' \
+            --request POST --url-query "ref=$GITHUB_SHA" \
+            --url "$RENDER_DEPLOY_HOOK_URL") || {
+              echo "::error::Render deploy request failed (HTTP ${status:-unknown})."
+              exit 1
+            }
+
+          case "$status" in
+            200|202) echo "Render accepted deployment of $GITHUB_SHA (HTTP $status)." ;;
+            *) echo "::error::Unexpected Render response (HTTP $status)."; exit 1 ;;
+          esac
