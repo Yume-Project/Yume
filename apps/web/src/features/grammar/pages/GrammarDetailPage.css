@@ -23,21 +23,97 @@
   box-shadow: var(--shadow-card);
 }
 
+.grammar-study-layout {
+  background: #fff;
+}
+
+.grammar-main.grammar-study-main {
+  --grammar-blue: #075bb1;
+  --grammar-pale: #eaf4fd;
+  --color-brand: var(--grammar-blue);
+  --color-brand-hover: #064d96;
+  --color-ink: #0b1a2c;
+  --color-muted: #526072;
+  --color-line: #dce4ec;
+  max-width: 940px;
+  width: calc(100% - 48px);
+  padding: clamp(28px, 4vw, 48px) 0 56px;
+  color: var(--color-ink);
+}
+
+.grammar-study-main :focus-visible {
+  outline: 2px solid var(--grammar-blue);
+  outline-offset: 3px;
+}
+
+.grammar-study-main .grammar-back {
+  padding: 0;
+  color: var(--grammar-blue);
+  background: transparent;
+  border: 0;
+}
+
+.grammar-study-main .grammar-back:hover {
+  text-decoration: underline;
+}
+
+.grammar-study-main .grammar-detail {
+  max-width: none;
+  padding: 0;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
 .grammar-detail-top {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 24px;
+  gap: 16px 24px;
+  padding: clamp(18px, 4vw, 32px);
+  background: #f4f8fc;
   border-bottom: 1px solid var(--color-line);
+  border-radius: 13px 13px 0 0;
+}
+
+.grammar-detail-level {
+  display: inline-block;
+  color: var(--grammar-blue);
+  background: #e1effd;
 }
 
 .grammar-detail-pattern {
+  margin: 8px 0 0;
+  font-size: clamp(1.85rem, 5vw, 3.25rem);
+  line-height: 1.2;
+}
+
+.grammar-detail-title {
+  margin: 8px 0 0;
+  color: var(--color-muted);
+}
+
+.grammar-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.grammar-detail-meaning {
+  padding: clamp(18px, 4vw, 32px);
+}
+
+.grammar-detail-meaning h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+
+.grammar-detail-meaning p {
   margin: 0;
-  color: var(--color-ink);
-  font-size: 36px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.65;
 }
 
 .grammar-detail-fields {
@@ -67,20 +143,16 @@
   .grammar-detail {
     padding: 20px 16px;
   }
-
-  .grammar-detail-pattern {
-    font-size: 28px;
-  }
 }
 
 .grammar-examples {
-  margin-top: 28px;
-  padding-top: 24px;
+  padding: clamp(18px, 4vw, 32px);
   border-top: 1px solid var(--color-line);
 }
 
 .grammar-examples-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -93,7 +165,8 @@
 }
 
 .grammar-examples-button {
-  padding: 10px 18px;
+  min-height: 44px;
+  padding: 8px 14px;
   color: white;
   background: var(--color-brand);
   border: none;
@@ -125,7 +198,7 @@
 .grammar-example-list li {
   position: relative;
   padding: 16px 16px 16px 52px;
-  background: var(--color-bg);
+  background: #f4f8fc;
   border-radius: 10px;
   counter-increment: example;
 }
@@ -151,16 +224,17 @@
   color: var(--color-ink);
   font-size: 18px;
   line-height: 1.6;
+  white-space: pre-wrap;
 }
 
 .grammar-example-vietnamese {
   margin: 0;
   color: var(--color-muted);
+  white-space: pre-wrap;
 }
 
-@media (max-width: 768px) {
-  .grammar-examples-header {
-    align-items: stretch;
-    flex-direction: column;
+@media (max-width: 600px) {
+  .grammar-main.grammar-study-main {
+    width: calc(100% - 32px);
   }
 }
