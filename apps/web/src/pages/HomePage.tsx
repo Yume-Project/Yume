@@ -1,8 +1,8 @@
 import { Link } from "react-router";
-import HomeHeader from "../features/home/HomeHeader";
+import Navbar from "../components/Navbar";
 import HomePractice from "../features/home/HomePractice";
 import LearningIcon from "../features/home/LearningIcon";
-import { learningLinks } from "../features/home/home-navigation";
+import { learningLinks } from "../components/learning-links";
 import studyDesk from "../features/home/study-desk.webp";
 import "./HomePage.css";
 
@@ -33,7 +33,7 @@ const startingPoints = [
 export default function HomePage() {
   return (
     <div className="yume-home">
-      <HomeHeader />
+      <Navbar />
       <main>
         <section
           className="yume-home__container yume-home__hero"
