@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 type FlashcardDeckListViewProps = {
   decks: FlashcardDeckListItem[] | null;
+  keyword?: string;
   isLoading: boolean;
   errorMessage: string;
   onRetry: () => void;
@@ -37,6 +38,7 @@ function renderDeck(deck: FlashcardDeckListItem, canStudy: boolean) {
 
 function FlashcardDeckListView({
   decks,
+  keyword = "",
   isLoading,
   errorMessage,
   onRetry,
@@ -72,8 +74,16 @@ function FlashcardDeckListView({
     );
   }
 
-  const sharedDecks = decks.filter((deck) => deck.visibility === "SHARED");
-  const personalDecks = decks.filter((deck) => deck.visibility === "PERSONAL");
+  const search = keyword.toLocaleLowerCase("vi-VN");
+  const matches = decks.filter(
+    ({ name, description }) =>
+      name.toLocaleLowerCase("vi-VN").includes(search) ||
+      description?.toLocaleLowerCase("vi-VN").includes(search),
+  );
+  const sharedDecks = matches.filter((deck) => deck.visibility === "SHARED");
+  const personalDecks = matches.filter(
+    (deck) => deck.visibility === "PERSONAL",
+  );
 
   return (
     <>
@@ -84,7 +94,11 @@ function FlashcardDeckListView({
             {sharedDecks.map((deck) => renderDeck(deck, canStudy))}
           </ul>
         ) : (
-          <p className="flashcard-note">Chưa có bộ flashcard mẫu.</p>
+          <p className="flashcard-note" role="status">
+            {search
+              ? "Không tìm thấy bộ flashcard mẫu phù hợp."
+              : "Chưa có bộ flashcard mẫu."}
+          </p>
         )}
       </section>
       <section className="flashcard-deck-section">
@@ -93,6 +107,10 @@ function FlashcardDeckListView({
           <ul className="flashcard-deck-list">
             {personalDecks.map((deck) => renderDeck(deck, canStudy))}
           </ul>
+        ) : search ? (
+          <p className="flashcard-note" role="status">
+            Không tìm thấy bộ flashcard cá nhân phù hợp.
+          </p>
         ) : (
           <div className="flashcard-personal-empty">
             <p role="status">Bạn chưa có bộ flashcard nào</p>

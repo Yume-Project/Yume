@@ -6,6 +6,8 @@ import {
   type GrammarListResponse,
 } from "@app/shared";
 import Navbar from "../../../components/Navbar";
+import CatalogSearch from "../../../components/CatalogSearch";
+import CatalogJlptFilter from "../../../components/CatalogJlptFilter";
 import { useAuth } from "../../../contexts/auth-context";
 import ConfirmDialog from "../../kanji/components/ConfirmDialog";
 import {
@@ -28,7 +30,6 @@ export type GrammarListLocationState = {
 
 // Wait for the user to stop typing before searching.
 const SEARCH_DELAY_MS = 300;
-const JLPT_OPTIONS = [5, 4, 3, 2, 1];
 
 function GrammarListPage() {
   const location = useLocation();
@@ -195,55 +196,25 @@ function GrammarListPage() {
           )}
         </header>
 
-        <form
-          className="grammar-lookup-search"
-          role="search"
+        <CatalogSearch
+          inputRef={searchInput}
+          label="Tìm kiếm ngữ pháp"
+          placeholder="Tìm theo tên, mẫu ngữ pháp hoặc ý nghĩa"
+          value={input}
+          maxLength={GRAMMAR_KEYWORD_MAX_LENGTH}
+          onChange={setInput}
+          onClear={input || keyword ? clearSearch : undefined}
           onSubmit={submitSearch}
-        >
-          <div className="grammar-lookup-search-field">
-            <span className="grammar-lookup-search-icon" aria-hidden="true" />
-            <input
-              ref={searchInput}
-              type="search"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder="Tìm theo tên, mẫu ngữ pháp hoặc ý nghĩa"
-              aria-label="Tìm kiếm ngữ pháp"
-              maxLength={GRAMMAR_KEYWORD_MAX_LENGTH}
-            />
-            {(input || keyword) && (
-              <button
-                type="button"
-                aria-label="Xóa tìm kiếm"
-                onClick={clearSearch}
-              >
-                ×
-              </button>
-            )}
-          </div>
-
-          <label className="grammar-lookup-filter">
-            JLPT
-            <select
+          filter={
+            <CatalogJlptFilter
               value={jlpt}
-              onChange={(event) => {
-                setJlpt(event.target.value);
+              onChange={(value) => {
+                setJlpt(value);
                 setPage(1);
               }}
-            >
-              <option value="">Tất cả</option>
-              {JLPT_OPTIONS.map((level) => (
-                <option key={level} value={level}>
-                  N{level}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <button type="submit" className="grammar-lookup-search-submit">
-            Tìm kiếm
-          </button>
-        </form>
+            />
+          }
+        />
 
         {successMessage && <p role="status">{successMessage}</p>}
 

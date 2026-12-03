@@ -33,11 +33,13 @@ function renderView({
   isLoading = false,
   errorMessage = "",
   canStudy = true,
+  keyword = "",
 }: {
   items?: FlashcardDeckListItem[] | null;
   isLoading?: boolean;
   errorMessage?: string;
   canStudy?: boolean;
+  keyword?: string;
 } = {}) {
   return renderToStaticMarkup(
     createElement(
@@ -49,6 +51,7 @@ function renderView({
         errorMessage,
         onRetry: () => {},
         canStudy,
+        keyword,
       }),
     ),
   );
@@ -100,6 +103,20 @@ describe("Flashcard deck list frontend", () => {
 
     expect(markup).not.toContain('href="/flashcards/8/learn"');
     expect(markup).not.toContain('href="/flashcards/9/learn"');
+  });
+
+  it("matches deck names or descriptions while keeping shared and personal sections", () => {
+    const byDescription = renderView({ items: decks, keyword: "CƠ BẢN" });
+    expect(byDescription).toContain('href="/flashcards/8"');
+    expect(byDescription).not.toContain('href="/flashcards/9"');
+    expect(byDescription).toContain(
+      "Không tìm thấy bộ flashcard cá nhân phù hợp.",
+    );
+
+    const byName = renderView({ items: decks, keyword: "cá nhân" });
+    expect(byName).toContain('href="/flashcards/9"');
+    expect(byName).not.toContain('href="/flashcards/8"');
+    expect(byName).toContain("Không tìm thấy bộ flashcard mẫu phù hợp.");
   });
 
   it("keeps each study action inside the same deck card container", () => {

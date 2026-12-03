@@ -3,10 +3,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../../contexts/auth-context";
 import Navbar from "../../../components/Navbar";
+import CatalogSearch from "../../../components/CatalogSearch";
 import { createFlashcardDeck, fetchFlashcardDecks } from "../api";
 import FlashcardDeckListView from "../components/FlashcardDeckListView";
 import "./FlashcardDeckListPage.css";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 function FlashcardDeckListPage() {
   const { user } = useAuth();
@@ -15,6 +16,9 @@ function FlashcardDeckListPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [formError, setFormError] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [searchText, setSearchText] = useState("");
+  const [keyword, setKeyword] = useState("");
   const query = useQuery({
     queryKey: ["flashcardDecks", user?.id],
     queryFn: fetchFlashcardDecks,
@@ -50,6 +54,26 @@ function FlashcardDeckListPage() {
             Khám phá bộ flashcard mẫu và các bộ thuộc tài khoản của bạn.
           </p>
         </header>
+        <CatalogSearch
+          inputRef={searchInput}
+          label="Tìm kiếm bộ flashcard"
+          placeholder="Tìm theo tên hoặc mô tả bộ thẻ"
+          value={searchText}
+          onChange={setSearchText}
+          onClear={
+            searchText || keyword
+              ? () => {
+                  setSearchText("");
+                  setKeyword("");
+                  searchInput.current?.focus();
+                }
+              : undefined
+          }
+          onSubmit={(event) => {
+            event.preventDefault();
+            setKeyword(searchText.trim());
+          }}
+        />
         <form
           id="flashcard-deck-form"
           className="flashcard-form flashcard-deck-form"
@@ -88,6 +112,7 @@ function FlashcardDeckListPage() {
         </form>
         <FlashcardDeckListView
           decks={query.data?.decks ?? null}
+          keyword={keyword}
           isLoading={query.isPending}
           errorMessage={errorMessage}
           onRetry={() => void query.refetch()}

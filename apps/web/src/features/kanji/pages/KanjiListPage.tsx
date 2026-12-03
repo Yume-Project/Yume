@@ -1,4 +1,6 @@
 import Navbar from "../../../components/Navbar";
+import CatalogSearch from "../../../components/CatalogSearch";
+import CatalogJlptFilter from "../../../components/CatalogJlptFilter";
 import "./KanjiListPage.css";
 import "./KanjiExplorerPage.css";
 import {
@@ -165,26 +167,6 @@ function KanjiListPage() {
       {!isLoading && !errorMessage && data && (
         <p role="status">{data.total.toLocaleString("vi-VN")} kết quả</p>
       )}
-      <label>
-        Cấp độ JLPT
-        <select
-          value={jlpt ?? ""}
-          onChange={(event) => {
-            setJlpt(
-              event.target.value ? Number(event.target.value) : undefined,
-            );
-            setPage(1);
-            setStatusMessage("");
-          }}
-        >
-          <option value="">Tất cả</option>
-          {[5, 4, 3, 2, 1].map((level) => (
-            <option key={level} value={level}>
-              N{level}
-            </option>
-          ))}
-        </select>
-      </label>
     </div>
   );
 
@@ -204,36 +186,26 @@ function KanjiListPage() {
           )}
         </header>
 
-        <form
-          className="kanji-explorer-search"
-          role="search"
+        <CatalogSearch
+          inputRef={searchInput}
+          label="Tìm Kanji hoặc bộ thủ"
+          placeholder="Tìm Kanji hoặc bộ thủ, ví dụ: 学, 氵"
+          value={input}
+          maxLength={100}
+          onChange={setInput}
+          onClear={input || keyword ? clearSearch : undefined}
           onSubmit={submitSearch}
-        >
-          <div className="kanji-explorer-search-field">
-            <span className="kanji-explorer-search-icon" aria-hidden="true" />
-            <input
-              ref={searchInput}
-              type="search"
-              value={input}
-              maxLength={100}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder="Tìm Kanji hoặc bộ thủ, ví dụ: 学, 氵"
-              aria-label="Tìm Kanji hoặc bộ thủ"
+          filter={
+            <CatalogJlptFilter
+              value={jlpt?.toString() ?? ""}
+              onChange={(value) => {
+                setJlpt(value ? Number(value) : undefined);
+                setPage(1);
+                setStatusMessage("");
+              }}
             />
-            {(input || keyword) && (
-              <button
-                type="button"
-                aria-label="Xóa tìm kiếm"
-                onClick={clearSearch}
-              >
-                ×
-              </button>
-            )}
-          </div>
-          <button type="submit" className="kanji-explorer-primary">
-            Tìm kiếm
-          </button>
-        </form>
+          }
+        />
 
         {statusMessage && (
           <p className="kanji-status" role="status">
