@@ -1,0 +1,29 @@
+meta {
+  name: edit-card
+  type: http
+  seq: 61
+}
+
+patch {
+  url: {{baseUrl}}/api/flashcards/decks/{{deckId}}/cards/{{cardId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "back": "Sun"
+  }
+}
+
+tests {
+  test("edit-card returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.card.back).to.deep.equal("Sun");
+  });
+}
+
+docs {
+  Source: 1.14/TC03, 1.14/TC15
+}

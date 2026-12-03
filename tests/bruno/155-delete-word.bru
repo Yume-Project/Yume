@@ -1,0 +1,21 @@
+meta {
+  name: delete-word
+  type: http
+  seq: 155
+}
+
+delete {
+  url: {{baseUrl}}/api/words/{{wordId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("delete-word returns 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+docs {
+  Source: 1.7/TC03
+}

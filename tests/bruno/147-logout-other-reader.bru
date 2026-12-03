@@ -1,0 +1,17 @@
+meta {
+  name: logout-other-reader
+  type: http
+  seq: 147
+}
+
+post {
+  url: {{baseUrl}}/api/auth/logout
+  body: none
+  auth: none
+}
+
+tests {
+  test("logout-other-reader returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

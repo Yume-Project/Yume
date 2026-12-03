@@ -1,0 +1,34 @@
+meta {
+  name: submit-duplicate-answers
+  type: http
+  seq: 140
+}
+
+post {
+  url: {{baseUrl}}/api/reading/submit
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "passageId": "{{passageId}}",
+    "timeSpent": 10,
+    "answers": [
+      {
+        "questionId": "{{q1}}",
+        "selectedOption": 1
+      },
+      {
+        "questionId": "{{q1}}",
+        "selectedOption": 1
+      }
+    ]
+  }
+}
+
+tests {
+  test("submit-duplicate-answers returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}

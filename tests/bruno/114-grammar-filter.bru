@@ -1,0 +1,23 @@
+meta {
+  name: grammar-filter
+  type: http
+  seq: 114
+}
+
+get {
+  url: {{baseUrl}}/api/grammar?keyword=BRUNO%20{{runId}}&jlpt=5
+  body: none
+  auth: none
+}
+
+tests {
+  test("grammar-filter returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.grammars.map(item => item.id)).to.include(Number(bru.getVar("grammarId")));
+  });
+}
+
+docs {
+  Source: 1.10/TC01, 1.10/TC05, 1.10/TC11
+}

@@ -1,0 +1,23 @@
+meta {
+  name: send-verification-other
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/api/auth/verification/request
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{otherEmail}}"
+  }
+}
+
+tests {
+  test("send-verification-other returns 202", function () {
+    expect(res.getStatus()).to.equal(202);
+  });
+}

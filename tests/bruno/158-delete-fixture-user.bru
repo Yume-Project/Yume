@@ -1,0 +1,21 @@
+meta {
+  name: delete-fixture-user
+  type: http
+  seq: 158
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/users/{{fixtureUserId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("delete-fixture-user returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Source: 1.4/TC05, 1.4/TC14
+}

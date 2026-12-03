@@ -1,0 +1,21 @@
+meta {
+  name: delete-reading
+  type: http
+  seq: 149
+}
+
+delete {
+  url: {{baseUrl}}/api/reading/{{passageId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("delete-reading returns 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+docs {
+  Source: 1.13/TC03
+}

@@ -1,0 +1,30 @@
+meta {
+  name: submit-empty-passage
+  type: http
+  seq: 138
+}
+
+post {
+  url: {{baseUrl}}/api/reading/submit
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "passageId": "{{emptyPassageId}}",
+    "timeSpent": 10,
+    "answers": []
+  }
+}
+
+tests {
+  test("submit-empty-passage returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody().error.code).to.equal("BAD_REQUEST");
+  });
+}
+
+docs {
+  Source: 1.12/TC07, 1.12/TC13
+}

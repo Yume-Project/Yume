@@ -1,0 +1,17 @@
+meta {
+  name: session-after-logout
+  type: http
+  seq: 64
+}
+
+get {
+  url: {{baseUrl}}/api/auth/me
+  body: none
+  auth: none
+}
+
+tests {
+  test("session-after-logout returns 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}

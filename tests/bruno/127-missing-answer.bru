@@ -1,0 +1,42 @@
+meta {
+  name: missing-answer
+  type: http
+  seq: 127
+}
+
+post {
+  url: {{baseUrl}}/api/reading
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "title": "Bruno {{runId}}",
+    "content": "日本語です。",
+    "translation": "Tiếng Nhật.",
+    "jlpt": 5,
+    "questions": [
+      {
+        "question": "どれですか",
+        "options": [
+          "甲",
+          "乙",
+          "丙",
+          "丁"
+        ],
+        "position": 1
+      }
+    ]
+  }
+}
+
+tests {
+  test("missing-answer returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.13/TC10, 1.13/TC18
+}

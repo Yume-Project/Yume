@@ -1,0 +1,29 @@
+meta {
+  name: lock-user
+  type: http
+  seq: 81
+}
+
+patch {
+  url: {{baseUrl}}/api/admin/users/{{fixtureUserId}}/status
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "status": "LOCKED"
+  }
+}
+
+tests {
+  test("lock-user returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.user.status).to.deep.equal("LOCKED");
+  });
+}
+
+docs {
+  Source: 1.4/TC03
+}

@@ -1,0 +1,24 @@
+meta {
+  name: word-detail
+  type: http
+  seq: 91
+}
+
+get {
+  url: {{baseUrl}}/api/words/{{wordId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("word-detail returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.word.kana).to.deep.equal("けんしょう");
+    expect(body.word.senses[0].meanings).to.have.lengthOf(1);
+  });
+}
+
+docs {
+  Source: 1.6/TC01, 1.6/TC02, 1.6/TC09
+}

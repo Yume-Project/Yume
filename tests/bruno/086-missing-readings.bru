@@ -1,0 +1,39 @@
+meta {
+  name: missing-readings
+  type: http
+  seq: 86
+}
+
+post {
+  url: {{baseUrl}}/api/words
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "text": "検証{{runId}}",
+    "jlpt": 5,
+    "readings": [],
+    "senses": [
+      {
+        "position": 1,
+        "glosses": [
+          {
+            "text": "kiểm thử {{runId}}"
+          }
+        ]
+      }
+    ]
+  }
+}
+
+tests {
+  test("missing-readings returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.7/TC08, 1.7/TC16
+}

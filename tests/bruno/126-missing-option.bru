@@ -1,0 +1,42 @@
+meta {
+  name: missing-option
+  type: http
+  seq: 126
+}
+
+post {
+  url: {{baseUrl}}/api/reading
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "title": "Bruno {{runId}}",
+    "content": "日本語です。",
+    "translation": "Tiếng Nhật.",
+    "jlpt": 5,
+    "questions": [
+      {
+        "question": "どれですか",
+        "options": [
+          "a",
+          "b",
+          "c"
+        ],
+        "correctIndex": 1,
+        "position": 1
+      }
+    ]
+  }
+}
+
+tests {
+  test("missing-option returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.13/TC09
+}

@@ -1,0 +1,46 @@
+meta {
+  name: update-word
+  type: http
+  seq: 94
+}
+
+put {
+  url: {{baseUrl}}/api/words/{{wordId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "text": "検証済{{runId}}",
+    "jlpt": 5,
+    "readings": [
+      {
+        "kana": "けんしょう",
+        "isPrimary": true
+      }
+    ],
+    "senses": [
+      {
+        "position": 1,
+        "glosses": [
+          {
+            "text": "kiểm thử {{runId}}"
+          }
+        ]
+      }
+    ]
+  }
+}
+
+tests {
+  test("update-word returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.word.text).to.include("検証済");
+  });
+}
+
+docs {
+  Source: 1.7/TC02, 1.7/TC18
+}

@@ -1,0 +1,23 @@
+meta {
+  name: kanji-detail
+  type: http
+  seq: 101
+}
+
+get {
+  url: {{baseUrl}}/api/kanji/{{kanjiId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("kanji-detail returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.kanji.words).to.deep.equal([]);
+  });
+}
+
+docs {
+  Source: 1.8/TC02, 1.8/TC04, 1.8/TC08
+}

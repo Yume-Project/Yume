@@ -1,0 +1,54 @@
+meta {
+  name: empty-reading-content
+  type: http
+  seq: 125
+}
+
+post {
+  url: {{baseUrl}}/api/reading
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "title": "Bruno {{runId}}",
+    "content": "",
+    "translation": "Tiếng Nhật.",
+    "jlpt": 5,
+    "questions": [
+      {
+        "question": "どれですか",
+        "options": [
+          "甲",
+          "乙",
+          "丙",
+          "丁"
+        ],
+        "correctIndex": 1,
+        "position": 1
+      },
+      {
+        "question": "どれですか",
+        "options": [
+          "甲",
+          "乙",
+          "丙",
+          "丁"
+        ],
+        "correctIndex": 1,
+        "position": 2
+      }
+    ]
+  }
+}
+
+tests {
+  test("empty-reading-content returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.13/TC08, 1.13/TC17
+}

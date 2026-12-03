@@ -1,0 +1,17 @@
+meta {
+  name: logout-admin
+  type: http
+  seq: 161
+}
+
+post {
+  url: {{baseUrl}}/api/auth/logout
+  body: none
+  auth: none
+}
+
+tests {
+  test("logout-admin returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

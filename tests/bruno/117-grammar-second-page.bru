@@ -1,0 +1,24 @@
+meta {
+  name: grammar-second-page
+  type: http
+  seq: 117
+}
+
+get {
+  url: {{baseUrl}}/api/grammar?page=2
+  body: none
+  auth: none
+}
+
+tests {
+  test("grammar-second-page returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.page).to.deep.equal(2);
+    expect(body.grammars.length).to.be.at.most(20);
+  });
+}
+
+docs {
+  Source: 1.10/TC02
+}

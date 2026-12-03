@@ -1,0 +1,21 @@
+meta {
+  name: delete-kanji
+  type: http
+  seq: 154
+}
+
+delete {
+  url: {{baseUrl}}/api/kanji/{{kanjiId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("delete-kanji returns 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+docs {
+  Source: 1.9/TC03
+}

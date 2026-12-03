@@ -1,0 +1,17 @@
+meta {
+  name: invalid-word-pagination
+  type: http
+  seq: 93
+}
+
+get {
+  url: {{baseUrl}}/api/words?pageSize=101
+  body: none
+  auth: none
+}
+
+tests {
+  test("invalid-word-pagination returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}

@@ -1,0 +1,23 @@
+meta {
+  name: word-vietnamese
+  type: http
+  seq: 90
+}
+
+get {
+  url: {{baseUrl}}/api/words?q=kiểm thử {{runId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("word-vietnamese returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.words.map(word => word.id)).to.include(Number(bru.getVar("wordId")));
+  });
+}
+
+docs {
+  Source: 1.6/TC02
+}

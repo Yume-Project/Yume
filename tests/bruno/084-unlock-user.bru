@@ -1,0 +1,29 @@
+meta {
+  name: unlock-user
+  type: http
+  seq: 84
+}
+
+patch {
+  url: {{baseUrl}}/api/admin/users/{{fixtureUserId}}/status
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "status": "ACTIVE"
+  }
+}
+
+tests {
+  test("unlock-user returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.user.status).to.deep.equal("ACTIVE");
+  });
+}
+
+docs {
+  Source: 1.4/TC04
+}

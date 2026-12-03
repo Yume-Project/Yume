@@ -1,0 +1,26 @@
+meta {
+  name: grammar-default-pagination
+  type: http
+  seq: 116
+}
+
+get {
+  url: {{baseUrl}}/api/grammar
+  body: none
+  auth: none
+}
+
+tests {
+  test("grammar-default-pagination returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.pageSize).to.deep.equal(20);
+    expect(body.grammars.length).to.be.at.most(20);
+    const levels = body.grammars.map(item => item.jlpt ?? 0);
+    expect(levels).to.deep.equal([...levels].sort((a, b) => b - a));
+  });
+}
+
+docs {
+  Source: 1.10/TC02
+}

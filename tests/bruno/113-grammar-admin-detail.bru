@@ -1,0 +1,20 @@
+meta {
+  name: grammar-admin-detail
+  type: http
+  seq: 113
+}
+
+get {
+  url: {{baseUrl}}/api/admin/grammar/{{grammarId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("grammar-admin-detail returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.grammar.examples).to.have.lengthOf(1);
+    bru.setVar("exampleId", String(body.grammar.examples[0].id));
+  });
+}

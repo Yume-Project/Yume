@@ -1,0 +1,27 @@
+meta {
+  name: foreign-card
+  type: http
+  seq: 68
+}
+
+patch {
+  url: {{baseUrl}}/api/flashcards/decks/{{deckId}}/cards/{{cardId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "back": "Denied"
+  }
+}
+
+tests {
+  test("foreign-card returns 403", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+docs {
+  Source: 1.14/TC05, 1.14/TC20
+}

@@ -1,0 +1,32 @@
+meta {
+  name: update-kanji
+  type: http
+  seq: 105
+}
+
+put {
+  url: {{baseUrl}}/api/kanji/{{kanjiId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "character": "𠮷",
+    "jlpt": 5,
+    "strokeCount": 7,
+    "radical": "口"
+  }
+}
+
+tests {
+  test("update-kanji returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.kanji.strokeCount).to.deep.equal(7);
+  });
+}
+
+docs {
+  Source: 1.9/TC02, 1.9/TC13
+}

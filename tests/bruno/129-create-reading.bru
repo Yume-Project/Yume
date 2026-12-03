@@ -1,0 +1,57 @@
+meta {
+  name: create-reading
+  type: http
+  seq: 129
+}
+
+post {
+  url: {{baseUrl}}/api/reading
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "title": "Bruno {{runId}}",
+    "content": "日本語です。",
+    "translation": "Tiếng Nhật.",
+    "jlpt": 5,
+    "questions": [
+      {
+        "question": "どれですか",
+        "options": [
+          "甲",
+          "乙",
+          "丙",
+          "丁"
+        ],
+        "correctIndex": 1,
+        "position": 1
+      },
+      {
+        "question": "どれですか",
+        "options": [
+          "甲",
+          "乙",
+          "丙",
+          "丁"
+        ],
+        "correctIndex": 1,
+        "position": 2
+      }
+    ]
+  }
+}
+
+tests {
+  test("create-reading returns 201", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.reading.questions[0].correctIndex).to.deep.equal(1);
+    bru.setVar("passageId", String(body.reading.id));
+  });
+}
+
+docs {
+  Source: 1.13/TC01, 1.13/TC16
+}

@@ -1,0 +1,30 @@
+meta {
+  name: empty-kanji
+  type: http
+  seq: 95
+}
+
+post {
+  url: {{baseUrl}}/api/kanji
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "character": "",
+    "jlpt": 5,
+    "strokeCount": 6,
+    "radical": "口"
+  }
+}
+
+tests {
+  test("empty-kanji returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.9/TC06, 1.9/TC14
+}

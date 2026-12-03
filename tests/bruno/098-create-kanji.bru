@@ -1,0 +1,32 @@
+meta {
+  name: create-kanji
+  type: http
+  seq: 98
+}
+
+post {
+  url: {{baseUrl}}/api/kanji
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "character": "𠮷",
+    "jlpt": 5,
+    "strokeCount": 6,
+    "radical": "口"
+  }
+}
+
+tests {
+  test("create-kanji returns 201", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    bru.setVar("kanjiId", String(body.kanji.id));
+  });
+}
+
+docs {
+  Source: 1.9/TC01, 1.9/TC12
+}

@@ -1,0 +1,23 @@
+meta {
+  name: empty-grammar-examples
+  type: http
+  seq: 123
+}
+
+get {
+  url: {{baseUrl}}/api/grammar/{{grammarId}}/examples
+  body: none
+  auth: none
+}
+
+tests {
+  test("empty-grammar-examples returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.examples).to.deep.equal([]);
+  });
+}
+
+docs {
+  Source: 1.10/TC09, 1.10/TC15
+}

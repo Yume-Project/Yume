@@ -1,0 +1,44 @@
+meta {
+  name: update-deleted-word
+  type: http
+  seq: 156
+}
+
+put {
+  url: {{baseUrl}}/api/words/{{wordId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "text": "検証{{runId}}",
+    "jlpt": 5,
+    "readings": [
+      {
+        "kana": "けんしょう",
+        "isPrimary": true
+      }
+    ],
+    "senses": [
+      {
+        "position": 1,
+        "glosses": [
+          {
+            "text": "kiểm thử {{runId}}"
+          }
+        ]
+      }
+    ]
+  }
+}
+
+tests {
+  test("update-deleted-word returns 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}
+
+docs {
+  Source: 1.7/TC11, 1.7/TC19
+}

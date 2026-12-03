@@ -1,0 +1,23 @@
+meta {
+  name: send-verification-fixture
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/auth/verification/request
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{fixtureEmail}}"
+  }
+}
+
+tests {
+  test("send-verification-fixture returns 202", function () {
+    expect(res.getStatus()).to.equal(202);
+  });
+}

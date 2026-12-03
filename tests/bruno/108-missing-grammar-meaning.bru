@@ -1,0 +1,35 @@
+meta {
+  name: missing-grammar-meaning
+  type: http
+  seq: 108
+}
+
+post {
+  url: {{baseUrl}}/api/grammar
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "title": "Bruno {{runId}}",
+    "pattern": "〜{{runId}}",
+    "jlpt": 5,
+    "examples": [
+      {
+        "japanese": "日本語です。",
+        "vietnamese": "Đây là tiếng Nhật."
+      }
+    ]
+  }
+}
+
+tests {
+  test("missing-grammar-meaning returns 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  Source: 1.11/TC06, 1.11/TC14
+}

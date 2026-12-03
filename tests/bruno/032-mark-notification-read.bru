@@ -1,0 +1,17 @@
+meta {
+  name: mark-notification-read
+  type: http
+  seq: 32
+}
+
+patch {
+  url: {{baseUrl}}/api/notifications/{{notificationId}}/read
+  body: none
+  auth: none
+}
+
+tests {
+  test("mark-notification-read returns 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

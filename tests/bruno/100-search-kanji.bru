@@ -1,0 +1,23 @@
+meta {
+  name: search-kanji
+  type: http
+  seq: 100
+}
+
+get {
+  url: {{baseUrl}}/api/kanji?keyword=𠮷
+  body: none
+  auth: none
+}
+
+tests {
+  test("search-kanji returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.kanji.map(item => item.id)).to.include(Number(bru.getVar("kanjiId")));
+  });
+}
+
+docs {
+  Source: 1.9/TC04
+}

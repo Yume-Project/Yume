@@ -73,24 +73,6 @@
   padding-bottom: 4px;
 }
 
-.nav-search {
-  flex: 0 1 220px;
-  min-width: 150px;
-  padding: 10px 14px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-  background: var(--color-bg);
-  font-family: var(--font-sans);
-  font-size: 13px;
-  outline: none;
-}
-
-.nav-search:focus {
-  border-color: var(--color-brand);
-  background: var(--color-surface);
-  box-shadow: 0 0 0 3px rgba(47, 62, 158, 0.1);
-}
-
 .nav-actions {
   display: flex;
   align-items: center;
@@ -219,10 +201,6 @@
     order: 3;
     flex: 0 0 100%;
     justify-content: flex-start;
-  }
-
-  .nav-search {
-    display: none;
   }
 
   .nav-links {

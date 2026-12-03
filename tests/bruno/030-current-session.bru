@@ -1,0 +1,19 @@
+meta {
+  name: current-session
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{baseUrl}}/api/auth/me
+  body: none
+  auth: none
+}
+
+tests {
+  test("current-session returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.user.id).to.equal(Number(bru.getVar("fixtureUserId")));
+  });
+}

@@ -1,0 +1,32 @@
+meta {
+  name: create-card
+  type: http
+  seq: 59
+}
+
+post {
+  url: {{baseUrl}}/api/flashcards/decks/{{deckId}}/cards
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "front": "日",
+    "back": "Day"
+  }
+}
+
+tests {
+  test("create-card returns 201", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.card.front).to.deep.equal("日");
+    expect(body.card.position).to.be.a("number");
+    bru.setVar("cardId", String(body.card.id));
+  });
+}
+
+docs {
+  Source: 1.14/TC02
+}

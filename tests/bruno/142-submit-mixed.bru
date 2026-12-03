@@ -1,0 +1,43 @@
+meta {
+  name: submit-mixed
+  type: http
+  seq: 142
+}
+
+post {
+  url: {{baseUrl}}/api/reading/submit
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "passageId": "{{passageId}}",
+    "timeSpent": 10,
+    "answers": [
+      {
+        "questionId": "{{q1}}",
+        "selectedOption": 1
+      },
+      {
+        "questionId": "{{q2}}",
+        "selectedOption": 0
+      }
+    ]
+  }
+}
+
+tests {
+  test("submit-mixed returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.data.result.score).to.deep.equal(5);
+    expect(body.data.result.correctCount).to.deep.equal(1);
+    expect(body.data.details.map(item => item.isCorrect)).to.deep.equal([true, false]);
+    bru.setVar("resultId", String(body.data.result.id));
+  });
+}
+
+docs {
+  Source: 1.12/TC03, 1.12/TC10
+}

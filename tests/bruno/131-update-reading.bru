@@ -1,0 +1,57 @@
+meta {
+  name: update-reading
+  type: http
+  seq: 131
+}
+
+put {
+  url: {{baseUrl}}/api/reading/{{passageId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "title": "Bruno {{runId}}",
+    "content": "日本語です。",
+    "translation": "Đã cập nhật.",
+    "jlpt": 5,
+    "questions": [
+      {
+        "question": "どれですか",
+        "options": [
+          "甲",
+          "乙",
+          "丙",
+          "丁"
+        ],
+        "correctIndex": 1,
+        "position": 1
+      },
+      {
+        "question": "どれですか",
+        "options": [
+          "甲",
+          "乙",
+          "丙",
+          "丁"
+        ],
+        "correctIndex": 1,
+        "position": 2
+      }
+    ]
+  }
+}
+
+tests {
+  test("update-reading returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.reading.translation).to.deep.equal("Đã cập nhật.");
+    expect(body.reading.questions).to.have.lengthOf(2);
+  });
+}
+
+docs {
+  Source: 1.13/TC02
+}

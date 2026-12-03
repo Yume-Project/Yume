@@ -1,3 +1,4 @@
+import homeHero from "../assets/home-hero.webp";
 import Navbar from "../components/Navbar";
 import "./HomePage.css";
 
@@ -16,40 +17,32 @@ export default function HomePage() {
               từng bước một
             </h1>
             <p className="hero-desc">
-              Tra từ, luyện hán tự và ôn ngữ pháp ở cùng một nơi. [Mô tả ngắn
-              của sản phẩm]
+              YUME giúp bạn học tiếng Nhật từ con số 0. Làm quen với từ vựng,
+              Kanji và ngữ pháp cơ bản, rồi luyện đọc và ôn tập bằng flashcard
+              theo nhịp của mình.
             </p>
-            <div className="hero-actions">
-              <button className="btn-primary">Bắt đầu học</button>
-              <button className="btn-outline">Tra từ điển</button>
-            </div>
           </div>
 
-          <div className="hero-card">
-            <div className="card-header">
-              <span>Từ ví dụ</span>
-              <span className="jlpt-badge jlpt-n5">N5</span>
-            </div>
-            <h2 className="card-word">勉強</h2>
-            <p className="card-reading">べんきょう</p>
-            <p className="card-meaning">study; studying</p>
-          </div>
+          <img
+            className="home-hero-image"
+            src={homeHero}
+            width={1024}
+            height={576}
+            alt="Người học luyện viết tiếng Nhật với sổ tay và bảng chữ cái"
+            fetchPriority="high"
+          />
         </section>
 
-        {/* Feature Cards */}
-        <section className="features-section">
-          <div className="feature-card">
-            <h3>Từ vựng và hán tự</h3>
-            <p>Tra nghĩa, cách đọc và các chữ hán trong từ.</p>
-          </div>
-          <div className="feature-card">
-            <h3>Ngữ pháp và bài đọc</h3>
-            <p>Mẫu câu có ví dụ, bài đọc theo cấp độ JLPT.</p>
-          </div>
-          <div className="feature-card">
-            <h3>Ôn tập</h3>
-            <p>Thẻ ghi nhớ và bài kiểm tra để theo dõi tiến độ.</p>
-          </div>
+        <section className="home-phrase" aria-labelledby="home-phrase-title">
+          <h2 id="home-phrase-title">Câu tiếng Nhật hôm nay</h2>
+          <p className="home-phrase-japanese" lang="ja">
+            はじめまして。
+          </p>
+          <p className="home-phrase-reading" lang="ja-Latn">
+            Hajimemashite.
+          </p>
+          <p>Rất vui được làm quen.</p>
+          <p className="home-phrase-note">Dùng khi gặp ai đó lần đầu.</p>
         </section>
       </main>
     </div>

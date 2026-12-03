@@ -1,0 +1,24 @@
+meta {
+  name: reading-detail
+  type: http
+  seq: 133
+}
+
+get {
+  url: {{baseUrl}}/api/reading/{{passageId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("reading-detail returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.passage.content).to.deep.equal("日本語です。");
+    expect(body.passage.translation).to.deep.equal("Đã cập nhật.");
+  });
+}
+
+docs {
+  Source: 1.12/TC01, 1.13/TC04
+}

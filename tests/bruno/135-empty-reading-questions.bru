@@ -1,0 +1,23 @@
+meta {
+  name: empty-reading-questions
+  type: http
+  seq: 135
+}
+
+get {
+  url: {{baseUrl}}/api/reading/{{emptyPassageId}}/questions
+  body: none
+  auth: none
+}
+
+tests {
+  test("empty-reading-questions returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.questions).to.deep.equal([]);
+  });
+}
+
+docs {
+  Source: 1.12/TC07, 1.12/TC13, 1.13/TC13
+}
