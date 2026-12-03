@@ -7,7 +7,7 @@ export interface ReadingPassage {
 }
 
 export interface ReadingListResponse {
-  passages: ReadingPassage[];
+  passages: (ReadingPassage & { excerpt?: string })[];
 }
 
 export interface ReadingPassageDetail extends ReadingPassage {
@@ -98,13 +98,13 @@ async function getApiErrorMessage(
 
 /**
  * Lấy danh sách bài đọc.
- * GET /api/reading
+ * GET /api/reading?includeExcerpt=true
  */
 export async function fetchReadingList(): Promise<ReadingListResponse> {
   let response: Response;
 
   try {
-    response = await fetch("/api/reading", {
+    response = await fetch("/api/reading?includeExcerpt=true", {
       method: "GET",
       credentials: "include",
     });

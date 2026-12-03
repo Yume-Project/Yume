@@ -12,13 +12,11 @@ import {
   getReadingResultById,
 } from "./reading.service.js";
 
-export const getReadingPassageList: RequestHandler = async (
-  _req,
-  res,
-  next,
-) => {
+export const getReadingPassageList: RequestHandler = async (req, res, next) => {
   try {
-    const result = await listReadingPassages();
+    const result = await listReadingPassages(
+      req.query.includeExcerpt === "true",
+    );
     res.status(200).json(result);
   } catch (error) {
     next(error);

@@ -88,6 +88,31 @@ describe("GET /api/reading", () => {
     });
   });
 
+  it("returns compact excerpts instead of the full text when requested", async () => {
+    const longText = "𠮷".repeat(161);
+    findManyMock.mockResolvedValue([
+      {
+        ...samplePassages[0],
+        content: "  朝ごはんを食べます。\n 学校へ行きます。 ",
+      },
+      { ...samplePassages[1], content: longText },
+    ]);
+
+    const res = await request(makeApp()).get(
+      "/api/reading?includeExcerpt=true",
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.passages).toEqual([
+      {
+        ...samplePassages[0],
+        excerpt: "朝ごはんを食べます。 学校へ行きます。",
+      },
+      { ...samplePassages[1], excerpt: `${"𠮷".repeat(160)}…` },
+    ]);
+    expect(findManyMock).toHaveBeenCalledOnce();
+  });
+
   it("returns an empty list when no reading passages exist", async () => {
     findManyMock.mockResolvedValue([]);
 
