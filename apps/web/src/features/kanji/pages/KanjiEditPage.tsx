@@ -11,7 +11,7 @@ import {
   updateKanji,
 } from "../api";
 import KanjiForm, { type KanjiFormValues } from "../components/KanjiForm";
-import type { KanjiEditLocationState } from "../components/KanjiTable";
+import type { KanjiEditLocationState } from "../components/KanjiPreview";
 import type { KanjiListLocationState } from "./KanjiListPage";
 
 function parseId(value: string | undefined) {

@@ -81,15 +81,21 @@ function toKanjiRow(data: KanjiData) {
   };
 }
 
-export async function listKanji({ page, pageSize, keyword }: KanjiListQuery) {
-  const where: Prisma.KanjiWhereInput = keyword
-    ? {
-        OR: [
-          { character: { contains: keyword } },
-          { radical: { contains: keyword } },
-        ],
-      }
-    : {};
+export async function listKanji({
+  page,
+  pageSize,
+  keyword,
+  jlpt,
+}: KanjiListQuery) {
+  const where: Prisma.KanjiWhereInput = {
+    ...(keyword && {
+      OR: [
+        { character: { contains: keyword } },
+        { radical: { contains: keyword } },
+      ],
+    }),
+    ...(jlpt !== undefined && { jlpt }),
+  };
 
   const [kanji, total] = await prisma.$transaction([
     prisma.kanji.findMany({

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const kanjiListQuerySchema = z.object({
   keyword: z.string().trim().max(100, "Từ khóa tối đa 100 ký tự").optional(),
+  jlpt: z.coerce.number().int().min(1).max(5).optional(),
   page: z.coerce
     .number()
     .int("Số trang phải là số nguyên")

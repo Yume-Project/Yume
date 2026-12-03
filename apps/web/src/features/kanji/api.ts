@@ -56,6 +56,7 @@ export function fetchKanjiList(
   page: number,
   pageSize: number,
   keyword = "",
+  jlpt?: number,
 ): Promise<KanjiListResponse> {
   const params = new URLSearchParams({
     page: String(page),
@@ -64,6 +65,9 @@ export function fetchKanjiList(
 
   if (keyword.trim()) {
     params.set("keyword", keyword.trim());
+  }
+  if (jlpt !== undefined) {
+    params.set("jlpt", String(jlpt));
   }
 
   return requestJson(

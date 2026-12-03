@@ -1,6 +1,13 @@
 import Navbar from "../../../components/Navbar";
 import "./KanjiListPage.css";
-import { useCallback, useEffect, useState } from "react";
+import "./KanjiExplorerPage.css";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { KanjiListItem, KanjiListResponse } from "@app/shared";
 import { useAuth } from "../../../contexts/auth-context";
@@ -12,7 +19,7 @@ import {
   KANJI_PAGE_SIZE as PAGE_SIZE,
 } from "../api";
 import ConfirmDialog from "../components/ConfirmDialog";
-import KanjiTable from "../components/KanjiTable";
+import KanjiExplorer from "../components/KanjiExplorer";
 
 // Sent by the add/edit pages when they navigate back to the list.
 export type KanjiListLocationState = {
@@ -29,7 +36,10 @@ function KanjiListPage() {
   const locationState = location.state as KanjiListLocationState | null;
 
   const [page, setPage] = useState(locationState?.page ?? 1);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [input, setInput] = useState("");
   const [keyword, setKeyword] = useState("");
+  const [jlpt, setJlpt] = useState<number>();
   const [data, setData] = useState<KanjiListResponse | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
@@ -52,13 +62,13 @@ function KanjiListPage() {
     }
   }, [location.state, location.pathname, navigate]);
 
-  const requestKey = `${page}:${keyword}:${reloadCount}`;
+  const requestKey = `${page}:${keyword}:${jlpt ?? ""}:${reloadCount}`;
   const isLoading = loadedKey !== requestKey;
 
   useEffect(() => {
     let cancelled = false;
 
-    fetchKanjiList(page, PAGE_SIZE, keyword)
+    fetchKanjiList(page, PAGE_SIZE, keyword, jlpt)
       .then((result) => {
         if (cancelled) return;
 
@@ -80,12 +90,23 @@ function KanjiListPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, keyword, requestKey]);
+  }, [page, keyword, jlpt, requestKey]);
 
   function handleKeywordChange(value: string) {
     setKeyword(value);
     setPage(1);
     setStatusMessage("");
+  }
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    handleKeywordChange(input.trim());
+  }
+
+  function clearSearch() {
+    setInput("");
+    handleKeywordChange("");
+    searchInput.current?.focus();
   }
 
   function openDeleteDialog(item: KanjiListItem) {
@@ -138,49 +159,81 @@ function KanjiListPage() {
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
+  const [first, ...rest] = data?.kanji ?? [];
+  const toolbar = (
+    <div className="kanji-explorer-toolbar">
+      {!isLoading && !errorMessage && data && (
+        <p role="status">{data.total.toLocaleString("vi-VN")} kết quả</p>
+      )}
+      <label>
+        Cấp độ JLPT
+        <select
+          value={jlpt ?? ""}
+          onChange={(event) => {
+            setJlpt(
+              event.target.value ? Number(event.target.value) : undefined,
+            );
+            setPage(1);
+            setStatusMessage("");
+          }}
+        >
+          <option value="">Tất cả</option>
+          {[5, 4, 3, 2, 1].map((level) => (
+            <option key={level} value={level}>
+              N{level}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+
   return (
-    <div className="kanji-layout">
+    <div className="kanji-explorer-layout">
       <Navbar />
-
-      <main className="kanji-main">
-        <div className="kanji-page-header">
+      <main className="kanji-main kanji-explorer-main">
+        <header className="kanji-explorer-heading">
           <div>
-            <p className="kanji-eyebrow">YUME · HÁN TỰ</p>
-            <h1>Hán tự</h1>
-            <p className="kanji-description">
-              Danh sách chữ Kanji theo cấp độ JLPT.
-            </p>
+            <h1>Tra cứu Kanji</h1>
+            <p>Tìm kiếm, nhận biết và học Kanji theo JLPT.</p>
           </div>
+          {isAdmin && (
+            <Link to="/kanji/new" className="kanji-explorer-primary">
+              + Thêm mới
+            </Link>
+          )}
+        </header>
 
-          <div className="kanji-header-side">
-            <div className="kanji-total-card">
-              <span>Tổng số chữ Kanji</span>
-              <strong>{data?.total ?? 0}</strong>
-            </div>
-
-            {isAdmin && (
-              <Link to="/kanji/new" className="kanji-button">
-                + Thêm mới
-              </Link>
+        <form
+          className="kanji-explorer-search"
+          role="search"
+          onSubmit={submitSearch}
+        >
+          <div className="kanji-explorer-search-field">
+            <span className="kanji-explorer-search-icon" aria-hidden="true" />
+            <input
+              ref={searchInput}
+              type="search"
+              value={input}
+              maxLength={100}
+              onChange={(event) => setInput(event.target.value)}
+              placeholder="Tìm Kanji hoặc bộ thủ, ví dụ: 学, 氵"
+              aria-label="Tìm Kanji hoặc bộ thủ"
+            />
+            {(input || keyword) && (
+              <button
+                type="button"
+                aria-label="Xóa tìm kiếm"
+                onClick={clearSearch}
+              >
+                ×
+              </button>
             )}
           </div>
-        </div>
-
-        <div className="kanji-search">
-          <input
-            type="search"
-            value={keyword}
-            onChange={(event) => handleKeywordChange(event.target.value)}
-            placeholder="Tìm kiếm Kanji hoặc bộ thủ..."
-            aria-label="Tìm kiếm Kanji hoặc bộ thủ"
-          />
-
-          {keyword && (
-            <button type="button" onClick={() => handleKeywordChange("")}>
-              Xóa tìm kiếm
-            </button>
-          )}
-        </div>
+          <button type="submit" className="kanji-explorer-primary">
+            Tìm kiếm
+          </button>
+        </form>
 
         {statusMessage && (
           <p className="kanji-status" role="status">
@@ -188,47 +241,53 @@ function KanjiListPage() {
           </p>
         )}
 
-        {errorMessage && <p role="alert">{errorMessage}</p>}
-
-        {isLoading ? (
-          <p>Đang tải danh sách...</p>
-        ) : data && data.kanji.length > 0 ? (
-          <KanjiTable
-            kanji={data.kanji}
-            isAdmin={isAdmin}
-            page={page}
-            onDelete={isAdmin ? openDeleteDialog : undefined}
-          />
-        ) : (
-          !errorMessage && (
-            <p role="status">
-              {keyword.trim()
+        <section
+          className="kanji-explorer"
+          aria-label="Kết quả Kanji"
+          aria-busy={isLoading}
+        >
+          {toolbar}
+          {!isLoading && !errorMessage && first ? (
+            <KanjiExplorer
+              items={[first, ...rest]}
+              page={page}
+              onDelete={isAdmin ? openDeleteDialog : undefined}
+            />
+          ) : isLoading ? (
+            <p className="kanji-explorer-state" role="status">
+              Đang tải danh sách...
+            </p>
+          ) : errorMessage ? (
+            <p className="kanji-explorer-state" role="alert">
+              {errorMessage}
+            </p>
+          ) : (
+            <p className="kanji-explorer-state" role="status">
+              {keyword || jlpt
                 ? "Không tìm thấy chữ Kanji phù hợp."
                 : "Chưa có dữ liệu Kanji."}
             </p>
-          )
-        )}
+          )}
+        </section>
 
-        {data && data.total > 0 && (
-          <nav className="kanji-pagination">
+        {!isLoading && !errorMessage && totalPages > 1 && (
+          <nav className="kanji-pagination" aria-label="Phân trang Kanji">
             <button
               type="button"
               onClick={() => setPage((p) => p - 1)}
-              disabled={page <= 1 || isLoading}
+              disabled={page <= 1}
             >
-              Trang trước
+              ← Trang trước
             </button>
-
             <span>
               Trang {page} / {totalPages}
             </span>
-
             <button
               type="button"
               onClick={() => setPage((p) => p + 1)}
-              disabled={page >= totalPages || isLoading}
+              disabled={page >= totalPages}
             >
-              Trang sau
+              Trang sau →
             </button>
           </nav>
         )}
