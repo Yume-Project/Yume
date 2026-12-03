@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocation } from "react-router";
 import {
   GRAMMAR_KEYWORD_MAX_LENGTH,
@@ -6,7 +6,7 @@ import {
 } from "@app/shared";
 import Navbar from "../../../components/Navbar";
 import { fetchGrammarList, GRAMMAR_PAGE_SIZE as PAGE_SIZE } from "../api";
-import GrammarCard from "../components/GrammarCard";
+import GrammarResults from "../components/GrammarResults";
 import "./GrammarListPage.css";
 
 // Carried to the detail page and back, so "Quay lại danh sách" restores the
@@ -15,6 +15,7 @@ export type GrammarListLocationState = {
   page?: number;
   keyword?: string;
   jlpt?: string;
+  selectedId?: number;
 };
 
 // Wait for the user to stop typing before searching.
@@ -24,6 +25,7 @@ const JLPT_OPTIONS = [5, 4, 3, 2, 1];
 function GrammarListPage() {
   const restored = useLocation().state as GrammarListLocationState | null;
 
+  const searchInput = useRef<HTMLInputElement>(null);
   const [page, setPage] = useState(
     restored?.page && restored.page > 0 ? restored.page : 1,
   );
@@ -88,109 +90,131 @@ function GrammarListPage() {
     };
   }, [currentPage, keyword, jlpt, requestKey]);
 
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = input.trim();
+    if (trimmed === keyword) return;
+    setKeyword(trimmed);
+    setPage(1);
+  }
+
+  function clearSearch() {
+    setInput("");
+    setKeyword("");
+    setPage(1);
+    searchInput.current?.focus();
+  }
+
   const listState: GrammarListLocationState = {
     page: currentPage,
     keyword,
     jlpt,
+    selectedId: restored?.selectedId,
   };
+  const [first, ...rest] = data?.grammars ?? [];
 
   return (
-    <div className="grammar-layout">
+    <div className="grammar-lookup-layout">
       <Navbar />
 
-      <main className="grammar-main">
-        <div className="grammar-page-header">
-          <div>
-            <p className="grammar-eyebrow">YUME · NGỮ PHÁP</p>
-            <h1>Ngữ pháp</h1>
-            <p className="grammar-description">
-              Các mẫu ngữ pháp tiếng Nhật theo cấp độ JLPT.
+      <main className="grammar-lookup">
+        <header className="grammar-lookup-heading">
+          <h1>Tra cứu ngữ pháp</h1>
+          <p>Tra cứu và ôn tập các mẫu ngữ pháp tiếng Nhật theo JLPT.</p>
+        </header>
+
+        <form
+          className="grammar-lookup-search"
+          role="search"
+          onSubmit={submitSearch}
+        >
+          <div className="grammar-lookup-search-field">
+            <span className="grammar-lookup-search-icon" aria-hidden="true" />
+            <input
+              ref={searchInput}
+              type="search"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              placeholder="Tìm theo tên, mẫu ngữ pháp hoặc ý nghĩa"
+              aria-label="Tìm kiếm ngữ pháp"
+              maxLength={GRAMMAR_KEYWORD_MAX_LENGTH}
+            />
+            {(input || keyword) && (
+              <button
+                type="button"
+                aria-label="Xóa tìm kiếm"
+                onClick={clearSearch}
+              >
+                ×
+              </button>
+            )}
+          </div>
+
+          <label className="grammar-lookup-filter">
+            JLPT
+            <select
+              value={jlpt}
+              onChange={(event) => {
+                setJlpt(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">Tất cả</option>
+              {JLPT_OPTIONS.map((level) => (
+                <option key={level} value={level}>
+                  N{level}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button type="submit" className="grammar-lookup-search-submit">
+            Tìm kiếm
+          </button>
+        </form>
+
+        <section aria-label="Kết quả ngữ pháp" aria-busy={isLoading}>
+          {isLoading ? (
+            <p className="grammar-lookup-state" role="status">
+              Đang tải danh sách...
             </p>
-          </div>
-
-          <div className="grammar-total-card">
-            <span>{isFiltering ? "Kết quả tìm kiếm" : "Tổng số ngữ pháp"}</span>
-            <strong>{data?.total ?? 0}</strong>
-          </div>
-        </div>
-
-        <div className="grammar-search" role="search">
-          <input
-            type="search"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            placeholder="Tìm theo mẫu ngữ pháp, tên hoặc ý nghĩa..."
-            aria-label="Tìm kiếm ngữ pháp"
-            maxLength={GRAMMAR_KEYWORD_MAX_LENGTH}
-          />
-
-          <select
-            value={jlpt}
-            onChange={(event) => {
-              setJlpt(event.target.value);
-              setPage(1);
-            }}
-            aria-label="Lọc theo cấp độ JLPT"
-          >
-            <option value="">Tất cả cấp độ</option>
-            {JLPT_OPTIONS.map((level) => (
-              <option key={level} value={level}>
-                N{level}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {errorMessage && (
-          <p className="grammar-error" role="alert">
-            {errorMessage}
-          </p>
-        )}
-
-        {isLoading ? (
-          <p className="grammar-note">Đang tải danh sách...</p>
-        ) : (
-          data &&
-          !errorMessage &&
-          (data.grammars.length === 0 ? (
-            <p className="grammar-note" role="status">
+          ) : errorMessage ? (
+            <p className="grammar-lookup-state grammar-error" role="alert">
+              {errorMessage}
+            </p>
+          ) : first && data ? (
+            <GrammarResults
+              items={[first, ...rest]}
+              total={data.total}
+              listState={listState}
+            />
+          ) : (
+            <p className="grammar-lookup-state" role="status">
               {isFiltering
                 ? "Không tìm thấy ngữ pháp phù hợp"
                 : "Chưa có dữ liệu ngữ pháp nào trong hệ thống"}
             </p>
-          ) : (
-            <div className="grammar-list">
-              {data.grammars.map((grammar) => (
-                <GrammarCard
-                  key={grammar.id}
-                  grammar={grammar}
-                  listState={listState}
-                />
-              ))}
-            </div>
-          ))
-        )}
+          )}
+        </section>
 
-        {data && data.total > 0 && (
+        {!isLoading && !errorMessage && totalPages > 1 && (
           <nav className="grammar-pagination" aria-label="Phân trang">
             <button
               type="button"
               onClick={() => setPage(currentPage - 1)}
-              disabled={currentPage <= 1 || isLoading}
+              disabled={currentPage <= 1}
             >
-              Trang trước
+              ← Trang trước
             </button>
-
             <span>
               Trang {currentPage} / {totalPages}
             </span>
-
             <button
               type="button"
               onClick={() => setPage(currentPage + 1)}
-              disabled={currentPage >= totalPages || isLoading}
+              disabled={currentPage >= totalPages}
             >
-              Trang sau
+              Trang sau →
             </button>
           </nav>
         )}
