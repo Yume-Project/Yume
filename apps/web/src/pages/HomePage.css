@@ -43,53 +43,6 @@
   margin-inline: auto;
 }
 
-.yume-home__footer > div,
-.yume-home__links {
-  display: flex;
-  align-items: center;
-}
-
-.yume-home .yume-home__brand {
-  color: var(--home-blue);
-  font-size: 1.85rem;
-  font-weight: 700;
-  letter-spacing: -0.055em;
-}
-
-.yume-home__links {
-  display: flex;
-  align-items: center;
-}
-
-.yume-home .yume-home__brand {
-  color: var(--home-blue);
-  font-size: 1.85rem;
-  font-weight: 700;
-  letter-spacing: -0.055em;
-}
-
-.yume-home__navigation {
-  flex: 1;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.yume-home__links {
-  flex-wrap: wrap;
-  gap: clamp(12px, 2.2vw, 34px);
-}
-
-.yume-home__links a {
-  color: var(--home-ink);
-  font-weight: 500;
-}
-
-.yume-home__links a:hover {
-  color: var(--home-blue);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
 .yume-home .yume-home__button {
   display: inline-flex;
   min-height: 42px;
@@ -295,17 +248,6 @@
 
 .yume-home__practice-card > a:hover {
   text-decoration: underline;
-}
-
-.yume-home__footer {
-  border-top: 1px solid var(--home-line);
-  border-bottom: 0;
-}
-
-.yume-home__footer > div {
-  flex-wrap: wrap;
-  gap: 16px 32px;
-  padding-block: 16px;
 }
 
 .yume-home :lang(ja) {

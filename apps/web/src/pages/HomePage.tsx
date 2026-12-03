@@ -2,7 +2,6 @@ import { Link } from "react-router";
 import Navbar from "../components/Navbar";
 import HomePractice from "../features/home/HomePractice";
 import LearningIcon from "../features/home/LearningIcon";
-import { learningLinks } from "../components/learning-links";
 import studyDesk from "../features/home/study-desk.webp";
 import "./HomePage.css";
 
@@ -96,20 +95,6 @@ export default function HomePage() {
 
         <HomePractice />
       </main>
-      <footer className="yume-home__footer">
-        <div className="yume-home__container">
-          <Link className="yume-home__brand" to="/">
-            YUME
-          </Link>
-          <nav className="yume-home__links" aria-label="Điều hướng cuối trang">
-            {learningLinks.map(({ to, label }) => (
-              <Link key={to} to={to}>
-                {label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      </footer>
     </div>
   );
 }
