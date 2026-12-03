@@ -52,6 +52,8 @@ function renderView({
         onRetry: () => {},
         canStudy,
         keyword,
+        createOpen: false,
+        onToggleCreate: () => {},
       }),
     ),
   );
@@ -68,7 +70,7 @@ describe("Flashcard deck list frontend", () => {
     const markup = renderView({ items: [] });
 
     expect(markup).toContain("Bạn chưa có bộ flashcard nào");
-    expect(markup).toContain('href="/flashcards#flashcard-deck-form"');
+    expect(markup).toContain('aria-controls="flashcard-deck-form"');
   });
 
   it("shows a friendly error and a retry action", () => {
@@ -84,9 +86,9 @@ describe("Flashcard deck list frontend", () => {
   it("shows deck metadata and links each deck to its detail page", () => {
     const markup = renderView({ items: decks });
 
-    expect(markup).toContain("Bộ flashcard mẫu");
-    expect(markup).toContain("Bộ flashcard của tôi");
-    expect(markup).toContain("Dùng chung");
+    expect(markup).toContain("Bộ dùng chung");
+    expect(markup).toContain("Bộ của tôi");
+    expect(markup).toContain("Xem bộ thẻ");
     expect(markup).toContain("Từ vựng N5");
     expect(markup).toContain("Các từ vựng cơ bản.");
     expect(markup).toContain("Deck cá nhân");
@@ -137,8 +139,8 @@ describe("Flashcard deck list frontend", () => {
     const markup = renderView({ items: [decks[0]] });
 
     expect(markup).toContain("Từ vựng N5");
-    expect(markup).toContain("Bộ flashcard của tôi");
+    expect(markup).toContain("Bộ của tôi");
     expect(markup).toContain("Bạn chưa có bộ flashcard nào");
-    expect(markup).toContain('href="/flashcards#flashcard-deck-form"');
+    expect(markup).toContain('aria-controls="flashcard-deck-form"');
   });
 });

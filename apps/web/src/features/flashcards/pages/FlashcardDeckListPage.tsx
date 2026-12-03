@@ -13,6 +13,7 @@ function FlashcardDeckListPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [formError, setFormError] = useState("");
@@ -44,14 +45,13 @@ function FlashcardDeckListPage() {
     : "";
 
   return (
-    <div className="flashcard-layout">
+    <div className="flashcard-layout flashcard-catalog-layout">
       <Navbar />
-      <main className="flashcard-main">
+      <main className="flashcard-main flashcard-catalog">
         <header className="flashcard-page-header">
-          <p className="flashcard-eyebrow">YUME · HỌC TẬP</p>
           <h1>Bộ flashcard</h1>
           <p className="flashcard-description">
-            Khám phá bộ flashcard mẫu và các bộ thuộc tài khoản của bạn.
+            Học và ôn tập từ vựng, Kanji theo bộ thẻ.
           </p>
         </header>
         <CatalogSearch
@@ -74,42 +74,6 @@ function FlashcardDeckListPage() {
             setKeyword(searchText.trim());
           }}
         />
-        <form
-          id="flashcard-deck-form"
-          className="flashcard-form flashcard-deck-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            createMutation.mutate({ name, description });
-          }}
-        >
-          <h2>Tạo bộ flashcard</h2>
-          <label>
-            Tên bộ thẻ
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-              maxLength={120}
-            />
-          </label>
-          <label>
-            Mô tả
-            <textarea
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              maxLength={500}
-              rows={3}
-            />
-          </label>
-          {formError && <p className="flashcard-form-error">{formError}</p>}
-          <button
-            type="submit"
-            className="flashcard-create-button"
-            disabled={createMutation.isPending}
-          >
-            {createMutation.isPending ? "Đang tạo..." : "Tạo bộ flashcard"}
-          </button>
-        </form>
         <FlashcardDeckListView
           decks={query.data?.decks ?? null}
           keyword={keyword}
@@ -117,6 +81,46 @@ function FlashcardDeckListPage() {
           errorMessage={errorMessage}
           onRetry={() => void query.refetch()}
           canStudy={user?.role === "USER"}
+          createOpen={createOpen}
+          onToggleCreate={() => setCreateOpen((open) => !open)}
+          createForm={
+            <form
+              hidden={!createOpen}
+              className="flashcard-form flashcard-catalog-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                createMutation.mutate({ name, description });
+              }}
+            >
+              <h2>Tạo bộ flashcard</h2>
+              <label>
+                Tên bộ thẻ
+                <input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                  maxLength={120}
+                />
+              </label>
+              <label>
+                Mô tả
+                <textarea
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  maxLength={500}
+                  rows={3}
+                />
+              </label>
+              {formError && <p className="flashcard-form-error">{formError}</p>}
+              <button
+                type="submit"
+                className="flashcard-create-button"
+                disabled={createMutation.isPending}
+              >
+                {createMutation.isPending ? "Đang tạo..." : "Tạo bộ flashcard"}
+              </button>
+            </form>
+          }
         />
       </main>
     </div>
