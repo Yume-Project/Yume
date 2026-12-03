@@ -493,12 +493,50 @@
 .grammar-lookup-admin {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
+  gap: 12px;
+  margin-block-start: 24px;
+  padding-block-start: 18px;
+  border-block-start: 1px solid var(--grammar-line);
 }
 
-.grammar-lookup-delete {
+.grammar-lookup-action {
+  box-sizing: border-box;
+  display: inline-flex;
+  min-width: 92px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  border: 1px solid #99bce0;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--grammar-blue);
   font: inherit;
-  color: #b91c1c;
+  font-size: 0.95rem;
+  font-weight: 650;
+  text-decoration: none;
   cursor: pointer;
+}
+
+.grammar-lookup-action:hover {
+  background: var(--grammar-pale);
+}
+
+.grammar-lookup-action--primary {
+  border-color: var(--grammar-blue);
+  background: var(--grammar-blue);
+  color: #fff;
+}
+
+.grammar-lookup-action--primary:hover {
+  background: #064c96;
+}
+
+.grammar-lookup-action--danger {
+  border-color: #dfa6ae;
+  color: #a12536;
+}
+
+.grammar-lookup-action--danger:hover {
+  background: #fff1f3;
 }
