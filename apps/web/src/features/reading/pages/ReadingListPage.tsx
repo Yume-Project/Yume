@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import Navbar from "../../../components/Navbar";
+import CatalogJlptFilter from "../../../components/CatalogJlptFilter";
 import ConfirmDialog from "../../kanji/components/ConfirmDialog";
 import { useAuth } from "../../../contexts/auth-context";
 import {
@@ -11,8 +12,6 @@ import {
 } from "../api";
 import ReadingCatalogCard from "../components/ReadingCatalogCard";
 import "./ReadingListPage.css";
-
-const LEVELS = [null, 5, 4, 3, 2, 1];
 
 export default function ReadingListPage() {
   const { user } = useAuth();
@@ -117,20 +116,11 @@ export default function ReadingListPage() {
           )}
         </header>
 
-        <div className="reading-filters" role="group" aria-label="Cấp độ JLPT">
-          <span aria-hidden="true">Cấp độ JLPT</span>
-          <div className="reading-filter-options">
-            {LEVELS.map((option) => (
-              <button
-                key={option ?? "all"}
-                type="button"
-                aria-pressed={level === option}
-                onClick={() => setLevel(option)}
-              >
-                {option === null ? "Tất cả" : `N${option}`}
-              </button>
-            ))}
-          </div>
+        <div className="reading-filters">
+          <CatalogJlptFilter
+            value={level?.toString() ?? ""}
+            onChange={(value) => setLevel(value ? Number(value) : null)}
+          />
         </div>
 
         <section aria-label="Danh sách bài đọc" aria-busy={loading}>

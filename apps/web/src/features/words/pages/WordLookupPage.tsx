@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import type { WordListResponse, WordLookup } from "@app/shared";
 import Navbar from "../../../components/Navbar";
+import CatalogSearch from "../../../components/CatalogSearch";
 import WordListItem from "../components/WordListItem";
 import WordPreview from "../components/WordPreview";
 import ConfirmDialog from "../../kanji/components/ConfirmDialog";
@@ -116,40 +117,17 @@ function WordLookupPage() {
           )}
         </header>
 
-        <form
-          className="word-lookup-search"
-          role="search"
+        <CatalogSearch
+          inputRef={inputRef}
+          label="Từ khóa"
+          placeholder="Ví dụ: 日本語, にほんご, tiếng Nhật"
+          value={input}
+          onChange={setInput}
+          onClear={input || query ? clearSearch : undefined}
           onSubmit={handleSearch}
-        >
-          <div className="word-lookup-search-field">
-            <span className="word-lookup-search-icon" aria-hidden="true" />
-            <input
-              ref={inputRef}
-              aria-label="Từ khóa"
-              type="search"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder="Ví dụ: 日本語, にほんご, tiếng Nhật"
-              autoComplete="off"
-            />
-            {(input || query) && (
-              <button
-                type="button"
-                aria-label="Xóa từ khóa"
-                onClick={clearSearch}
-              >
-                ×
-              </button>
-            )}
-          </div>
-          <button
-            type="submit"
-            className="word-lookup-primary"
-            disabled={isLoading}
-          >
-            {isLoading ? "Đang tìm..." : "Tìm kiếm"}
-          </button>
-        </form>
+          submitLabel={isLoading ? "Đang tìm..." : "Tìm kiếm"}
+          submitting={isLoading}
+        />
 
         <section aria-label="Kết quả tra cứu" aria-busy={isLoading}>
           {isLoading ? (

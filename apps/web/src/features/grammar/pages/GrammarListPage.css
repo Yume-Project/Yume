@@ -137,104 +137,6 @@
   color: var(--grammar-muted);
 }
 
-.grammar-lookup-search {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 12px;
-  margin-block: 30px clamp(24px, 4vw, 40px);
-}
-
-.grammar-lookup-search-field,
-.grammar-lookup-filter {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 12px;
-  padding-inline: 16px 8px;
-  border: 1px solid var(--grammar-line);
-  border-radius: 8px;
-}
-
-.grammar-lookup-search-field {
-  border-color: #8e9bad;
-}
-
-.grammar-lookup-search-field:focus-within,
-.grammar-lookup-filter:focus-within {
-  border-color: var(--grammar-blue);
-}
-
-.grammar-lookup-search-icon {
-  position: relative;
-  width: 15px;
-  height: 15px;
-  flex: none;
-  border: 2px solid var(--grammar-muted);
-  border-radius: 50%;
-}
-
-.grammar-lookup-search-icon::after {
-  position: absolute;
-  inset: 100% auto auto 85%;
-  width: 7px;
-  height: 2px;
-  background: var(--grammar-muted);
-  transform: rotate(45deg);
-  transform-origin: left center;
-  content: "";
-}
-
-.grammar-lookup-search :is(input, select) {
-  min-width: 0;
-  min-height: 52px;
-  flex: 1;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-
-.grammar-lookup-search-field input::-webkit-search-cancel-button {
-  appearance: none;
-}
-
-.grammar-lookup-search-field button {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  border: 0;
-  background: transparent;
-  color: var(--grammar-muted);
-  font: inherit;
-  font-size: 1.35rem;
-  cursor: pointer;
-}
-
-.grammar-lookup-filter {
-  color: var(--grammar-muted);
-}
-
-.grammar-lookup-filter select {
-  padding-inline-end: 10px;
-  color: var(--grammar-ink);
-  cursor: pointer;
-}
-
-.grammar-lookup-search-submit {
-  padding: 10px 22px;
-  border: 1px solid var(--grammar-blue);
-  border-radius: 8px;
-  background: var(--grammar-blue);
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.grammar-lookup-search-submit:hover {
-  background: #064c96;
-}
-
 .grammar-lookup-results {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -446,14 +348,6 @@
 @media (max-width: 760px) {
   .grammar-lookup {
     width: calc(100% - 32px);
-  }
-
-  .grammar-lookup-search {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .grammar-lookup-search-field {
-    grid-column: 1 / -1;
   }
 
   .grammar-lookup-results {
