@@ -113,13 +113,12 @@ function KanjiEditPage() {
   const pageError = id === null ? NOT_FOUND_MESSAGE : errorMessage;
 
   return (
-    <div className="kanji-layout">
+    <div className="kanji-layout content-editor">
       <Navbar />
 
       <main className="kanji-main">
         <div className="kanji-page-header">
           <div>
-            <p className="kanji-eyebrow">YUME · HÁN TỰ</p>
             <h1>Sửa Kanji</h1>
             <p className="kanji-description">
               Các trường có dấu <em>*</em> là bắt buộc.

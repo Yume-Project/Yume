@@ -1,0 +1,20 @@
+div.content-editor {
+  background: #fff;
+}
+
+.content-editor main {
+  --color-bg: #fff;
+  --color-surface: #fff;
+  --color-brand: #075bb1;
+  --color-brand-hover: #064d96;
+  --color-ink: #0b1a2c;
+  --color-muted: #526072;
+  --color-line: #dce4ec;
+  --editor-field-line: #91a0b5;
+  color: var(--color-ink);
+}
+
+.content-editor main :focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}

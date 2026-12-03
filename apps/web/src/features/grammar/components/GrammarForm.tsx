@@ -194,7 +194,6 @@ function GrammarForm(props: GrammarFormProps) {
     <main className="grammar-create-main">
       <header className="grammar-create-header">
         <div>
-          <p className="grammar-create-eyebrow">YUME · QUẢN TRỊ</p>
           <h1>{isEdit ? "Sửa ngữ pháp" : "Thêm ngữ pháp"}</h1>
           <p>Các trường có dấu * là bắt buộc.</p>
         </div>

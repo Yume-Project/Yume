@@ -47,7 +47,7 @@ function GrammarCreatePage() {
   }
 
   return (
-    <div className="grammar-create-layout">
+    <div className="grammar-create-layout content-editor">
       <Navbar />
       <GrammarForm
         mode="create"

@@ -1,10 +1,10 @@
 .grammar-create-layout {
   min-height: 100vh;
-  background: var(--color-bg);
+  background: #fff;
 }
 
 .grammar-create-main {
-  max-width: 900px;
+  max-width: 880px;
   margin: 0 auto;
   padding: 48px 24px 64px;
 }
@@ -15,19 +15,11 @@
 
 .grammar-create-header h1 {
   margin: 0 0 10px;
-  font-size: 32px;
+  font-size: clamp(1.65rem, 4vw, 2.15rem);
 }
 
-.grammar-create-header p:not(.grammar-create-eyebrow) {
+.grammar-create-header p {
   color: var(--color-muted);
-}
-
-.grammar-create-eyebrow {
-  margin: 0 0 8px;
-  color: var(--color-brand);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
 }
 
 .grammar-create-form {
@@ -37,8 +29,7 @@
   padding: 28px;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  border-radius: 14px;
 }
 
 .grammar-create-field {
@@ -62,10 +53,11 @@
 .grammar-create-field select {
   box-sizing: border-box;
   width: 100%;
+  min-height: 44px;
   padding: 12px 14px;
   color: var(--color-ink);
-  background: var(--color-bg);
-  border: 1px solid var(--color-line);
+  background: #fff;
+  border: 1px solid var(--editor-field-line);
   border-radius: 10px;
   font: inherit;
 }
@@ -79,7 +71,7 @@
 .grammar-create-field textarea:focus,
 .grammar-create-field select:focus {
   border-color: var(--color-brand);
-  outline: 2px solid rgba(47, 62, 158, 0.12);
+  outline: 2px solid #d4e7fa;
 }
 
 .grammar-create-field [aria-invalid="true"] {
@@ -143,6 +135,7 @@
 .grammar-create-button-primary,
 .grammar-create-button-secondary,
 .grammar-create-remove-example {
+  min-height: 44px;
   padding: 11px 16px;
   border-radius: 10px;
   font: inherit;
@@ -166,7 +159,7 @@
   align-self: flex-start;
   color: var(--color-danger);
   background: transparent;
-  border: 1px solid var(--color-danger);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, white);
 }
 
 .grammar-create-button-primary:disabled,
@@ -179,6 +172,8 @@
 .grammar-create-actions {
   justify-content: flex-end;
   margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
 }
 
 @media (max-width: 640px) {

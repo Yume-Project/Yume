@@ -1,0 +1,162 @@
+.word-editor-main {
+  max-width: 880px;
+}
+
+.word-editor-main h1 {
+  margin: 0;
+  font-size: clamp(1.65rem, 4vw, 2.15rem);
+}
+
+.word-editor-main .words-section-heading {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.word-editor-main .words-back-link {
+  margin: 0;
+}
+
+.word-editor-main .words-error {
+  margin-bottom: 16px;
+}
+
+.word-editor-form {
+  display: grid;
+  gap: 18px;
+}
+
+.word-editor-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(16px, 3vw, 24px);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+}
+
+.word-editor-form legend {
+  padding-inline: 6px;
+  font-weight: 700;
+}
+
+.word-editor-basics {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.word-editor-basics label,
+.word-editor-sense label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.word-editor-form :is(input[type="text"], select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  color: var(--color-ink);
+  background: #fff;
+  border: 1px solid var(--editor-field-line);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.word-editor-reading,
+.word-editor-sense-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.word-editor-reading + .word-editor-reading {
+  margin-top: 12px;
+}
+
+.word-editor-reading input[type="text"] {
+  flex: 1 1 12rem;
+  width: auto;
+}
+
+.word-editor-reading label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.word-editor-reading input[type="checkbox"] {
+  accent-color: var(--color-brand);
+}
+
+.word-editor-sense {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  background: #f4f8fc;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+}
+
+.word-editor-sense + .word-editor-sense,
+.word-editor-form fieldset > button {
+  margin-top: 12px;
+}
+
+.word-editor-sense > div:last-child {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.word-editor-form button {
+  min-height: 44px;
+  padding: 8px 14px;
+  color: var(--color-brand);
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.word-editor-form button:hover:not(:disabled) {
+  background: #eaf4fd;
+}
+
+.word-editor-form .word-editor-remove {
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 35%, white);
+}
+
+.word-editor-form .word-editor-remove:hover:not(:disabled) {
+  background: #fff3f0;
+}
+
+.word-editor-form button[type="submit"] {
+  justify-self: end;
+  color: #fff;
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+}
+
+.word-editor-form button[type="submit"]:hover:not(:disabled) {
+  background: var(--color-brand-hover);
+}
+
+.word-editor-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 520px) {
+  .word-editor-basics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -89,7 +89,7 @@ function GrammarEditPage() {
   const pageError = id === null ? "Không tìm thấy ngữ pháp này!" : errorMessage;
 
   return (
-    <div className="grammar-create-layout">
+    <div className="grammar-create-layout content-editor">
       <Navbar />
       {isLoading ? (
         <main className="grammar-create-main">
