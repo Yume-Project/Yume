@@ -98,6 +98,7 @@ function WordLookupPage() {
     : 1;
 
   const selectedWord = data?.words.find((word) => word.id === selectedId);
+  const onDelete = user?.role === "ADMIN" ? handleDeleteClick : undefined;
 
   return (
     <div className="word-lookup-layout">
@@ -180,26 +181,9 @@ function WordLookupPage() {
                         selected={word.id === selectedId}
                         onSelect={() => setSelectedId(word.id)}
                       />
-                      {user?.role === "ADMIN" && (
-                        <div className="word-lookup-admin">
-                          <Link
-                            to={`/words/${word.id}/edit`}
-                            aria-label={`Sửa ${word.text}`}
-                          >
-                            Sửa
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteClick(word)}
-                            aria-label={`Xóa ${word.text}`}
-                          >
-                            Xóa
-                          </button>
-                        </div>
-                      )}
                       {word.id === selectedId && (
                         <div className="word-lookup-mobile-preview">
-                          <WordPreview word={word} />
+                          <WordPreview word={word} onDelete={onDelete} />
                         </div>
                       )}
                     </li>
@@ -207,7 +191,7 @@ function WordLookupPage() {
                 </ul>
               </div>
               <div className="word-lookup-desktop-preview">
-                <WordPreview word={selectedWord} />
+                <WordPreview word={selectedWord} onDelete={onDelete} />
               </div>
             </div>
           ) : (

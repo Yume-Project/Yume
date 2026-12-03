@@ -132,16 +132,11 @@
   appearance: none;
 }
 
-.word-lookup-search-field button,
-.word-lookup-admin button {
+.word-lookup-search-field button {
   border: 0;
   background: transparent;
-  color: inherit;
   font: inherit;
   cursor: pointer;
-}
-
-.word-lookup-search-field button {
   width: 36px;
   height: 36px;
   color: var(--lookup-muted);
@@ -230,19 +225,43 @@
 
 .word-lookup-admin {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
-  padding: 3px 14px 8px;
-  font-size: 0.875rem;
+  margin-block-start: 24px;
+  padding-block-start: 18px;
+  border-block-start: 1px solid var(--lookup-line);
 }
 
-.word-lookup-admin a,
-.word-lookup-detail {
+.word-lookup-admin-action {
+  box-sizing: border-box;
+  display: inline-flex;
+  min-width: 92px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  border: 1px solid #99bce0;
+  border-radius: 8px;
+  background: #fff;
   color: var(--lookup-blue);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.word-lookup-admin button {
-  padding: 0;
-  color: var(--color-danger);
+.word-lookup-admin-action:hover {
+  background: var(--lookup-pale);
+}
+
+.word-lookup-admin-action--danger {
+  border-color: #dfa6ae;
+  color: #a12536;
+}
+
+.word-lookup-admin-action--danger:hover {
+  background: #fff1f3;
 }
 
 .word-lookup-desktop-preview {
@@ -281,6 +300,7 @@
 }
 
 .word-lookup-detail {
+  color: var(--lookup-blue);
   font-size: 0.95rem;
   font-weight: 700;
   text-decoration: none;

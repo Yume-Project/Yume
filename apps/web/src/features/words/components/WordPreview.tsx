@@ -2,7 +2,13 @@ import { useId } from "react";
 import { Link } from "react-router";
 import type { WordLookup } from "@app/shared";
 
-export default function WordPreview({ word }: { word: WordLookup }) {
+export default function WordPreview({
+  word,
+  onDelete,
+}: {
+  word: WordLookup;
+  onDelete?: (word: WordLookup) => void;
+}) {
   const headingId = useId();
   const partsOfSpeech = [
     ...new Set(word.senses.flatMap((sense) => sense.partOfSpeech)),
@@ -47,6 +53,30 @@ export default function WordPreview({ word }: { word: WordLookup }) {
         </ol>
       ) : (
         <p className="word-lookup-romaji">Chưa cập nhật nghĩa.</p>
+      )}
+
+      {onDelete && (
+        <div
+          className="word-lookup-admin"
+          role="group"
+          aria-label="Quản lý từ vựng"
+        >
+          <Link
+            to={`/words/${word.id}/edit`}
+            className="word-lookup-admin-action"
+            aria-label={`Sửa từ ${word.text}`}
+          >
+            Sửa từ
+          </Link>
+          <button
+            type="button"
+            className="word-lookup-admin-action word-lookup-admin-action--danger"
+            onClick={() => onDelete(word)}
+            aria-label={`Xóa từ ${word.text}`}
+          >
+            Xóa từ
+          </button>
+        </div>
       )}
     </article>
   );
