@@ -248,16 +248,36 @@ describe("GET /api/kanji", () => {
     });
   });
 
-  it.each(["page=0", "page=abc", "pageSize=101", "pageSize=0"])(
-    "returns 400 for invalid query %s",
-    async (query) => {
-      const res = await request(makeApp(admin)).get(`/api/kanji?${query}`);
+  it("applies the JLPT and keyword filters before counting and paginating", async () => {
+    const res = await request(makeApp())
+      .get("/api/kanji")
+      .query({ jlpt: 5, keyword: "日", page: 2, pageSize: 4 });
 
-      expect(res.status).toBe(400);
-      expect(res.body.error.code).toBe("BAD_REQUEST");
-      expect(findManyMock).not.toHaveBeenCalled();
-    },
-  );
+    expect(res.status).toBe(200);
+    const where = {
+      jlpt: 5,
+      OR: [{ character: { contains: "日" } }, { radical: { contains: "日" } }],
+    };
+    expect(findManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({ where, skip: 4, take: 4 }),
+    );
+    expect(countMock).toHaveBeenCalledWith({ where });
+  });
+
+  it.each([
+    "page=0",
+    "page=abc",
+    "pageSize=101",
+    "pageSize=0",
+    "jlpt=6",
+    "jlpt=N5",
+  ])("returns 400 for invalid query %s", async (query) => {
+    const res = await request(makeApp(admin)).get(`/api/kanji?${query}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("BAD_REQUEST");
+    expect(findManyMock).not.toHaveBeenCalled();
+  });
 
   it("returns 500 when the database is unreachable", async () => {
     findManyMock.mockRejectedValue(new Error("connect ECONNREFUSED"));

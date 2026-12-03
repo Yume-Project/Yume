@@ -1,0 +1,451 @@
+.kanji-explorer-layout {
+  --kanji-blue: #075bb1;
+  --kanji-ink: #0b1a2c;
+  --kanji-muted: #526072;
+  --kanji-line: #dce4ec;
+  --kanji-pale: #eaf5fd;
+  min-height: 100svh;
+  background: #fff;
+  color: var(--kanji-ink);
+  font-family: "Be Vietnam Pro", "Noto Sans JP", system-ui, sans-serif;
+}
+
+.kanji-main.kanji-explorer-main {
+  width: min(1320px, calc(100% - 80px));
+  max-width: none;
+  padding: clamp(28px, 4vw, 48px) 0 56px;
+}
+
+.kanji-explorer-main :focus-visible {
+  outline: 2px solid var(--kanji-blue);
+  outline-offset: 3px;
+}
+
+.kanji-explorer-main :lang(ja) {
+  font-family: "Noto Sans JP", sans-serif;
+}
+
+.kanji-explorer-heading,
+.kanji-explorer-toolbar,
+.kanji-preview-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.kanji-explorer-heading h1 {
+  margin: 0;
+  color: var(--kanji-ink);
+  font-size: clamp(1.85rem, 4vw, 2.85rem);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.kanji-explorer-heading p {
+  margin: 10px 0 0;
+  color: var(--kanji-muted);
+}
+
+.kanji-explorer-primary,
+.kanji-explorer-action {
+  box-sizing: border-box;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  border: 1px solid #99bce0;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--kanji-blue);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kanji-explorer-primary {
+  padding-inline: 24px;
+  border-color: var(--kanji-blue);
+  background: var(--kanji-blue);
+  color: #fff;
+}
+
+.kanji-explorer-primary:hover {
+  background: #064c96;
+}
+
+.kanji-explorer-action:hover {
+  background: var(--kanji-pale);
+}
+
+.kanji-explorer-action--danger {
+  border-color: #dfa6ae;
+  color: #a12536;
+}
+
+.kanji-explorer-action--danger:hover {
+  background: #fff1f3;
+}
+
+.kanji-explorer-search {
+  display: flex;
+  gap: 12px;
+  margin-block: 30px clamp(24px, 4vw, 40px);
+}
+
+.kanji-explorer-search-field {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 16px 8px;
+  border: 1px solid #8e9bad;
+  border-radius: 8px;
+}
+
+.kanji-explorer-search-field:focus-within {
+  border-color: var(--kanji-blue);
+}
+
+.kanji-explorer-search-icon {
+  position: relative;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  border: 2px solid var(--kanji-muted);
+  border-radius: 50%;
+}
+
+.kanji-explorer-search-icon::after {
+  position: absolute;
+  inset: 100% auto auto 85%;
+  width: 7px;
+  height: 2px;
+  background: var(--kanji-muted);
+  transform: rotate(45deg);
+  transform-origin: left center;
+  content: "";
+}
+
+.kanji-explorer-search-field input {
+  min-width: 0;
+  min-height: 52px;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.kanji-explorer-search-field input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.kanji-explorer-search-field button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--kanji-muted);
+  font: inherit;
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+
+.kanji-explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 18px 28px;
+}
+
+.kanji-explorer-toolbar {
+  min-height: 44px;
+  grid-column: 1;
+  align-items: center;
+}
+
+.kanji-explorer-toolbar p {
+  margin: 0;
+  font-weight: 650;
+}
+
+.kanji-explorer-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+}
+
+.kanji-explorer-toolbar select {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--kanji-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--kanji-ink);
+  font: inherit;
+}
+
+.kanji-grid,
+.kanji-preview-words {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kanji-grid {
+  display: grid;
+  grid-column: 1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.kanji-grid-card {
+  display: grid;
+  width: 100%;
+  min-height: 132px;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px 6px;
+  border: 1px solid var(--kanji-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--kanji-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.kanji-grid-card:hover,
+.kanji-grid-card[aria-pressed="true"] {
+  border-color: var(--kanji-blue);
+  background: var(--kanji-pale);
+}
+
+.kanji-grid-card[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--kanji-blue);
+}
+
+.kanji-grid-card strong {
+  font-size: clamp(2.4rem, 4.7vw, 3.65rem);
+  line-height: 1.2;
+}
+
+.kanji-grid-metadata {
+  display: flex;
+  min-height: 1.65rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  color: var(--kanji-muted);
+  font-size: 0.85rem;
+}
+
+.kanji-level {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #dceeff;
+  color: var(--kanji-blue);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.kanji-preview-desktop {
+  position: sticky;
+  top: 82px;
+  grid-area: 1 / 2 / span 2;
+}
+
+.kanji-preview-mobile {
+  display: none;
+}
+
+.kanji-preview {
+  padding: clamp(18px, 2.5vw, 30px);
+  border: 1px solid var(--kanji-line);
+  border-radius: 14px;
+}
+
+.kanji-preview-header h2 {
+  display: grid;
+  width: clamp(90px, 13vw, 140px);
+  aspect-ratio: 1;
+  place-items: center;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--kanji-pale);
+  color: var(--kanji-ink);
+  font-size: clamp(3rem, 7vw, 5.1rem);
+  line-height: 1;
+}
+
+.kanji-preview-heading {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+}
+
+.kanji-preview-link {
+  color: var(--kanji-blue);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.kanji-preview-link:hover {
+  text-decoration: underline;
+}
+
+.kanji-preview-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0 24px;
+}
+
+.kanji-preview-facts div {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f2f7fc;
+  overflow-wrap: anywhere;
+}
+
+.kanji-preview-facts dt,
+.kanji-preview-message {
+  color: var(--kanji-muted);
+  font-size: 0.88rem;
+}
+
+.kanji-preview-facts dd {
+  margin: 4px 0 0;
+  font-weight: 650;
+}
+
+.kanji-preview h3 {
+  margin: 0 0 10px;
+  color: var(--kanji-ink);
+  font-size: 1.125rem;
+}
+
+.kanji-preview-words li + li {
+  border-top: 1px solid var(--kanji-line);
+}
+
+.kanji-preview-words a {
+  display: grid;
+  grid-template-columns: minmax(3em, 28%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.kanji-preview-words a:hover {
+  color: var(--kanji-blue);
+}
+
+.kanji-preview-words strong {
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--kanji-pale);
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+.kanji-preview-words a > span:nth-child(2) {
+  display: grid;
+  gap: 3px;
+}
+
+.kanji-preview-words a > span:nth-child(2) > span:last-child {
+  color: var(--kanji-muted);
+}
+
+.kanji-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--kanji-line);
+}
+
+.kanji-explorer-state {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 24px;
+  border: 1px dashed var(--kanji-line);
+  border-radius: 10px;
+  color: var(--kanji-muted);
+  text-align: center;
+}
+
+.kanji-explorer-main .kanji-pagination {
+  justify-content: center;
+}
+
+.kanji-explorer-main .kanji-pagination button {
+  border: 1px solid var(--kanji-line);
+  background: #fff;
+  color: var(--kanji-blue);
+}
+
+.kanji-explorer-main .kanji-pagination button:hover:not(:disabled) {
+  border-color: var(--kanji-blue);
+  background: var(--kanji-pale);
+}
+
+@media (max-width: 900px) {
+  .kanji-main.kanji-explorer-main {
+    width: calc(100% - 32px);
+  }
+
+  .kanji-explorer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kanji-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kanji-preview-desktop {
+    display: none;
+  }
+
+  .kanji-preview-mobile {
+    display: block;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .kanji-explorer-search {
+    gap: 8px;
+  }
+
+  .kanji-explorer-primary {
+    padding-inline: 12px;
+  }
+
+  .kanji-grid-card {
+    min-height: 106px;
+  }
+
+  .kanji-explorer-main .kanji-pagination {
+    gap: 8px;
+  }
+
+  .kanji-pagination button {
+    padding-inline: 8px;
+  }
+}
