@@ -6,7 +6,6 @@ import HomePage from "./pages/HomePage";
 import VerifyEmailPage from "./pages/VerifyEmailPage";
 import UserListPage from "./features/users/pages/UserListPage";
 import UserDetailPage from "./features/users/pages/UserDetailPage";
-import GrammarAdminPage from "./features/grammar/pages/GrammarAdminPage";
 import GrammarAdminDetailPage from "./features/grammar/pages/GrammarAdminDetailPage";
 import GrammarCreatePage from "./features/grammar/pages/GrammarCreatePage";
 import GrammarEditPage from "./features/grammar/pages/GrammarEditPage";
@@ -45,7 +44,10 @@ function App() {
           <Route path="/admin/users" element={<UserListPage />} />
           <Route path="/admin/dashboard" element={<DashboardPage />} />
           <Route path="/admin/users/:id" element={<UserDetailPage />} />
-          <Route path="/admin/grammar" element={<GrammarAdminPage />} />
+          <Route
+            path="/admin/grammar"
+            element={<Navigate to="/grammar" replace />}
+          />
           <Route path="/admin/grammar/create" element={<GrammarCreatePage />} />
           <Route
             path="/admin/grammar/:id"

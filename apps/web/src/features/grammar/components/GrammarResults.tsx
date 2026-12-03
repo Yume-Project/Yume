@@ -10,10 +10,12 @@ export default function GrammarResults({
   items,
   total,
   listState,
+  onDelete,
 }: {
   items: [GrammarListItem, ...GrammarListItem[]];
   total: number;
   listState: GrammarListLocationState;
+  onDelete?: (grammar: GrammarListItem) => void;
 }) {
   const [selectedId, setSelectedId] = useState(listState.selectedId);
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
@@ -29,6 +31,7 @@ export default function GrammarResults({
       example={examples.data?.examples[0]}
       isLoading={examples.isPending}
       error={examples.error?.message}
+      onDelete={onDelete}
     />
   );
 

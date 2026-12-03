@@ -88,7 +88,7 @@ function GrammarAdminDetailPage() {
     <div className="grammar-layout">
       <Navbar />
       <main className="grammar-main">
-        <Link className="grammar-back" to="/admin/grammar">
+        <Link className="grammar-back" to="/grammar">
           ← Quay lại danh sách
         </Link>
 

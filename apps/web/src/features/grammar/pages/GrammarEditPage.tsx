@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { GrammarAdminDetail } from "@app/shared";
 import Navbar from "../../../components/Navbar";
 import { useAuth } from "../../../contexts/auth-context";
 import GrammarForm from "../components/GrammarForm";
 import { fetchAdminGrammar, updateGrammar } from "../api";
+
+import type { GrammarListLocationState } from "./GrammarListPage";
 
 function parseId(value: string | undefined) {
   const id = Number(value);
@@ -15,6 +17,7 @@ function GrammarEditPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const isAdmin = user?.role === "ADMIN";
   const navigate = useNavigate();
+  const listState = useLocation().state as GrammarListLocationState | null;
   const id = parseId(useParams().id);
   const [grammar, setGrammar] = useState<GrammarAdminDetail | null>(null);
   const [loadedId, setLoadedId] = useState<number | null>(null);
@@ -50,8 +53,8 @@ function GrammarEditPage() {
   async function handleSubmit(input: Parameters<typeof updateGrammar>[1]) {
     if (id === null) return;
     await updateGrammar(id, input);
-    void navigate("/admin/grammar", {
-      state: { successMessage: "Cập nhật ngữ pháp thành công." },
+    void navigate("/grammar", {
+      state: { ...listState, successMessage: "Cập nhật ngữ pháp thành công." },
     });
   }
 
@@ -77,7 +80,7 @@ function GrammarEditPage() {
     return (
       <main>
         <p>Bạn không có quyền truy cập trang này.</p>
-        <Link to="/admin/grammar">Về danh sách ngữ pháp</Link>
+        <Link to="/grammar">Về danh sách ngữ pháp</Link>
       </main>
     );
   }
@@ -98,7 +101,7 @@ function GrammarEditPage() {
           <button
             className="grammar-create-button-secondary"
             type="button"
-            onClick={() => void navigate("/admin/grammar")}
+            onClick={() => void navigate("/grammar", { state: listState })}
           >
             Về danh sách ngữ pháp
           </button>
@@ -109,7 +112,7 @@ function GrammarEditPage() {
           mode="edit"
           initialGrammar={grammar}
           onSubmit={handleSubmit}
-          onCancel={() => void navigate("/admin/grammar")}
+          onCancel={() => void navigate("/grammar", { state: listState })}
         />
       )}
     </div>

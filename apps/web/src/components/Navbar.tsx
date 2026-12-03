@@ -64,18 +64,13 @@ export default function Navbar() {
         <div id={menuId} className="nav-navigation" data-open={menuOpen}>
           <nav className="nav-links" aria-label="Điều hướng chính">
             {links.map(({ to, label }) => {
-              const target =
-                to === "/grammar" && user?.role === "ADMIN"
-                  ? "/admin/grammar"
-                  : to;
-              const isCurrentPage = pathname === target;
+              const isCurrentPage = pathname === to;
               const isActive =
-                isCurrentPage ||
-                (target !== "/" && pathname.startsWith(target + "/"));
+                isCurrentPage || (to !== "/" && pathname.startsWith(to + "/"));
               return (
                 <Link
                   key={to}
-                  to={target}
+                  to={to}
                   onClick={closeMenu}
                   aria-current={
                     isCurrentPage ? "page" : isActive ? "location" : undefined
