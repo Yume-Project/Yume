@@ -1,4 +1,5 @@
 import type { FlashcardDeckListItem } from "@app/shared";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 type FlashcardDeckListViewProps = {
@@ -8,30 +9,33 @@ type FlashcardDeckListViewProps = {
   errorMessage: string;
   onRetry: () => void;
   canStudy: boolean;
+  createOpen: boolean;
+  onToggleCreate: () => void;
+  createForm: ReactNode;
 };
 
 function renderDeck(deck: FlashcardDeckListItem, canStudy: boolean) {
   return (
     <li key={deck.id} className="flashcard-deck-list-item">
-      <Link to={`/flashcards/${deck.id}`} className="flashcard-deck-card">
-        <span className="flashcard-deck-card-heading">{deck.name}</span>
-        {deck.visibility === "SHARED" && (
-          <span className="flashcard-deck-visibility">Dùng chung</span>
-        )}
-        {deck.description && (
-          <span className="flashcard-deck-description">{deck.description}</span>
-        )}
-        <span className="flashcard-deck-count">{deck.cardCount} thẻ</span>
-        <span className="flashcard-deck-open">Mở bộ thẻ</span>
-      </Link>
-      {canStudy && (
-        <Link
-          to={`/flashcards/${deck.id}/learn`}
-          className="flashcard-study-deck-link"
-        >
-          Bắt đầu học
-        </Link>
+      <h3>{deck.name}</h3>
+      {deck.description && (
+        <p className="flashcard-deck-description">{deck.description}</p>
       )}
+      <p className="flashcard-deck-count">
+        <span className="flashcard-deck-count-icon" aria-hidden="true" />
+        {deck.cardCount} thẻ
+      </p>
+      <div className="flashcard-deck-actions">
+        {canStudy && (
+          <Link
+            to={`/flashcards/${deck.id}/learn`}
+            className="flashcard-study-deck-link"
+          >
+            Bắt đầu học <span aria-hidden="true">→</span>
+          </Link>
+        )}
+        <Link to={`/flashcards/${deck.id}`}>Xem bộ thẻ</Link>
+      </div>
     </li>
   );
 }
@@ -43,39 +47,12 @@ function FlashcardDeckListView({
   errorMessage,
   onRetry,
   canStudy,
+  createOpen,
+  onToggleCreate,
+  createForm,
 }: FlashcardDeckListViewProps) {
-  if (isLoading) {
-    return (
-      <p className="flashcard-note" role="status">
-        Đang tải danh sách bộ flashcard...
-      </p>
-    );
-  }
-
-  if (errorMessage) {
-    return (
-      <div className="flashcard-error" role="alert">
-        <p>{errorMessage}</p>
-        <button type="button" onClick={onRetry}>
-          Thử tải lại
-        </button>
-      </div>
-    );
-  }
-
-  if (!decks || decks.length === 0) {
-    return (
-      <section className="flashcard-empty">
-        <p role="status">Bạn chưa có bộ flashcard nào</p>
-        <Link to="#flashcard-deck-form" className="flashcard-deck-open">
-          Tạo bộ flashcard
-        </Link>
-      </section>
-    );
-  }
-
   const search = keyword.toLocaleLowerCase("vi-VN");
-  const matches = decks.filter(
+  const matches = (decks ?? []).filter(
     ({ name, description }) =>
       name.toLocaleLowerCase("vi-VN").includes(search) ||
       description?.toLocaleLowerCase("vi-VN").includes(search),
@@ -88,8 +65,24 @@ function FlashcardDeckListView({
   return (
     <>
       <section className="flashcard-deck-section">
-        <h2>Bộ flashcard mẫu</h2>
-        {sharedDecks.length > 0 ? (
+        <header className="flashcard-deck-section-heading">
+          <div>
+            <h2>Bộ dùng chung</h2>
+            <p>Các bộ flashcard được tạo sẵn cho mọi người học.</p>
+          </div>
+        </header>
+        {isLoading ? (
+          <p className="flashcard-note" role="status">
+            Đang tải danh sách bộ flashcard...
+          </p>
+        ) : errorMessage ? (
+          <div className="flashcard-error" role="alert">
+            <p>{errorMessage}</p>
+            <button type="button" onClick={onRetry}>
+              Thử tải lại
+            </button>
+          </div>
+        ) : sharedDecks.length > 0 ? (
           <ul className="flashcard-deck-list">
             {sharedDecks.map((deck) => renderDeck(deck, canStudy))}
           </ul>
@@ -102,23 +95,43 @@ function FlashcardDeckListView({
         )}
       </section>
       <section className="flashcard-deck-section">
-        <h2>Bộ flashcard của tôi</h2>
-        {personalDecks.length > 0 ? (
-          <ul className="flashcard-deck-list">
-            {personalDecks.map((deck) => renderDeck(deck, canStudy))}
-          </ul>
-        ) : search ? (
-          <p className="flashcard-note" role="status">
-            Không tìm thấy bộ flashcard cá nhân phù hợp.
-          </p>
-        ) : (
-          <div className="flashcard-personal-empty">
-            <p role="status">Bạn chưa có bộ flashcard nào</p>
-            <Link to="#flashcard-deck-form" className="flashcard-deck-open">
-              Tạo bộ flashcard
-            </Link>
+        <header className="flashcard-deck-section-heading">
+          <div>
+            <h2>Bộ của tôi</h2>
+            <p>Các bộ flashcard do bạn tạo và quản lý.</p>
           </div>
-        )}
+          <button
+            type="button"
+            className="flashcard-create-button"
+            aria-expanded={createOpen}
+            aria-controls="flashcard-deck-form"
+            onClick={onToggleCreate}
+          >
+            {createOpen ? (
+              "Ẩn biểu mẫu"
+            ) : (
+              <>
+                <span aria-hidden="true">＋</span> Tạo bộ flashcard
+              </>
+            )}
+          </button>
+        </header>
+        <div id="flashcard-deck-form">{createForm}</div>
+        {!isLoading &&
+          !errorMessage &&
+          (personalDecks.length > 0 ? (
+            <ul className="flashcard-deck-list">
+              {personalDecks.map((deck) => renderDeck(deck, canStudy))}
+            </ul>
+          ) : search ? (
+            <p className="flashcard-note" role="status">
+              Không tìm thấy bộ flashcard cá nhân phù hợp.
+            </p>
+          ) : (
+            <p className="flashcard-note" role="status">
+              Bạn chưa có bộ flashcard nào
+            </p>
+          ))}
       </section>
     </>
   );
