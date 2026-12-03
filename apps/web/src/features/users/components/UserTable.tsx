@@ -75,6 +75,7 @@ function UserTable({
               {user.role !== "ADMIN" && (
                 <button
                   type="button"
+                  className="admin-user-delete"
                   disabled={
                     updatingUserId === user.id || deletingUserId !== null
                   }

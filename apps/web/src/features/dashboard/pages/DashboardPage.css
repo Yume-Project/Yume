@@ -9,13 +9,7 @@
   padding: 24px;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-  transition: transform 0.2s ease;
-}
-
-.dashboard-stat-card:hover {
-  transform: translateY(-3px);
+  border-radius: 14px;
 }
 
 .dashboard-stat-card h3 {
@@ -32,11 +26,13 @@
   font-weight: 700;
 }
 
-.dashboard-statistics + * {
-  margin-top: 24px;
+.dashboard-error {
+  padding: 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
 }
 
-.admin-page-header button {
+:is(.admin-page-header, .dashboard-error) button {
   padding: 12px 20px;
   color: white;
   background: var(--color-brand);
@@ -47,11 +43,11 @@
   cursor: pointer;
 }
 
-.admin-page-header button:hover {
+:is(.admin-page-header, .dashboard-error) button:hover {
   opacity: 0.9;
 }
 
-.admin-page-header button:disabled {
+:is(.admin-page-header, .dashboard-error) button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }

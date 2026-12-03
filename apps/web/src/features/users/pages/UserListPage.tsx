@@ -142,13 +142,12 @@ function UserListPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
-    <div className="admin-layout">
+    <div className="admin-layout management-layout">
       <Navbar />
 
       <main className="admin-main">
         <div className="admin-page-header">
           <div>
-            <p className="admin-eyebrow">YUME · QUẢN TRỊ</p>
             <h1>Quản lý người dùng</h1>
             <p className="admin-description">
               Theo dõi và quản lý tài khoản thành viên trên Yume.
@@ -161,13 +160,11 @@ function UserListPage() {
           </div>
         </div>
 
-        {data && <p>Tổng số: {data.total} người dùng</p>}
-
         {errorMessage && <p role="alert">{errorMessage}</p>}
         {statusMessage && <p role="status">{statusMessage}</p>}
 
         {isLoading && !data ? (
-          <p>Đang tải danh sách...</p>
+          <p role="status">Đang tải danh sách...</p>
         ) : (
           data && (
             <UserTable
@@ -181,7 +178,7 @@ function UserListPage() {
           )
         )}
 
-        <nav>
+        <nav aria-label="Phân trang người dùng">
           <button
             type="button"
             onClick={() => setPage((p) => p - 1)}
