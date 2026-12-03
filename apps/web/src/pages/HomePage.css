@@ -223,6 +223,7 @@
   align-items: center;
   gap: clamp(24px, 4vw, 52px);
   padding-block: clamp(36px, 5vw, 64px);
+  margin-bottom: 56px;
 }
 
 .yume-home__hero h1 {
@@ -388,6 +389,52 @@
 .yume-home__practice-card > a {
   align-self: start;
   font-weight: 700;
+.hero-desc {
+  font-size: 18px;
+  color: var(--color-muted);
+  margin-bottom: 0;
+  max-width: 480px;
+}
+
+.home-hero-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.home-phrase {
+  background: var(--color-surface);
+  padding: clamp(20px, 4vw, 32px);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-line);
+}
+
+.home-phrase h2 {
+  color: var(--color-brand);
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+
+.home-phrase p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.home-phrase-japanese {
+  font-size: clamp(24px, 4vw, 32px);
+  font-weight: 700;
+}
+
+.home-phrase .home-phrase-reading {
+  font-style: italic;
+  margin-bottom: 8px;
+}
+
+.home-phrase-reading,
+.home-phrase-note {
+  color: var(--color-muted);
 }
 
 .yume-home__practice-card > a:hover {

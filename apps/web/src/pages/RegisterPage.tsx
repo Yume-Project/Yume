@@ -1,22 +1,31 @@
 import { useState } from "react";
-import "./RegisterPage.css";
+import { Link } from "react-router";
+import AuthPageLayout from "../features/auth/AuthPageLayout";
+import PasswordField from "../features/auth/PasswordField";
 
 function RegisterPage() {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordsVisible, setPasswordsVisible] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [fieldError, setFieldError] = useState<{
+    id: string;
+    message: string;
+  } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState("");
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError("");
+    setFieldError(null);
     setSuccess("");
 
     if (!displayName.trim()) {
-      setError("Vui lòng nhập họ và tên.");
+      setFieldError({ id: "displayName", message: "Vui lòng nhập họ và tên." });
       return;
     }
 
@@ -24,20 +33,27 @@ function RegisterPage() {
     const emailPattern = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
     if (!emailPattern.test(normalizedEmail)) {
-      setError("Vui lòng nhập email hợp lệ.");
+      setFieldError({ id: "email", message: "Vui lòng nhập email hợp lệ." });
       return;
     }
 
     if (password.length < 8) {
-      setError("Mật khẩu phải có ít nhất 8 ký tự.");
+      setFieldError({
+        id: "password",
+        message: "Mật khẩu phải có ít nhất 8 ký tự.",
+      });
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Mật khẩu xác nhận không khớp.");
+      setFieldError({
+        id: "confirmPassword",
+        message: "Mật khẩu xác nhận không khớp.",
+      });
       return;
     }
 
+    setIsSubmitting(true);
     try {
       const response = await fetch("/api/auth/register", {
         method: "POST",
@@ -90,92 +106,116 @@ function RegisterPage() {
       setEmail("");
       setPassword("");
       setConfirmPassword("");
+      setPasswordsVisible(false);
+      setFieldError(null);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Không thể kết nối đến máy chủ.",
       );
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
+  function togglePasswords() {
+    setPasswordsVisible((visible) => !visible);
+  }
+
+  function errorFor(id: string) {
+    return fieldError?.id === id ? fieldError.message : undefined;
+  }
+
   return (
-    <div className="register-page">
-      <div className="register-card">
-        <h1>YUME</h1>
-        <h2>Tạo tài khoản</h2>
-        <p>Đăng ký để bắt đầu hành trình học tiếng Nhật!</p>
-
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="displayName">Họ và tên</label>
-            <input
-              id="displayName"
-              type="text"
-              placeholder="Nhập họ và tên"
-              value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="email">Email</label>
-            <input
-              id="email"
-              type="email"
-              placeholder="Nhập địa chỉ email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="password">Mật khẩu</label>
-            <input
-              id="password"
-              type="password"
-              placeholder="Nhập mật khẩu (ít nhất 8 ký tự)"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-              minLength={8}
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="confirmPassword">Xác nhận mật khẩu</label>
-            <input
-              id="confirmPassword"
-              type="password"
-              placeholder="Nhập lại mật khẩu"
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              required
-            />
-          </div>
-
-          {error && (
-            <p className="form-message error-message" role="alert">
-              {error}
+    <AuthPageLayout
+      title="Tạo tài khoản"
+      description="Bắt đầu học tiếng Nhật theo nhịp của bạn."
+      footer={
+        <>
+          Đã có tài khoản? <Link to="/login">Đăng nhập</Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="auth-field">
+          <label htmlFor="displayName">Họ và tên</label>
+          <input
+            id="displayName"
+            type="text"
+            autoComplete="name"
+            value={displayName}
+            onChange={(event) => setDisplayName(event.target.value)}
+            aria-invalid={Boolean(errorFor("displayName"))}
+            aria-describedby={
+              errorFor("displayName") ? "displayName-error" : undefined
+            }
+            required
+          />
+          {errorFor("displayName") && (
+            <p className="auth-error" id="displayName-error" role="alert">
+              {errorFor("displayName")}
             </p>
           )}
-
-          {success && (
-            <p className="form-message success-message" role="status">
-              {success}
+        </div>
+        <div className="auth-field">
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            aria-invalid={Boolean(errorFor("email"))}
+            aria-describedby={errorFor("email") ? "email-error" : undefined}
+            required
+          />
+          {errorFor("email") && (
+            <p className="auth-error" id="email-error" role="alert">
+              {errorFor("email")}
             </p>
           )}
-
-          <button type="submit" className="register-button">
-            Đăng ký
-          </button>
-        </form>
-
-        <p className="login-link">
-          Đã có tài khoản? <a href="/login">Đăng nhập</a>
-        </p>
-      </div>
-    </div>
+        </div>
+        <PasswordField
+          id="password"
+          toggleControls="password confirmPassword"
+          toggleLabel="cả hai mật khẩu"
+          label="Mật khẩu"
+          visible={passwordsVisible}
+          onToggle={togglePasswords}
+          autoComplete="new-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          error={errorFor("password")}
+          minLength={8}
+          required
+        />
+        <PasswordField
+          id="confirmPassword"
+          toggleControls="password confirmPassword"
+          toggleLabel="cả hai mật khẩu"
+          onToggle={togglePasswords}
+          label="Nhập lại mật khẩu"
+          visible={passwordsVisible}
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(event) => setConfirmPassword(event.target.value)}
+          error={errorFor("confirmPassword")}
+          required
+        />
+        {error && (
+          <p className="auth-error" role="alert">
+            {error}
+          </p>
+        )}
+        {success && (
+          <p className="auth-success" role="status">
+            {success}
+          </p>
+        )}
+        <button type="submit" className="auth-submit" disabled={isSubmitting}>
+          {isSubmitting ? "Đang đăng ký..." : "Đăng ký"}
+        </button>
+      </form>
+    </AuthPageLayout>
   );
 }
 

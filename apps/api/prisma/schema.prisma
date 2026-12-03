@@ -82,6 +82,7 @@ model VerificationToken {
 
 model Word {
   id            Int            @id @default(autoincrement())
+  externalId    String?        @unique
   text          String
   jlpt          Int?
   createdAt     DateTime       @default(now())
@@ -126,6 +127,7 @@ model Gloss {
   senseId Int
   lang    String
   text    String
+  source  String @default("jmdict")
   sense   Sense  @relation(fields: [senseId], references: [id], onDelete: Cascade)
 
   @@index([senseId])
