@@ -1,19 +1,21 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import type { WordListResponse, WordLookup } from "@app/shared";
 import Navbar from "../../../components/Navbar";
 import WordListItem from "../components/WordListItem";
+import WordPreview from "../components/WordPreview";
 import ConfirmDialog from "../../kanji/components/ConfirmDialog";
 import { useAuth } from "../../../contexts/auth-context";
 import { fetchWordList, WORDS_PAGE_SIZE, deleteWord } from "../api";
 import "./WordsPage.css";
-
-const ADMIN = "ADMIN";
+import "./WordLookupPage.css";
 
 function WordLookupPage() {
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [data, setData] = useState<WordListResponse | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
@@ -34,6 +36,7 @@ function WordLookupPage() {
       .then((result) => {
         if (cancelled) return;
         setData(result);
+        setSelectedId(result.words[0]?.id ?? null);
         setErrorMessage("");
         setLoadedKey(requestKey);
       })
@@ -56,6 +59,13 @@ function WordLookupPage() {
     event.preventDefault();
     setPage(1);
     setQuery(input.trim());
+  }
+
+  function clearSearch() {
+    setInput("");
+    setPage(1);
+    setQuery("");
+    inputRef.current?.focus();
   }
 
   // Xử lý khi bấm nút Xóa (mở Dialog)
@@ -87,165 +97,116 @@ function WordLookupPage() {
     ? Math.max(1, Math.ceil(data.total / WORDS_PAGE_SIZE))
     : 1;
 
-  return (
-    <div className="words-layout">
-      <Navbar />
-      <main className="words-main">
-        <section className="words-hero">
-          <div className="words-hero-copy">
-            <p className="words-eyebrow">YUME · TỪ ĐIỂN NHẬT VIỆT</p>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <h1>Tra cứu từ vựng</h1>
-              {user?.role === ADMIN && (
-                <Link
-                  to="/words/new"
-                  style={{
-                    padding: "8px 16px",
-                    background: "var(--color-brand)",
-                    color: "white",
-                    textDecoration: "none",
-                    borderRadius: "8px",
-                    fontSize: "14px",
-                  }}
-                >
-                  + Thêm từ mới
-                </Link>
-              )}
-            </div>
-            <p>Tìm từ bằng chữ Nhật, cách đọc Kana hoặc nghĩa tiếng Việt.</p>
-          </div>
-          <span className="words-hero-mark" lang="ja" aria-hidden="true">
-            言葉
-          </span>
-          <form className="words-search-form" onSubmit={handleSearch}>
-            <label className="words-search-label" htmlFor="word-search">
-              Từ khóa
-            </label>
-            <div className="words-search-control">
-              <input
-                id="word-search"
-                type="search"
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                placeholder="Ví dụ: 日本語, にほんご, tiếng Nhật"
-                autoComplete="off"
-                required
-              />
-              <button type="submit" disabled={isLoading}>
-                {isLoading ? "Đang tìm..." : "Tìm kiếm"}
-              </button>
-            </div>
-          </form>
-        </section>
+  const selectedWord = data?.words.find((word) => word.id === selectedId);
+  const onDelete = user?.role === "ADMIN" ? handleDeleteClick : undefined;
 
-        <section
-          className="words-results"
-          aria-labelledby="words-results-heading"
+  return (
+    <div className="word-lookup-layout">
+      <Navbar />
+      <main className="word-lookup">
+        <header className="word-lookup-heading">
+          <div>
+            <h1>Tra cứu từ vựng</h1>
+            <p>Tìm nghĩa và cách đọc của từ vựng tiếng Nhật.</p>
+          </div>
+          {user?.role === "ADMIN" && (
+            <Link to="/words/new" className="word-lookup-primary">
+              + Thêm từ mới
+            </Link>
+          )}
+        </header>
+
+        <form
+          className="word-lookup-search"
+          role="search"
+          onSubmit={handleSearch}
         >
-          <div className="words-section-heading">
-            <div>
-              <p className="words-eyebrow">KẾT QUẢ TRA CỨU</p>
-              <h2 id="words-results-heading">
-                {query ? `Từ khóa "${query}"` : "Khám phá từ vựng"}
-              </h2>
-            </div>
-            {data && !errorMessage && (
-              <span className="words-result-count">
-                {data.total.toLocaleString("vi-VN")} kết quả
-              </span>
+          <div className="word-lookup-search-field">
+            <span className="word-lookup-search-icon" aria-hidden="true" />
+            <input
+              ref={inputRef}
+              aria-label="Từ khóa"
+              type="search"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              placeholder="Ví dụ: 日本語, にほんご, tiếng Nhật"
+              autoComplete="off"
+            />
+            {(input || query) && (
+              <button
+                type="button"
+                aria-label="Xóa từ khóa"
+                onClick={clearSearch}
+              >
+                ×
+              </button>
             )}
           </div>
+          <button
+            type="submit"
+            className="word-lookup-primary"
+            disabled={isLoading}
+          >
+            {isLoading ? "Đang tìm..." : "Tìm kiếm"}
+          </button>
+        </form>
 
-          {errorMessage && (
-            <div className="words-state words-error" role="alert">
-              {errorMessage}
-            </div>
-          )}
-
+        <section aria-label="Kết quả tra cứu" aria-busy={isLoading}>
           {isLoading ? (
             <div className="words-state" role="status">
               <span className="words-spinner" aria-hidden="true" />
               Đang tải từ vựng...
             </div>
-          ) : !errorMessage && data?.words.length === 0 ? (
+          ) : errorMessage ? (
+            <div className="words-state words-error" role="alert">
+              {errorMessage}
+            </div>
+          ) : data && selectedWord ? (
+            <div className="word-lookup-results">
+              <div className="word-lookup-list-pane">
+                <h2 className="word-lookup-count">
+                  {data.total.toLocaleString("vi-VN")} kết quả
+                  {query && (
+                    <>
+                      {" "}
+                      cho <strong>“{query}”</strong>
+                    </>
+                  )}
+                </h2>
+                <ul className="word-lookup-list">
+                  {data.words.map((word) => (
+                    <li key={word.id}>
+                      <WordListItem
+                        word={word}
+                        selected={word.id === selectedId}
+                        onSelect={() => setSelectedId(word.id)}
+                      />
+                      {word.id === selectedId && (
+                        <div className="word-lookup-mobile-preview">
+                          <WordPreview word={word} onDelete={onDelete} />
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="word-lookup-desktop-preview">
+                <WordPreview word={selectedWord} onDelete={onDelete} />
+              </div>
+            </div>
+          ) : (
             <div className="words-state words-empty" role="status">
-              <span className="words-empty-mark" aria-hidden="true">
-                あ
-              </span>
               <strong>Không tìm thấy từ vựng phù hợp</strong>
               <span>Thử một từ khóa khác bằng tiếng Nhật hoặc tiếng Việt.</span>
             </div>
-          ) : (
-            !errorMessage &&
-            data && (
-              <div className="words-result-list">
-                {data.words.map((word) => (
-                  <div
-                    key={word.id}
-                    className="word-row-container"
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "10px",
-                      borderBottom: "1px solid var(--color-line)",
-                      padding: "10px 0",
-                    }}
-                  >
-                    <div style={{ flex: 1 }}>
-                      <WordListItem word={word} />
-                    </div>
-                    {user?.role === ADMIN && (
-                      <div style={{ display: "flex", gap: "8px" }}>
-                        <Link
-                          to={`/words/${word.id}/edit`}
-                          style={{
-                            padding: "6px 12px",
-                            background: "#e2e8f0",
-                            borderRadius: "4px",
-                            textDecoration: "none",
-                            color: "var(--color-ink)",
-                            fontSize: "14px",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          Sửa
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteClick(word)}
-                          style={{
-                            padding: "6px 12px",
-                            background: "#fee2e2",
-                            color: "#b91c1c",
-                            border: "none",
-                            borderRadius: "4px",
-                            cursor: "pointer",
-                            fontSize: "14px",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          Xóa
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )
           )}
 
-          {data && data.total > 0 && !errorMessage && (
+          {!isLoading && !errorMessage && totalPages > 1 && (
             <nav className="words-pagination" aria-label="Phân trang từ vựng">
               <button
                 type="button"
                 onClick={() => setPage((current) => current - 1)}
-                disabled={page <= 1 || isLoading}
+                disabled={page <= 1}
               >
                 ← Trang trước
               </button>
@@ -255,23 +216,15 @@ function WordLookupPage() {
               <button
                 type="button"
                 onClick={() => setPage((current) => current + 1)}
-                disabled={page >= totalPages || isLoading}
+                disabled={page >= totalPages}
               >
                 Trang sau →
               </button>
             </nav>
           )}
         </section>
-
-        <footer className="words-footer">
-          <span>Học một từ mới mỗi ngày.</span>
-          <Link to="/kanji">
-            Khám phá Hán tự <span aria-hidden="true">↗</span>
-          </Link>
-        </footer>
       </main>
 
-      {/* Hộp thoại xác nhận xóa */}
       {pendingDelete && (
         <ConfirmDialog
           title="Xóa từ vựng"
