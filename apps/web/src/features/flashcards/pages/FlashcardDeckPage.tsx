@@ -10,6 +10,7 @@ import {
   updateFlashcard,
 } from "../api";
 import "./FlashcardDeckListPage.css";
+import "./FlashcardDeckPage.css";
 
 function FlashcardDeckPage() {
   const { user } = useAuth();
@@ -73,9 +74,9 @@ function FlashcardDeckPage() {
   const canEdit = deck?.visibility === "PERSONAL";
 
   return (
-    <div className="flashcard-layout">
+    <div className="flashcard-layout flashcard-detail-layout">
       <Navbar />
-      <main className="flashcard-main">
+      <main className="flashcard-main flashcard-detail">
         <Link to="/flashcards" className="flashcard-back-link">
           ← Danh sách bộ flashcard
         </Link>
@@ -84,7 +85,7 @@ function FlashcardDeckPage() {
             Không tìm thấy bộ flashcard.
           </div>
         )}
-        {query.isPending && (
+        {query.isPending && isValidDeckId && (
           <p className="flashcard-note" role="status">
             Đang tải bộ flashcard...
           </p>
@@ -98,65 +99,64 @@ function FlashcardDeckPage() {
         )}
         {deck && (
           <>
-            <header className="flashcard-page-header">
-              <p className="flashcard-eyebrow">
-                {deck.visibility === "SHARED" ? "BỘ THẺ MẪU" : "BỘ THẺ CỦA TÔI"}
-              </p>
-              <h1>{deck.name}</h1>
-              {deck.description && (
-                <p className="flashcard-description">{deck.description}</p>
+            <header className="flashcard-detail-header">
+              <div>
+                <p className="flashcard-detail-visibility">
+                  {canEdit ? "Bộ của tôi" : "Bộ dùng chung"}
+                </p>
+                <h1>{deck.name}</h1>
+                {deck.description && (
+                  <p className="flashcard-description">{deck.description}</p>
+                )}
+              </div>
+              {user?.role === "USER" && (
+                <Link
+                  to={`/flashcards/${deck.id}/learn`}
+                  className="flashcard-create-button flashcard-study-start-link"
+                >
+                  Bắt đầu học <span aria-hidden="true">→</span>
+                </Link>
               )}
             </header>
-            {user?.role === "USER" && (
-              <Link
-                to={`/flashcards/${deck.id}/learn`}
-                className="flashcard-create-button flashcard-study-start-link"
-              >
-                Bắt đầu học
-              </Link>
-            )}
-            {!canEdit && (
-              <p className="flashcard-note">
-                {user?.role === "USER"
-                  ? "Đây là bộ flashcard dùng chung; bạn có thể học nhưng không thể chỉnh sửa."
-                  : "Đây là bộ flashcard dùng chung và chỉ có thể xem."}
-              </p>
-            )}
             {canEdit && (
-              <form
-                className="flashcard-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  addMutation.mutate();
-                }}
-              >
-                <h2>Thêm flashcard</h2>
-                <label>
-                  Mặt trước
-                  <textarea
-                    value={front}
-                    onChange={(event) => setFront(event.target.value)}
-                    required
-                    rows={2}
-                  />
-                </label>
-                <label>
-                  Mặt sau
-                  <textarea
-                    value={back}
-                    onChange={(event) => setBack(event.target.value)}
-                    required
-                    rows={3}
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="flashcard-create-button"
-                  disabled={addMutation.isPending}
+              <details className="flashcard-detail-add">
+                <summary>
+                  <span aria-hidden="true">＋</span> Thêm flashcard
+                </summary>
+                <form
+                  className="flashcard-form flashcard-detail-add-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    addMutation.mutate();
+                  }}
                 >
-                  {addMutation.isPending ? "Đang thêm..." : "Thêm flashcard"}
-                </button>
-              </form>
+                  <label>
+                    Mặt trước
+                    <textarea
+                      value={front}
+                      onChange={(event) => setFront(event.target.value)}
+                      required
+                      rows={2}
+                    />
+                  </label>
+                  <label>
+                    Mặt sau
+                    <textarea
+                      value={back}
+                      onChange={(event) => setBack(event.target.value)}
+                      required
+                      rows={3}
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="flashcard-create-button"
+                    disabled={addMutation.isPending}
+                  >
+                    {addMutation.isPending ? "Đang thêm..." : "Thêm flashcard"}
+                  </button>
+                </form>
+              </details>
             )}
             {formError && (
               <p className="flashcard-form-error" role="alert">
@@ -164,7 +164,9 @@ function FlashcardDeckPage() {
               </p>
             )}
             <section className="flashcard-cards-section">
-              <h2>Flashcard ({deck.cards.length})</h2>
+              <h2>
+                Danh sách thẻ <span>{deck.cards.length} thẻ</span>
+              </h2>
               {deck.cards.length === 0 ? (
                 <p className="flashcard-note">Chưa có flashcard nào.</p>
               ) : (
@@ -173,7 +175,7 @@ function FlashcardDeckPage() {
                     <li key={card.id} className="flashcard-card-item">
                       {editingCardId === card.id ? (
                         <form
-                          className="flashcard-form"
+                          className="flashcard-form flashcard-detail-edit-form"
                           onSubmit={(event) => {
                             event.preventDefault();
                             updateMutation.mutate();
@@ -223,10 +225,16 @@ function FlashcardDeckPage() {
                           <span className="flashcard-card-position">
                             {card.position}
                           </span>
-                          <div>
-                            <h3>{card.front}</h3>
-                            <p>{card.back}</p>
-                          </div>
+                          <dl className="flashcard-card-faces">
+                            <div>
+                              <dt>Mặt trước</dt>
+                              <dd>{card.front}</dd>
+                            </div>
+                            <div>
+                              <dt>Mặt sau</dt>
+                              <dd>{card.back}</dd>
+                            </div>
+                          </dl>
                           {canEdit && (
                             <div className="flashcard-card-actions">
                               <button
