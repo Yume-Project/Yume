@@ -64,7 +64,7 @@ describe("FlashcardStudyView", () => {
     expect(markup).toContain("Từ vựng N5");
     expect(markup).toContain("猫");
     expect(markup).toContain("1 / 2");
-    expect(markup).toContain('aria-label="Xem đáp án"');
+    expect(markup).toContain('aria-label="Lật thẻ, xem đáp án"');
     expect(markup).not.toContain("Mèo bí mật");
     expect(markup).toContain('role="progressbar"');
   });
@@ -78,7 +78,7 @@ describe("FlashcardStudyView", () => {
     expect(markup).toContain("Mèo bí mật");
     expect(markup).toContain("Nhớ");
     expect(markup).toContain("Chưa nhớ");
-    expect(markup).toContain('aria-label="Ẩn đáp án"');
+    expect(markup).toContain('aria-label="Xem mặt trước"');
   });
 
   it("supports front, answer and review controls for a shared deck", () => {
