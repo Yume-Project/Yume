@@ -74,16 +74,16 @@ export default function GrammarPreview({
           <Link
             to={`/admin/grammar/${grammar.id}/edit`}
             state={listState}
-            className="grammar-lookup-detail"
+            className="grammar-lookup-action"
           >
-            Sửa
+            Sửa mẫu
           </Link>
           <button
             type="button"
-            className="grammar-lookup-detail grammar-lookup-delete"
+            className="grammar-lookup-action grammar-lookup-action--danger"
             onClick={() => onDelete(grammar)}
           >
-            Xóa
+            Xóa mẫu
           </button>
         </div>
       )}

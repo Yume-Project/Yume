@@ -187,10 +187,10 @@ function GrammarListPage() {
           {isAdmin && (
             <Link
               to="/admin/grammar/create"
-              className="grammar-lookup-detail"
+              className="grammar-lookup-action grammar-lookup-action--primary"
               state={listState}
             >
-              Thêm ngữ pháp
+              + Thêm ngữ pháp
             </Link>
           )}
         </header>

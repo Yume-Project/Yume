@@ -89,7 +89,8 @@ describe("grammar admin frontend", () => {
       expect(markup.includes('href="/admin/grammar/42/edit"')).toBe(
         Boolean(onDelete),
       );
-      expect(markup.includes(">Xóa</button>")).toBe(Boolean(onDelete));
+      expect(markup.includes(">Sửa mẫu</a>")).toBe(Boolean(onDelete));
+      expect(markup.includes(">Xóa mẫu</button>")).toBe(Boolean(onDelete));
     },
   );
 
