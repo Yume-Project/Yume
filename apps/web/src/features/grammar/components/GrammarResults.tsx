@@ -11,10 +11,12 @@ export default function GrammarResults({
   total,
   listState,
   onDelete,
+  bulkSelection,
 }: {
   items: [GrammarListItem, ...GrammarListItem[]];
   total: number;
   listState: GrammarListLocationState;
+  bulkSelection?: { ids: ReadonlySet<number>; onToggle: (id: number) => void };
   onDelete?: (grammar: GrammarListItem) => void;
 }) {
   const [selectedId, setSelectedId] = useState(listState.selectedId);
@@ -44,6 +46,16 @@ export default function GrammarResults({
         <ul className="grammar-lookup-list">
           {items.map((item) => (
             <li key={item.id}>
+              {bulkSelection && (
+                <label className="grammar-bulk-checkbox">
+                  <input
+                    type="checkbox"
+                    aria-label={`Chọn mẫu ${item.pattern}`}
+                    checked={bulkSelection.ids.has(item.id)}
+                    onChange={() => bulkSelection.onToggle(item.id)}
+                  />
+                </label>
+              )}
               <GrammarCard
                 grammar={item}
                 selected={selected.id === item.id}

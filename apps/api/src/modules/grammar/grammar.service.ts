@@ -1,6 +1,7 @@
 import { prisma } from "../../lib/prisma.js";
-import { badRequest, notFound } from "../../errors.js";
+import { badRequest, conflict, notFound } from "../../errors.js";
 import type {
+  GrammarBulkJlptInput,
   GrammarCreateInput,
   GrammarListQuery,
   GrammarUpdateInput,
@@ -266,4 +267,26 @@ function mapAdminGrammarExamples<
       vietnamese: english,
     })),
   };
+}
+
+export async function bulkUpdateGrammarJlpt(input: GrammarBulkJlptInput) {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.grammar.updateMany({
+      where: {
+        OR: input.items.map(({ id, expectedJlpt }) => ({
+          id,
+          jlpt: expectedJlpt,
+        })),
+      },
+      data: { jlpt: input.jlpt },
+    });
+
+    if (count !== input.items.length) {
+      throw conflict(
+        "Danh sách đã thay đổi. Vui lòng tải lại và kiểm tra các mục đã chọn.",
+      );
+    }
+
+    return { matchedCount: count };
+  });
 }
