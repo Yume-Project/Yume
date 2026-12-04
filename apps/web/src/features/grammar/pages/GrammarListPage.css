@@ -434,3 +434,54 @@
 .grammar-lookup-action--danger:hover {
   background: #fff1f3;
 }
+
+.grammar-bulk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+
+.grammar-bulk-toolbar label,
+.grammar-bulk-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.grammar-bulk-toolbar input,
+.grammar-bulk-checkbox input {
+  accent-color: #075bb1;
+}
+
+.grammar-bulk-checkbox {
+  padding: 0.35rem;
+}
+
+.grammar-bulk-toolbar select {
+  padding: 0.5rem;
+  color: inherit;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+}
+
+.grammar-bulk-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 1.25rem;
+  color: #10233d;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+}
+
+.grammar-bulk-dialog::backdrop {
+  background: rgb(16 35 61 / 45%);
+}
+
+.grammar-bulk-dialog ul {
+  max-height: 14rem;
+  overflow: auto;
+}

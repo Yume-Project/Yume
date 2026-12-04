@@ -14,6 +14,20 @@ jobs:
     env:
       DATABASE_URL: postgresql://app:app@localhost:5432/app
       PRISMA_SKIP_POSTINSTALL_GENERATE: true
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -45,6 +59,13 @@ jobs:
 
       - name: Run Tests
         run: pnpm test
+
+      - name: Verify Grammar bulk updates on PostgreSQL
+        env:
+          GRAMMAR_BULK_DB_TEST: "1"
+        run: |
+          pnpm --filter api exec prisma migrate deploy --config prisma7.config.ts
+          pnpm --filter api test tests/grammar-bulk-postgres.test.ts
 
       - name: Build Application
         run: pnpm build

@@ -11,10 +11,12 @@ import CatalogJlptFilter from "../../../components/CatalogJlptFilter";
 import { useAuth } from "../../../contexts/auth-context";
 import ConfirmDialog from "../../kanji/components/ConfirmDialog";
 import {
+  bulkUpdateGrammarJlpt,
   deleteGrammar,
   fetchGrammarList,
   GRAMMAR_PAGE_SIZE as PAGE_SIZE,
 } from "../api";
+import GrammarBulkReview from "../components/GrammarBulkReview";
 import GrammarResults from "../components/GrammarResults";
 import "./GrammarListPage.css";
 
@@ -59,6 +61,55 @@ function GrammarListPage() {
     restored?.successMessage ?? "",
   );
   const [refresh, setRefresh] = useState(0);
+  const [bulkIds, setBulkIds] = useState<Set<number>>(new Set());
+  const [targetLevel, setTargetLevel] = useState("");
+  const [review, setReview] = useState<{
+    items: GrammarListItem[];
+    jlpt: number | null;
+  }>();
+  const [bulkError, setBulkError] = useState("");
+  const [bulkPending, setBulkPending] = useState(false);
+  const bulkSubmitting = useRef(false);
+
+  function clearBulkSelection() {
+    setBulkIds(new Set());
+    setTargetLevel("");
+    setReview(undefined);
+    setBulkError("");
+  }
+
+  function reloadAfterBulk() {
+    clearBulkSelection();
+    setRefresh((value) => value + 1);
+  }
+
+  async function confirmBulkUpdate() {
+    if (!isAdmin || !review || bulkSubmitting.current || bulkError) return;
+
+    bulkSubmitting.current = true;
+    setBulkPending(true);
+    setSuccessMessage("");
+    try {
+      const { matchedCount } = await bulkUpdateGrammarJlpt({
+        items: review.items.map(({ id, jlpt: currentLevel }) => ({
+          id,
+          expectedJlpt: currentLevel,
+        })),
+        jlpt: review.jlpt,
+      });
+      setSuccessMessage(`Đã cập nhật cấp độ JLPT cho ${matchedCount} mục.`);
+      reloadAfterBulk();
+    } catch (error) {
+      setBulkError(
+        error instanceof Error
+          ? error.message
+          : "Không thể cập nhật cấp độ JLPT.",
+      );
+    } finally {
+      bulkSubmitting.current = false;
+      setBulkPending(false);
+    }
+  }
 
   useEffect(() => {
     if (!restored?.successMessage) return;
@@ -79,6 +130,7 @@ function GrammarListPage() {
     try {
       await deleteGrammar(pendingDelete.id);
       setPendingDelete(null);
+      clearBulkSelection();
       setSuccessMessage("Đã xóa ngữ pháp thành công.");
       setRefresh((value) => value + 1);
     } catch (error) {
@@ -161,6 +213,7 @@ function GrammarListPage() {
   }
 
   function clearSearch() {
+    clearBulkSelection();
     setInput("");
     setKeyword("");
     setPage(1);
@@ -174,6 +227,14 @@ function GrammarListPage() {
     selectedId,
   };
   const [first, ...rest] = data?.grammars ?? [];
+  const selectedItems =
+    data?.grammars.filter(({ id }) => bulkIds.has(id)) ?? [];
+  const canSelect =
+    isAdmin &&
+    !isLoading &&
+    !errorMessage &&
+    Boolean(first) &&
+    input.trim() === keyword;
 
   return (
     <div className="grammar-lookup-layout">
@@ -202,13 +263,17 @@ function GrammarListPage() {
           placeholder="Tìm theo tên, mẫu ngữ pháp hoặc ý nghĩa"
           value={input}
           maxLength={GRAMMAR_KEYWORD_MAX_LENGTH}
-          onChange={setInput}
+          onChange={(value) => {
+            clearBulkSelection();
+            setInput(value);
+          }}
           onClear={input || keyword ? clearSearch : undefined}
           onSubmit={submitSearch}
           filter={
             <CatalogJlptFilter
               value={jlpt}
               onChange={(value) => {
+                clearBulkSelection();
                 setJlpt(value);
                 setPage(1);
               }}
@@ -217,6 +282,70 @@ function GrammarListPage() {
         />
 
         {successMessage && <p role="status">{successMessage}</p>}
+
+        {canSelect && (
+          <div
+            className="grammar-bulk-toolbar"
+            role="group"
+            aria-label="Cập nhật hàng loạt"
+          >
+            <label>
+              <input
+                type="checkbox"
+                checked={selectedItems.length === data?.grammars.length}
+                onChange={(event) => {
+                  setBulkIds(
+                    new Set(
+                      event.currentTarget.checked
+                        ? data?.grammars.map(({ id }) => id)
+                        : [],
+                    ),
+                  );
+                }}
+              />
+              Chọn tất cả trên trang
+            </label>
+            {selectedItems.length > 0 && (
+              <>
+                <span role="status">Đã chọn {selectedItems.length} mục</span>
+                <button
+                  type="button"
+                  className="grammar-lookup-action"
+                  onClick={clearBulkSelection}
+                >
+                  Bỏ chọn
+                </button>
+                <select
+                  aria-label="Cấp độ JLPT mới"
+                  value={targetLevel}
+                  onChange={(event) => setTargetLevel(event.target.value)}
+                >
+                  <option value="">Chọn cấp độ JLPT</option>
+                  {[5, 4, 3, 2, 1].map((level) => (
+                    <option key={level} value={level}>
+                      N{level}
+                    </option>
+                  ))}
+                  <option value="none">Chưa phân cấp JLPT</option>
+                </select>
+                <button
+                  type="button"
+                  className="grammar-lookup-action grammar-lookup-action--primary"
+                  disabled={!targetLevel}
+                  onClick={() => {
+                    setBulkError("");
+                    setReview({
+                      items: selectedItems,
+                      jlpt: targetLevel === "none" ? null : Number(targetLevel),
+                    });
+                  }}
+                >
+                  Cập nhật JLPT
+                </button>
+              </>
+            )}
+          </div>
+        )}
 
         <section aria-label="Kết quả ngữ pháp" aria-busy={isLoading}>
           {isLoading ? (
@@ -232,6 +361,20 @@ function GrammarListPage() {
               items={[first, ...rest]}
               total={data.total}
               listState={listState}
+              bulkSelection={
+                canSelect
+                  ? {
+                      ids: bulkIds,
+                      onToggle: (id) =>
+                        setBulkIds((current) => {
+                          const next = new Set(current);
+                          if (next.has(id)) next.delete(id);
+                          else next.add(id);
+                          return next;
+                        }),
+                    }
+                  : undefined
+              }
               onDelete={
                 isAdmin
                   ? (grammar) => {
@@ -254,7 +397,10 @@ function GrammarListPage() {
           <nav className="grammar-pagination" aria-label="Phân trang">
             <button
               type="button"
-              onClick={() => setPage(currentPage - 1)}
+              onClick={() => {
+                clearBulkSelection();
+                setPage(currentPage - 1);
+              }}
               disabled={currentPage <= 1}
             >
               ← Trang trước
@@ -264,7 +410,10 @@ function GrammarListPage() {
             </span>
             <button
               type="button"
-              onClick={() => setPage(currentPage + 1)}
+              onClick={() => {
+                clearBulkSelection();
+                setPage(currentPage + 1);
+              }}
               disabled={currentPage >= totalPages}
             >
               Trang sau →
@@ -272,6 +421,19 @@ function GrammarListPage() {
           </nav>
         )}
       </main>
+      {isAdmin && review && (
+        <GrammarBulkReview
+          {...review}
+          pending={bulkPending}
+          error={bulkError}
+          onCancel={() => {
+            if (bulkError) reloadAfterBulk();
+            else setReview(undefined);
+          }}
+          onConfirm={() => void confirmBulkUpdate()}
+          onReload={reloadAfterBulk}
+        />
+      )}
       {isAdmin && pendingDelete && (
         <ConfirmDialog
           title="Xóa ngữ pháp"

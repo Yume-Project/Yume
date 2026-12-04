@@ -1232,3 +1232,52 @@ describe("GET /api/grammar/:id/examples", () => {
     expect(res.status).toBe(500);
   });
 });
+
+describe("PATCH /api/admin/grammar/bulk-jlpt", () => {
+  const route = "/api/admin/grammar/bulk-jlpt";
+  const admin = { id: 1, role: "ADMIN" } as const;
+  const item = { id: 1, expectedJlpt: 5 };
+  const input = { items: [item], jlpt: null };
+
+  it("rejects guests and regular users", async () => {
+    await request(makeApp()).patch(route).send(input).expect(401);
+    await request(makeApp({ id: 2, role: "USER" }))
+      .patch(route)
+      .send(input)
+      .expect(403);
+  });
+
+  it.each([
+    { items: [], jlpt: 1 },
+    { items: [item, item], jlpt: 1 },
+    { items: [{ ...item, id: 2147483648 }], jlpt: 1 },
+    { items: [{ ...item, id: 0 }], jlpt: 1 },
+    { items: [item], jlpt: 6 },
+    { items: [item] },
+    { items: [item], jlpt: 1, meaning: "Unexpected" },
+    {
+      items: Array.from({ length: 21 }, (_, index) => ({
+        ...item,
+        id: index + 1,
+      })),
+      jlpt: 1,
+    },
+  ])("rejects invalid input %#", async (body) => {
+    await request(makeApp(admin)).patch(route).send(body).expect(400);
+  });
+
+  it("matches the dedicated route and returns the updated count", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    transactionMock.mockImplementationOnce((write) =>
+      write({ grammar: { updateMany } }),
+    );
+    await request(makeApp(admin))
+      .patch(route)
+      .send(input)
+      .expect(200, { matchedCount: 1 });
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { OR: [{ id: 1, jlpt: 5 }] },
+      data: { jlpt: null },
+    });
+  });
+});

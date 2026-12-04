@@ -1,5 +1,6 @@
 import type {
   ErrorResponse,
+  GrammarBulkJlptInput,
   GrammarAdminDetailResponse,
   GrammarCreateInput,
   GrammarCreateResponse,
@@ -10,7 +11,7 @@ import type {
 } from "@app/shared";
 
 export const CONNECTION_ERROR = "Lỗi kết nối!";
-export const GRAMMAR_PAGE_SIZE = 20;
+export { GRAMMAR_BULK_LIMIT as GRAMMAR_PAGE_SIZE } from "@app/shared";
 export const GRAMMAR_NOT_FOUND = "Không tìm thấy ngữ pháp này!";
 
 export type GrammarFilters = {
@@ -227,5 +228,17 @@ export async function deleteGrammar(id: number): Promise<void> {
     `/api/admin/grammar/${id}`,
     { method: "DELETE" },
     "Không thể xóa dữ liệu ngữ pháp.",
+  );
+}
+
+export function bulkUpdateGrammarJlpt(input: GrammarBulkJlptInput) {
+  return adminGrammarRequest<{ matchedCount: number }>(
+    "/api/admin/grammar/bulk-jlpt",
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    "Không thể cập nhật cấp độ JLPT. Hãy tải lại danh sách trước khi thử lại.",
   );
 }

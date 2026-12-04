@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import {
+  grammarBulkJlptInputSchema,
   grammarCreateInputSchema,
   grammarIdParamSchema,
   grammarListQuerySchema,
@@ -7,6 +8,7 @@ import {
 } from "@app/shared";
 import { badRequest } from "../../errors.js";
 import {
+  bulkUpdateGrammarJlpt,
   createGrammar,
   deleteGrammar,
   getAdminGrammarById,
@@ -153,4 +155,17 @@ export const deleteGrammarHandler: RequestHandler = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+export const bulkUpdateGrammarJlptHandler: RequestHandler = async (
+  req,
+  res,
+) => {
+  const result = grammarBulkJlptInputSchema.safeParse(req.body);
+  if (!result.success) {
+    throw badRequest(
+      "Chọn từ 1 đến 20 mục ngữ pháp khác nhau và một cấp độ JLPT hợp lệ.",
+    );
+  }
+  res.json(await bulkUpdateGrammarJlpt(result.data));
 };

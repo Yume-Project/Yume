@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireRole } from "../../middleware/auth.js";
 import {
+  bulkUpdateGrammarJlptHandler,
   getAdminGrammarByIdHandler,
   deleteGrammarHandler,
   getGrammarList,
@@ -11,6 +12,7 @@ const router = Router();
 
 router.get("/", requireRole("ADMIN"), getGrammarList);
 router.get("/:id", requireRole("ADMIN"), getAdminGrammarByIdHandler);
+router.patch("/bulk-jlpt", requireRole("ADMIN"), bulkUpdateGrammarJlptHandler);
 router.patch("/:id", requireRole("ADMIN"), updateGrammarHandler);
 router.delete("/:id", requireRole("ADMIN"), deleteGrammarHandler);
 
