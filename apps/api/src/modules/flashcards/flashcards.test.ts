@@ -1,3 +1,6 @@
+import express from "express";
+import request from "supertest";
+import type { AuthUser } from "../../types.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "../../../generated/prisma/client.js";
 
@@ -11,6 +14,8 @@ const {
   cardUpdateMock,
   cardDeleteMock,
   transactionMock,
+  queryRawMock,
+  deckFindManyMock,
 } = vi.hoisted(() => ({
   deckFindFirstMock: vi.fn(),
   deckFindUniqueMock: vi.fn(),
@@ -21,6 +26,8 @@ const {
   cardUpdateMock: vi.fn(),
   cardDeleteMock: vi.fn(),
   transactionMock: vi.fn(),
+  queryRawMock: vi.fn(),
+  deckFindManyMock: vi.fn(),
 }));
 
 vi.mock("../../lib/prisma.js", () => ({
@@ -40,6 +47,9 @@ vi.mock("../../lib/prisma.js", () => ({
     $transaction: transactionMock,
   },
 }));
+
+import flashcardRouter from "./flashcards.routes.js";
+import { errorHandler } from "../../middleware/error.js";
 
 import {
   createFlashcard,
@@ -204,5 +214,91 @@ describe("flashcard CRUD service", () => {
       where: { id: 14 },
       data: { position: 3 },
     });
+  });
+});
+
+function makeApp(user?: AuthUser) {
+  const app = express();
+  app.use((req, _res, next) => {
+    if (user) req.user = user;
+    next();
+  });
+  app.use("/api/flashcards", flashcardRouter);
+  app.use(errorHandler);
+  return app;
+}
+
+describe("GET /api/flashcards/decks/quality", () => {
+  const route = "/api/flashcards/decks/quality";
+  const administrator = { id: 1, role: "ADMIN" } as const;
+
+  it("requires an administrator and rejects unknown filters", async () => {
+    await request(makeApp())
+      .get(route)
+      .query({ quality: "empty-deck" })
+      .expect(401);
+    await request(makeApp({ id: 2, role: "USER" }))
+      .get(route)
+      .query({ quality: "empty-deck" })
+      .expect(403);
+    await request(makeApp(administrator))
+      .get(route)
+      .query({ quality: "unknown" })
+      .expect(400);
+  });
+
+  it("returns counts and hydrates only ownerless shared deck IDs", async () => {
+    const createdAt = new Date("2026-11-19T00:00:00.000Z");
+    queryRawMock.mockResolvedValueOnce([
+      { total: 21, rows: [{ id: 1, qualityIssueCount: 2 }] },
+    ]);
+    deckFindManyMock.mockResolvedValueOnce([
+      {
+        id: 1,
+        name: "Shared",
+        description: null,
+        visibility: "SHARED",
+        createdAt,
+        updatedAt: createdAt,
+        _count: { cards: 4 },
+      },
+    ]);
+    transactionMock.mockImplementationOnce((run) =>
+      run({
+        $queryRaw: queryRawMock,
+        flashcardDeck: { findMany: deckFindManyMock },
+      }),
+    );
+
+    const response = await request(makeApp(administrator))
+      .get(route)
+      .query({
+        quality: "duplicate-card",
+        page: 2,
+        keyword: "Shared",
+      })
+      .expect(200);
+    expect(response.body).toEqual({
+      total: 21,
+      page: 2,
+      pageSize: 20,
+      decks: [
+        {
+          id: 1,
+          name: "Shared",
+          description: null,
+          visibility: "SHARED",
+          createdAt: createdAt.toISOString(),
+          updatedAt: createdAt.toISOString(),
+          cardCount: 4,
+          qualityIssueCount: 2,
+        },
+      ],
+    });
+    expect(deckFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: [1] }, visibility: "SHARED", userId: null },
+      }),
+    );
   });
 });

@@ -4,6 +4,7 @@ import {
   getFlashcardDeckForLearning,
   getFlashcardDeckDetail,
   getFlashcardDeckList,
+  getSharedDeckQualityList,
   patchFlashcard,
   postFlashcard,
   postFlashcardDeck,
@@ -13,6 +14,7 @@ import {
 const router = Router();
 
 router.get("/decks", requireAuth, getFlashcardDeckList);
+router.get("/decks/quality", requireRole("ADMIN"), getSharedDeckQualityList);
 router.get(
   "/decks/:deckId/learning",
   requireAuth,

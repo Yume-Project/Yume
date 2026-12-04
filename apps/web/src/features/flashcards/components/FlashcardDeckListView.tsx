@@ -1,10 +1,14 @@
-import type { FlashcardDeckListItem } from "@app/shared";
+import type {
+  FlashcardDeckListItem,
+  FlashcardQualityFilter,
+} from "@app/shared";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 type FlashcardDeckListViewProps = {
   decks: FlashcardDeckListItem[] | null;
   keyword?: string;
+  quality?: FlashcardQualityFilter;
   isLoading: boolean;
   errorMessage: string;
   onRetry: () => void;
@@ -14,7 +18,16 @@ type FlashcardDeckListViewProps = {
   createForm: ReactNode;
 };
 
-function renderDeck(deck: FlashcardDeckListItem, canStudy: boolean) {
+const qualityNote = {
+  "incomplete-card": "thẻ thiếu nội dung",
+  "duplicate-card": "nhóm thẻ có nội dung trùng nhau",
+} as const;
+
+function renderDeck(
+  deck: FlashcardDeckListItem,
+  canStudy: boolean,
+  quality?: FlashcardQualityFilter,
+) {
   return (
     <li key={deck.id} className="flashcard-deck-list-item">
       <h3>{deck.name}</h3>
@@ -25,6 +38,13 @@ function renderDeck(deck: FlashcardDeckListItem, canStudy: boolean) {
         <span className="flashcard-deck-count-icon" aria-hidden="true" />
         {deck.cardCount} thẻ
       </p>
+      {quality &&
+        quality !== "empty-deck" &&
+        deck.qualityIssueCount !== undefined && (
+          <p className="flashcard-quality-note">
+            {deck.qualityIssueCount} {qualityNote[quality]}
+          </p>
+        )}
       <div className="flashcard-deck-actions">
         {canStudy && (
           <Link
@@ -43,6 +63,7 @@ function renderDeck(deck: FlashcardDeckListItem, canStudy: boolean) {
 function FlashcardDeckListView({
   decks,
   keyword = "",
+  quality,
   isLoading,
   errorMessage,
   onRetry,
@@ -52,11 +73,13 @@ function FlashcardDeckListView({
   createForm,
 }: FlashcardDeckListViewProps) {
   const search = keyword.toLocaleLowerCase("vi-VN");
-  const matches = (decks ?? []).filter(
-    ({ name, description }) =>
-      name.toLocaleLowerCase("vi-VN").includes(search) ||
-      description?.toLocaleLowerCase("vi-VN").includes(search),
-  );
+  const matches = quality
+    ? (decks ?? [])
+    : (decks ?? []).filter(
+        ({ name, description }) =>
+          name.toLocaleLowerCase("vi-VN").includes(search) ||
+          description?.toLocaleLowerCase("vi-VN").includes(search),
+      );
   const sharedDecks = matches.filter((deck) => deck.visibility === "SHARED");
   const personalDecks = matches.filter(
     (deck) => deck.visibility === "PERSONAL",
@@ -84,55 +107,59 @@ function FlashcardDeckListView({
           </div>
         ) : sharedDecks.length > 0 ? (
           <ul className="flashcard-deck-list">
-            {sharedDecks.map((deck) => renderDeck(deck, canStudy))}
+            {sharedDecks.map((deck) => renderDeck(deck, canStudy, quality))}
           </ul>
         ) : (
           <p className="flashcard-note" role="status">
-            {search
-              ? "Không tìm thấy bộ flashcard mẫu phù hợp."
-              : "Chưa có bộ flashcard mẫu."}
+            {quality
+              ? "Không tìm thấy bộ dùng chung phù hợp với bộ lọc chất lượng."
+              : search
+                ? "Không tìm thấy bộ flashcard mẫu phù hợp."
+                : "Chưa có bộ flashcard mẫu."}
           </p>
         )}
       </section>
-      <section className="flashcard-deck-section">
-        <header className="flashcard-deck-section-heading">
-          <div>
-            <h2>Bộ của tôi</h2>
-            <p>Các bộ flashcard do bạn tạo và quản lý.</p>
-          </div>
-          <button
-            type="button"
-            className="flashcard-create-button"
-            aria-expanded={createOpen}
-            aria-controls="flashcard-deck-form"
-            onClick={onToggleCreate}
-          >
-            {createOpen ? (
-              "Ẩn biểu mẫu"
+      {!quality && (
+        <section className="flashcard-deck-section">
+          <header className="flashcard-deck-section-heading">
+            <div>
+              <h2>Bộ của tôi</h2>
+              <p>Các bộ flashcard do bạn tạo và quản lý.</p>
+            </div>
+            <button
+              type="button"
+              className="flashcard-create-button"
+              aria-expanded={createOpen}
+              aria-controls="flashcard-deck-form"
+              onClick={onToggleCreate}
+            >
+              {createOpen ? (
+                "Ẩn biểu mẫu"
+              ) : (
+                <>
+                  <span aria-hidden="true">＋</span> Tạo bộ flashcard
+                </>
+              )}
+            </button>
+          </header>
+          <div id="flashcard-deck-form">{createForm}</div>
+          {!isLoading &&
+            !errorMessage &&
+            (personalDecks.length > 0 ? (
+              <ul className="flashcard-deck-list">
+                {personalDecks.map((deck) => renderDeck(deck, canStudy))}
+              </ul>
+            ) : search ? (
+              <p className="flashcard-note" role="status">
+                Không tìm thấy bộ flashcard cá nhân phù hợp.
+              </p>
             ) : (
-              <>
-                <span aria-hidden="true">＋</span> Tạo bộ flashcard
-              </>
-            )}
-          </button>
-        </header>
-        <div id="flashcard-deck-form">{createForm}</div>
-        {!isLoading &&
-          !errorMessage &&
-          (personalDecks.length > 0 ? (
-            <ul className="flashcard-deck-list">
-              {personalDecks.map((deck) => renderDeck(deck, canStudy))}
-            </ul>
-          ) : search ? (
-            <p className="flashcard-note" role="status">
-              Không tìm thấy bộ flashcard cá nhân phù hợp.
-            </p>
-          ) : (
-            <p className="flashcard-note" role="status">
-              Bạn chưa có bộ flashcard nào
-            </p>
-          ))}
-      </section>
+              <p className="flashcard-note" role="status">
+                Bạn chưa có bộ flashcard nào
+              </p>
+            ))}
+        </section>
+      )}
     </>
   );
 }

@@ -5,6 +5,7 @@ import {
   flashcardCardUpdateInputSchema,
   flashcardDeckCreateInputSchema,
   flashcardDeckIdParamSchema,
+  flashcardQualityQuerySchema,
 } from "@app/shared";
 import { badRequest, unauthorized } from "../../errors.js";
 import {
@@ -14,6 +15,7 @@ import {
   getFlashcardDeck,
   getFlashcardDeckForLearning as loadFlashcardDeckForLearning,
   listFlashcardDecks,
+  listSharedDeckQuality,
   updateFlashcard,
 } from "./flashcards.service.js";
 
@@ -37,6 +39,12 @@ export const getFlashcardDeckList: RequestHandler = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+export const getSharedDeckQualityList: RequestHandler = async (req, res) => {
+  res.json(
+    await listSharedDeckQuality(flashcardQualityQuerySchema.parse(req.query)),
+  );
 };
 
 export const getFlashcardDeckDetail: RequestHandler = async (

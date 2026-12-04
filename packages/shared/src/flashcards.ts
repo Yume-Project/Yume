@@ -1,17 +1,47 @@
 import { z } from "zod";
 
+export const FLASHCARD_QUALITY_PAGE_SIZE = 20;
+export const flashcardQualityFilterSchema = z.enum([
+  "empty-deck",
+  "incomplete-card",
+  "duplicate-card",
+]);
+
+export const flashcardQualityQuerySchema = z.object({
+  keyword: z.string().trim().max(120).default(""),
+  page: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(Math.floor(2147483647 / FLASHCARD_QUALITY_PAGE_SIZE))
+    .default(1),
+  quality: flashcardQualityFilterSchema,
+});
+
+export type FlashcardQualityFilter = z.infer<
+  typeof flashcardQualityFilterSchema
+>;
+export type FlashcardQualityQuery = z.infer<typeof flashcardQualityQuerySchema>;
+
 export type FlashcardDeckListItem = {
   id: number;
   name: string;
   description: string | null;
   visibility: "PERSONAL" | "SHARED";
   cardCount: number;
+  qualityIssueCount?: number;
   createdAt: string;
   updatedAt: string;
 };
 
 export type FlashcardDeckListResponse = {
   decks: FlashcardDeckListItem[];
+};
+
+export type FlashcardQualityListResponse = FlashcardDeckListResponse & {
+  total: number;
+  page: number;
+  pageSize: number;
 };
 
 export type FlashcardItem = {

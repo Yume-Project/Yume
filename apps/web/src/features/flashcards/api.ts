@@ -6,6 +6,8 @@ import type {
   FlashcardDeckDetailResponse,
   FlashcardDeckListResponse,
   FlashcardItem,
+  FlashcardQualityFilter,
+  FlashcardQualityListResponse,
 } from "@app/shared";
 
 export const CONNECTION_ERROR = "Lỗi kết nối!";
@@ -82,6 +84,19 @@ async function flashcardRequest<T>(
   }
 
   return data as T;
+}
+
+export function fetchSharedDeckQuality(
+  quality: FlashcardQualityFilter,
+  keyword: string,
+  page: number,
+) {
+  const params = new URLSearchParams({ quality, keyword, page: String(page) });
+  return flashcardRequest<FlashcardQualityListResponse>(
+    `/api/flashcards/decks/quality?${params}`,
+    { method: "GET" },
+    "Không thể tải kết quả chất lượng bộ flashcard.",
+  );
 }
 
 export function fetchFlashcardDeck(
