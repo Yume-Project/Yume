@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { requireAuth, requireRole } from "../../middleware/auth.js";
 import {
+  bulkUpdateReadingJlptHandler,
+  getAdminReadingPassageList,
   getReadingPassageList,
   getReadingPassageDetail,
   getReadingQuestions,
@@ -16,6 +18,8 @@ const router = Router();
 
 // --- Public & Auth routes ---
 router.get("/", getReadingPassageList);
+router.get("/admin-list", requireRole("ADMIN"), getAdminReadingPassageList);
+router.patch("/bulk-jlpt", requireRole("ADMIN"), bulkUpdateReadingJlptHandler);
 router.get("/:id", getReadingPassageDetail);
 router.get("/:id/questions", getReadingQuestions);
 router.post("/submit", requireAuth, submitReading);

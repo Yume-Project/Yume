@@ -3,16 +3,21 @@ import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "../../types.js";
 
-const { findManyMock, findUniqueMock, updateMock } = vi.hoisted(() => ({
-  findManyMock: vi.fn(),
-  findUniqueMock: vi.fn(),
-  updateMock: vi.fn(),
-}));
+const { findManyMock, findUniqueMock, updateMock, countMock, transactionMock } =
+  vi.hoisted(() => ({
+    findManyMock: vi.fn(),
+    findUniqueMock: vi.fn(),
+    updateMock: vi.fn(),
+    countMock: vi.fn(),
+    transactionMock: vi.fn(),
+  }));
 
 vi.mock("../../lib/prisma.js", () => ({
   prisma: {
+    $transaction: transactionMock,
     readingPassage: {
       findMany: findManyMock,
+      count: countMock,
       findUnique: findUniqueMock,
       update: updateMock,
     },
@@ -264,5 +269,77 @@ describe("GET /api/reading/:id", () => {
 
     expect(res.status).toBe(500);
     expect(res.body.error.code).toBe("INTERNAL");
+  });
+});
+
+describe("Reading bulk JLPT", () => {
+  const listPath = "/api/reading/admin-list";
+  const writePath = "/api/reading/bulk-jlpt";
+  const item = { id: 1, expectedJlpt: 5 };
+  const input = { items: [item], jlpt: null };
+
+  it.each([
+    [undefined, 401],
+    [user, 403],
+  ] as const)("protects both routes for %j", async (viewer, status) => {
+    await request(makeApp(viewer)).get(listPath).expect(status);
+    await request(makeApp(viewer)).patch(writePath).send(input).expect(status);
+  });
+
+  it("returns a bounded, filtered page with excerpts", async () => {
+    findManyMock.mockResolvedValueOnce([
+      { ...samplePassages[0], content: " 日本語  です。" },
+    ]);
+    countMock.mockResolvedValueOnce(21);
+    transactionMock.mockImplementationOnce((queries) => Promise.all(queries));
+    await request(makeApp(admin))
+      .get(`${listPath}?page=2&jlpt=5`)
+      .expect(200, {
+        passages: [{ ...samplePassages[0], excerpt: "日本語 です。" }],
+        page: 2,
+        pageSize: 20,
+        total: 21,
+      });
+    expect(findManyMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { jlpt: 5 },
+        orderBy: [{ jlpt: "asc" }, { title: "asc" }, { id: "asc" }],
+        skip: 20,
+        take: 20,
+      }),
+    );
+    await request(makeApp(admin)).get(`${listPath}?page=0&jlpt=6`).expect(400);
+  });
+
+  it.each([
+    { ...input, items: [] },
+    { ...input, items: [item, item] },
+    { ...input, items: [{ ...item, id: -1 }] },
+    {
+      ...input,
+      items: Array.from({ length: 21 }, (_, index) => ({
+        ...item,
+        id: index + 1,
+      })),
+    },
+    { ...input, jlpt: 6 },
+    { ...input, translation: "Không hợp lệ" },
+  ])("rejects invalid input %#", async (body) => {
+    await request(makeApp(admin)).patch(writePath).send(body).expect(400);
+  });
+
+  it("updates only JLPT for reviewed values", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    transactionMock.mockImplementationOnce((write) =>
+      write({ readingPassage: { updateMany } }),
+    );
+    await request(makeApp(admin))
+      .patch(writePath)
+      .send(input)
+      .expect(200, { matchedCount: 1 });
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { OR: [{ id: 1, jlpt: 5 }] },
+      data: { jlpt: null },
+    });
   });
 });

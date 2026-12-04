@@ -1,4 +1,17 @@
 import { z } from "zod";
+import { BULK_JLPT_LIMIT } from "./bulk-jlpt.js";
+
+export const readingAdminListQuerySchema = z.object({
+  page: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(Math.floor(2147483647 / BULK_JLPT_LIMIT))
+    .default(1),
+  jlpt: z.coerce.number().int().min(1).max(5).optional(),
+});
+
+export type ReadingAdminListQuery = z.infer<typeof readingAdminListQuerySchema>;
 
 export const readingInputSchema = z.object({
   title: z.string().trim().min(1, "Vui lòng nhập tiêu đề"),

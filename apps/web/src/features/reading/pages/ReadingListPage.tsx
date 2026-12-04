@@ -1,10 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import Navbar from "../../../components/Navbar";
+import BulkJlptReview from "../../../components/BulkJlptReview";
+import BulkJlptToolbar from "../../../components/BulkJlptToolbar";
 import CatalogJlptFilter from "../../../components/CatalogJlptFilter";
 import ConfirmDialog from "../../kanji/components/ConfirmDialog";
 import { useAuth } from "../../../contexts/auth-context";
 import {
+  bulkUpdateReadingJlpt,
+  fetchAdminReadingList,
   fetchReadingList,
   deleteReading,
   type ReadingListResponse,
@@ -14,90 +18,134 @@ import ReadingCatalogCard from "../components/ReadingCatalogCard";
 import "./ReadingListPage.css";
 
 export default function ReadingListPage() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const isAdmin = user?.role === "ADMIN";
 
   const [passages, setPassages] = useState<ReadingListResponse["passages"]>([]);
   const [level, setLevel] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [refresh, setRefresh] = useState(0);
+  const [loadedKey, setLoadedKey] = useState<string>();
   const [error, setError] = useState("");
-
-  // State cho việc xóa
   const [pendingDelete, setPendingDelete] = useState<ReadingPassage | null>(
     null,
   );
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [target, setTarget] = useState("");
+  const [review, setReview] = useState<{
+    items: ReadingPassage[];
+    jlpt: number | null;
+  }>();
+  const [bulkError, setBulkError] = useState("");
+  const [bulkPending, setBulkPending] = useState(false);
+  const [success, setSuccess] = useState("");
+  const submitting = useRef(false);
+
+  const adminLevel = isAdmin ? level : null;
+  const requestKey = `${isAdmin}:${page}:${adminLevel ?? ""}:${refresh}`;
+  const loading = authLoading || loadedKey !== requestKey;
 
   useEffect(() => {
-    let isMounted = true;
+    if (authLoading) return;
+    let active = true;
 
-    fetchReadingList()
-      .then((data) => {
-        if (isMounted) {
+    async function load() {
+      try {
+        if (isAdmin) {
+          const data = await fetchAdminReadingList(page, adminLevel);
+          if (!active) return;
+          const lastPage = Math.max(1, Math.ceil(data.total / data.pageSize));
+          if (page > lastPage) {
+            setPage(lastPage);
+            return;
+          }
+          setTotalPages(lastPage);
           setPassages(data.passages);
-          setError("");
+        } else {
+          const data = await fetchReadingList();
+          if (!active) return;
+          setPassages(data.passages);
         }
-      })
-      .catch((err: unknown) => {
-        if (isMounted) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Không thể tải danh sách bài đọc.",
-          );
-        }
-      })
-      .finally(() => {
-        if (isMounted) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const handleRetry = async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const data = await fetchReadingList();
-      setPassages(data.passages);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Không thể tải danh sách bài đọc.",
-      );
-    } finally {
-      setLoading(false);
+        setError("");
+        setLoadedKey(requestKey);
+      } catch (err) {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Không thể tải danh sách bài đọc.",
+        );
+        setLoadedKey(requestKey);
+      }
     }
-  };
 
-  const handleDeleteConfirm = async () => {
-    if (!pendingDelete) return;
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [adminLevel, authLoading, isAdmin, page, requestKey]);
+
+  function clearSelection() {
+    setSelectedIds(new Set());
+    setTarget("");
+    setReview(undefined);
+    setBulkError("");
+  }
+
+  function reload() {
+    clearSelection();
+    setRefresh((current) => current + 1);
+  }
+
+  async function handleDeleteConfirm() {
+    if (!isAdmin || !pendingDelete || isDeleting) return;
     setIsDeleting(true);
     setDeleteError("");
 
     try {
       await deleteReading(pendingDelete.id);
       setPendingDelete(null);
-      // Load lại danh sách sau khi xóa thành công
-      await handleRetry();
-    } catch (err: unknown) {
+      reload();
+    } catch (err) {
       setDeleteError(
         err instanceof Error ? err.message : "Lỗi khi xóa bài đọc.",
       );
     } finally {
       setIsDeleting(false);
     }
-  };
+  }
+
+  async function confirmBulk() {
+    if (!isAdmin || !review || bulkError || submitting.current) return;
+    submitting.current = true;
+    setBulkPending(true);
+    setSuccess("");
+    try {
+      const { matchedCount } = await bulkUpdateReadingJlpt({
+        items: review.items.map(({ id, jlpt }) => ({ id, expectedJlpt: jlpt })),
+        jlpt: review.jlpt,
+      });
+      setSuccess(`Đã cập nhật cấp độ JLPT cho ${matchedCount} bài đọc.`);
+      reload();
+    } catch (err) {
+      setBulkError(
+        err instanceof Error ? err.message : "Không thể cập nhật cấp độ JLPT.",
+      );
+    } finally {
+      submitting.current = false;
+      setBulkPending(false);
+    }
+  }
 
   const visiblePassages =
-    level === null
+    isAdmin || level === null
       ? passages
       : passages.filter((passage) => passage.jlpt === level);
+  const selectedItems = visiblePassages.filter(({ id }) => selectedIds.has(id));
+  const canSelect = isAdmin && !loading && !error && visiblePassages.length > 0;
 
   return (
     <div className="reading-catalog">
@@ -119,10 +167,35 @@ export default function ReadingListPage() {
         <div className="reading-filters">
           <CatalogJlptFilter
             value={level?.toString() ?? ""}
-            onChange={(value) => setLevel(value ? Number(value) : null)}
+            onChange={(value) => {
+              clearSelection();
+              setPage(1);
+              setLevel(value ? Number(value) : null);
+            }}
           />
         </div>
 
+        {success && <p role="status">{success}</p>}
+        {canSelect && (
+          <BulkJlptToolbar
+            count={selectedItems.length}
+            pageCount={visiblePassages.length}
+            target={target}
+            onSelectPage={(checked) =>
+              setSelectedIds(
+                new Set(checked ? visiblePassages.map(({ id }) => id) : []),
+              )
+            }
+            onClear={clearSelection}
+            onTarget={setTarget}
+            onReview={() =>
+              setReview({
+                items: selectedItems,
+                jlpt: target === "none" ? null : Number(target),
+              })
+            }
+          />
+        )}
         <section aria-label="Danh sách bài đọc" aria-busy={loading}>
           {loading ? (
             <div className="reading-state" role="status">
@@ -134,7 +207,7 @@ export default function ReadingListPage() {
               <button
                 type="button"
                 className="reading-catalog-primary"
-                onClick={() => void handleRetry()}
+                onClick={reload}
               >
                 Thử lại
               </button>
@@ -151,6 +224,20 @@ export default function ReadingListPage() {
                 <ReadingCatalogCard
                   key={passage.id}
                   passage={passage}
+                  bulkSelection={
+                    canSelect
+                      ? {
+                          checked: selectedIds.has(passage.id),
+                          onToggle: () =>
+                            setSelectedIds((previous) => {
+                              const next = new Set(previous);
+                              if (next.has(passage.id)) next.delete(passage.id);
+                              else next.add(passage.id);
+                              return next;
+                            }),
+                        }
+                      : undefined
+                  }
                   onDelete={
                     isAdmin ? () => setPendingDelete(passage) : undefined
                   }
@@ -159,10 +246,61 @@ export default function ReadingListPage() {
             </div>
           )}
         </section>
+        {isAdmin && !loading && !error && totalPages > 1 && (
+          <nav
+            className="reading-admin-pagination"
+            aria-label="Phân trang bài đọc"
+          >
+            <button
+              type="button"
+              className="bulk-jlpt-action"
+              disabled={page <= 1}
+              onClick={() => {
+                clearSelection();
+                setPage(page - 1);
+              }}
+            >
+              ← Trang trước
+            </button>
+            <span>
+              Trang {page} / {totalPages}
+            </span>
+            <button
+              type="button"
+              className="bulk-jlpt-action"
+              disabled={page >= totalPages}
+              onClick={() => {
+                clearSelection();
+                setPage(page + 1);
+              }}
+            >
+              Trang sau →
+            </button>
+          </nav>
+        )}
       </main>
 
+      {isAdmin && review && (
+        <BulkJlptReview
+          items={review.items.map(({ id, title, jlpt }) => ({
+            id,
+            label: title,
+            jlpt,
+          }))}
+          jlpt={review.jlpt}
+          pending={bulkPending}
+          error={bulkError}
+          onCancel={() => {
+            if (bulkError) reload();
+            else setReview(undefined);
+          }}
+          onConfirm={() => void confirmBulk()}
+          onReload={reload}
+        />
+      )}
+
       {/* Hộp thoại xác nhận xóa */}
-      {pendingDelete && (
+      {isAdmin && pendingDelete && (
         <ConfirmDialog
           title="Xóa bài đọc"
           confirmLabel="Xóa"
