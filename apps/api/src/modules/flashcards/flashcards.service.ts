@@ -1,10 +1,14 @@
 import { forbidden, notFound } from "../../errors.js";
-import type {
-  FlashcardCardCreateInput,
-  FlashcardCardUpdateInput,
-  FlashcardDeckCreateInput,
-  FlashcardDeckDetailResponse,
-  FlashcardDeckListResponse,
+import {
+  FLASHCARD_QUALITY_PAGE_SIZE,
+  type FlashcardCardCreateInput,
+  type FlashcardCardUpdateInput,
+  type FlashcardDeckCreateInput,
+  type FlashcardDeckDetailResponse,
+  type FlashcardDeckListResponse,
+  type FlashcardQualityFilter,
+  type FlashcardQualityListResponse,
+  type FlashcardQualityQuery,
 } from "@app/shared";
 import { Prisma } from "../../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
@@ -92,6 +96,93 @@ export async function listFlashcardDecks(
       ...mapDeck(deck),
     })),
   };
+}
+
+const nonWhitespace = "[^[:space:]\u3000]";
+const edgeWhitespace = "^[[:space:]\u3000]+|[[:space:]\u3000]+$";
+const deckQualityCounts = {
+  "empty-deck": Prisma.sql`CASE WHEN NOT EXISTS (
+    SELECT 1 FROM flashcards card WHERE card."deckId" = deck.id
+  ) THEN 1 ELSE 0 END`,
+  "incomplete-card": Prisma.sql`(
+    SELECT count(*)::integer FROM flashcards card
+    WHERE card."deckId" = deck.id
+      AND (card.front !~ ${nonWhitespace} OR card.back !~ ${nonWhitespace})
+  )`,
+  "duplicate-card": Prisma.sql`(
+    SELECT count(*)::integer FROM (
+      SELECT 1 FROM flashcards card
+      WHERE card."deckId" = deck.id
+        AND card.front ~ ${nonWhitespace} AND card.back ~ ${nonWhitespace}
+      GROUP BY regexp_replace(card.front, ${edgeWhitespace}, '', 'g'),
+               regexp_replace(card.back, ${edgeWhitespace}, '', 'g')
+      HAVING count(*) > 1
+    ) duplicate_pairs
+  )`,
+} satisfies Record<FlashcardQualityFilter, Prisma.Sql>;
+
+export async function listSharedDeckQuality({
+  keyword,
+  page,
+  quality,
+}: FlashcardQualityQuery): Promise<FlashcardQualityListResponse> {
+  const pageSize = FLASHCARD_QUALITY_PAGE_SIZE;
+  const search = keyword
+    ? Prisma.sql`AND (
+    strpos(lower(deck.name), lower(${keyword})) > 0
+    OR strpos(lower(coalesce(deck.description, '')), lower(${keyword})) > 0
+  )`
+    : Prisma.empty;
+
+  return prisma.$transaction(
+    async (tx) => {
+      const [result] = await tx.$queryRaw<
+        {
+          total: number;
+          rows: { id: number; qualityIssueCount: number }[];
+        }[]
+      >`
+      WITH checks AS (
+        SELECT deck.id, deck."updatedAt", ${deckQualityCounts[quality]} AS issue_count
+        FROM flashcard_decks deck
+        WHERE deck.visibility = 'SHARED' AND deck."userId" IS NULL ${search}
+      ), matches AS (
+        SELECT id, "updatedAt", issue_count FROM checks WHERE issue_count > 0
+      )
+      SELECT (SELECT count(*)::integer FROM matches) AS total,
+        COALESCE(json_agg(page_rows), '[]'::json) AS rows
+      FROM (
+        SELECT id, issue_count AS "qualityIssueCount"
+        FROM matches ORDER BY "updatedAt" DESC, id DESC
+        LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
+      ) page_rows
+    `;
+      const issueCounts = new Map(
+        result.rows.map(({ id, qualityIssueCount }) => [id, qualityIssueCount]),
+      );
+      const decks = await tx.flashcardDeck.findMany({
+        where: {
+          id: { in: [...issueCounts.keys()] },
+          visibility: "SHARED",
+          userId: null,
+        },
+        select: flashcardDeckListSelect,
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      });
+
+      return {
+        decks: decks.map(({ _count, ...deck }) => ({
+          cardCount: _count.cards,
+          ...mapDeck(deck),
+          qualityIssueCount: issueCounts.get(deck.id),
+        })),
+        total: result.total,
+        page,
+        pageSize,
+      };
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
 }
 
 export async function getFlashcardDeck(

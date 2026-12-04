@@ -694,3 +694,30 @@
     height: 180px;
   }
 }
+
+.flashcard-quality-note {
+  color: #854d0e;
+  font-size: 0.875rem;
+}
+
+.flashcard-quality-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 1.25rem;
+}
+
+.flashcard-quality-pagination button {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+
+.flashcard-quality-pagination button:disabled {
+  opacity: 0.55;
+}
