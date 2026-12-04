@@ -102,3 +102,21 @@
   padding: 0.75rem;
   background: #f3f6fa;
 }
+
+.content-import-confirm button {
+  border: 1px solid #075bb1;
+  border-radius: 0.375rem;
+  padding: 0.65rem 1rem;
+  color: white;
+  background: #075bb1;
+  font: inherit;
+}
+
+.content-import-confirm button:disabled {
+  opacity: 0.55;
+}
+
+.content-import-results progress {
+  width: 100%;
+  accent-color: #075bb1;
+}

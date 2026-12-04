@@ -340,3 +340,30 @@ model ContentImportReceipt {
   @@id([kind, sourceId])
   @@map("content_import_receipts")
 }
+
+enum ContentImportRunStatus {
+  RUNNING
+  COMPLETED
+  PARTIAL
+  FAILED
+}
+
+model ContentImportRun {
+  id                 String                 @id @db.Uuid
+  actorId            Int
+  uploadDigest       String
+  provenance         Json?
+  status             ContentImportRunStatus @default(RUNNING)
+  total              Int
+  imported           Int                    @default(0)
+  skipped            Int                    @default(0)
+  conflict           Int                    @default(0)
+  failed             Int                    @default(0)
+  diagnostics        Json                   @default("[]")
+  omittedDiagnostics Int                    @default(0)
+  message            String?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@map("content_import_runs")
+}
