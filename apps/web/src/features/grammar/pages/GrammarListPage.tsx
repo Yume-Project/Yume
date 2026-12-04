@@ -1,3 +1,4 @@
+import GrammarBulkDelete from "../components/GrammarBulkDelete";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import {
@@ -344,6 +345,16 @@ function GrammarListPage() {
           />
         )}
 
+        {canSelect && selectedItems.length > 0 && (
+          <GrammarBulkDelete
+            key={selectedItems.map((item) => item.id).join(":") + requestKey}
+            ids={selectedItems.map((item) => item.id)}
+            onDeleted={(count) => {
+              setSuccessMessage(`Đã xóa ${count} mục ngữ pháp.`);
+              reloadAfterBulk();
+            }}
+          />
+        )}
         <section aria-label="Kết quả ngữ pháp" aria-busy={isLoading}>
           {isLoading ? (
             <p className="grammar-lookup-state" role="status">

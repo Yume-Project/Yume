@@ -172,3 +172,20 @@ export {
   bulkJlptInputSchema as grammarBulkJlptInputSchema,
   type BulkJlptInput as GrammarBulkJlptInput,
 } from "./bulk-jlpt.js";
+
+export const grammarBulkDeleteSelectionSchema = z.object({
+  ids: z
+    .array(z.number().int().positive())
+    .min(1)
+    .max(20)
+    .refine((ids) => new Set(ids).size === ids.length, "Mã ngữ pháp bị trùng"),
+});
+export const grammarBulkDeleteApplySchema =
+  grammarBulkDeleteSelectionSchema.extend({
+    token: z.string().min(1).max(256),
+  });
+export type GrammarBulkDeletePreview = {
+  token: string;
+  items: { id: number; title: string; pattern: string; exampleCount: number }[];
+  exampleCount: number;
+};
