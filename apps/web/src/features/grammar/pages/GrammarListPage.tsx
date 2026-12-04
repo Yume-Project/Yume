@@ -2,10 +2,13 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import {
   GRAMMAR_KEYWORD_MAX_LENGTH,
+  grammarQualityFilterSchema,
+  type GrammarQualityFilter,
   type GrammarListItem,
   type GrammarListResponse,
 } from "@app/shared";
 import Navbar from "../../../components/Navbar";
+import CatalogQualityFilter from "../../../components/CatalogQualityFilter";
 import CatalogSearch from "../../../components/CatalogSearch";
 import CatalogJlptFilter from "../../../components/CatalogJlptFilter";
 import { useAuth } from "../../../contexts/auth-context";
@@ -27,6 +30,7 @@ export type GrammarListLocationState = {
   page?: number;
   keyword?: string;
   jlpt?: string;
+  quality?: GrammarQualityFilter;
   selectedId?: number;
   successMessage?: string;
 };
@@ -34,11 +38,18 @@ export type GrammarListLocationState = {
 // Wait for the user to stop typing before searching.
 const SEARCH_DELAY_MS = 300;
 
+const qualityLabels = {
+  "missing-explanation": "Chưa có giải thích",
+  "missing-examples": "Chưa có ví dụ",
+  "missing-example-translation": "Có ví dụ thiếu bản dịch",
+  "duplicate-pattern": "Trùng mẫu ngữ pháp cần xem xét",
+} satisfies Record<GrammarQualityFilter, string>;
+
 function GrammarListPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const restored = location.state as GrammarListLocationState | null;
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const isAdmin = user?.role === "ADMIN";
   const [selectedId] = useState(restored?.selectedId);
 
@@ -49,6 +60,7 @@ function GrammarListPage() {
   const [input, setInput] = useState(restored?.keyword ?? "");
   const [keyword, setKeyword] = useState(restored?.keyword ?? "");
   const [jlpt, setJlpt] = useState(restored?.jlpt ?? "");
+  const [quality, setQuality] = useState(restored?.quality);
   const [data, setData] = useState<GrammarListResponse | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
@@ -145,13 +157,15 @@ function GrammarListPage() {
     }
   }
 
-  const isFiltering = Boolean(keyword || jlpt);
+  const activeQuality = isAdmin ? quality : undefined;
+  const waitingForAdmin = Boolean(quality && authLoading);
+  const isFiltering = Boolean(keyword || jlpt || activeQuality);
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   // Keep page in range once the total is known; before the first response
   // keep the requested (possibly restored) page.
   const currentPage = data ? Math.min(page, totalPages) : page;
-  const requestKey = `${currentPage}:${keyword}:${jlpt}:${refresh}`;
-  const isLoading = loadedKey !== requestKey;
+  const requestKey = `${currentPage}:${keyword}:${jlpt}:${refresh}:${activeQuality ?? ""}`;
+  const isLoading = waitingForAdmin || loadedKey !== requestKey;
 
   // Apply the typed keyword after a short pause. Only a real change resets
   // the page, so a restored page survives the first render.
@@ -168,6 +182,7 @@ function GrammarListPage() {
   }, [input, keyword]);
 
   useEffect(() => {
+    if (waitingForAdmin) return;
     let cancelled = false;
 
     fetchGrammarList(
@@ -175,6 +190,7 @@ function GrammarListPage() {
       PAGE_SIZE,
       keyword,
       jlpt ? Number(jlpt) : undefined,
+      activeQuality,
     )
       .then((result) => {
         if (cancelled) return;
@@ -203,7 +219,7 @@ function GrammarListPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentPage, keyword, jlpt, requestKey]);
+  }, [activeQuality, currentPage, keyword, jlpt, requestKey, waitingForAdmin]);
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -225,6 +241,7 @@ function GrammarListPage() {
     page: currentPage,
     keyword,
     jlpt,
+    quality: activeQuality,
     selectedId,
   };
   const [first, ...rest] = data?.grammars ?? [];
@@ -281,6 +298,27 @@ function GrammarListPage() {
             />
           }
         />
+
+        {isAdmin && (
+          <CatalogQualityFilter
+            value={quality}
+            options={grammarQualityFilterSchema.options}
+            labels={qualityLabels}
+            allLabel="Tất cả ngữ pháp"
+            onChange={(next) => {
+              clearBulkSelection();
+              setQuality(next);
+              setPage(1);
+              setSuccessMessage("");
+            }}
+          />
+        )}
+        {activeQuality === "duplicate-pattern" && (
+          <p>
+            Các mục có mẫu viết giống hệt nhau. Hãy đối chiếu cách dùng trước
+            khi chỉnh sửa.
+          </p>
+        )}
 
         {successMessage && <p role="status">{successMessage}</p>}
 

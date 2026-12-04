@@ -1,12 +1,15 @@
 import { prisma } from "../../lib/prisma.js";
 import { badRequest, conflict, notFound } from "../../errors.js";
 import type {
+  GrammarAdminListQuery,
   GrammarBulkJlptInput,
+  GrammarListResponse,
+  GrammarQualityFilter,
   GrammarCreateInput,
   GrammarListQuery,
   GrammarUpdateInput,
 } from "@app/shared";
-import type { Prisma } from "../../../generated/prisma/client.js";
+import { Prisma } from "../../../generated/prisma/client.js";
 
 const GRAMMAR_NOT_FOUND_MESSAGE = "Không tìm thấy ngữ pháp";
 
@@ -97,6 +100,63 @@ export async function listGrammars(query: GrammarListQuery) {
     page: query.page,
     pageSize: query.pageSize,
   };
+}
+
+const nonWhitespace = "[^[:space:]\u3000]";
+
+const qualityConditions = {
+  "missing-explanation": Prisma.sql`grammar.meaning !~ ${nonWhitespace}`,
+  "missing-examples": Prisma.sql`NOT EXISTS (
+    SELECT 1 FROM grammar_examples example WHERE example."grammarId" = grammar.id
+  )`,
+  // The legacy English column stores Vietnamese example translations.
+  "missing-example-translation": Prisma.sql`EXISTS (
+    SELECT 1 FROM grammar_examples example
+    WHERE example."grammarId" = grammar.id AND example.english !~ ${nonWhitespace}
+  )`,
+  "duplicate-pattern": Prisma.sql`grammar.pattern ~ ${nonWhitespace} AND EXISTS (
+    SELECT 1 FROM grammars peer WHERE peer.pattern = grammar.pattern AND peer.id <> grammar.id
+  )`,
+} satisfies Record<GrammarQualityFilter, Prisma.Sql>;
+
+export async function listAdminGrammars({
+  quality,
+  ...query
+}: GrammarAdminListQuery) {
+  if (!quality) return listGrammars(query);
+
+  const { keyword, jlpt, page, pageSize } = query;
+  const pattern = `%${keyword ?? ""}%`;
+  const search = keyword
+    ? Prisma.sql`AND (
+    grammar.title ILIKE ${pattern} OR grammar.pattern ILIKE ${pattern} OR grammar.meaning ILIKE ${pattern}
+  )`
+    : Prisma.empty;
+  const level =
+    jlpt === undefined ? Prisma.empty : Prisma.sql`AND grammar.jlpt = ${jlpt}`;
+
+  const [result] = await prisma.$queryRaw<
+    Pick<GrammarListResponse, "grammars" | "total">[]
+  >`
+    WITH matches AS (
+      SELECT grammar.id, grammar.jlpt
+      FROM grammars grammar
+      WHERE ${qualityConditions[quality]} ${search} ${level}
+    ), page_rows AS (
+      SELECT grammar.id, grammar.title, grammar.pattern, grammar.meaning, grammar.jlpt
+      FROM (
+        SELECT id FROM matches ORDER BY jlpt DESC NULLS LAST, id ASC
+        LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
+      ) chosen
+      JOIN grammars grammar ON grammar.id = chosen.id
+    )
+    SELECT
+      (SELECT count(*)::integer FROM matches) AS total,
+      COALESCE(json_agg(page_rows ORDER BY jlpt DESC NULLS LAST, id ASC), '[]'::json) AS grammars
+    FROM page_rows
+  `;
+
+  return { ...result, page, pageSize };
 }
 
 export async function getGrammarById(id: number) {
