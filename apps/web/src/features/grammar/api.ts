@@ -246,3 +246,26 @@ export function bulkUpdateGrammarJlpt(input: GrammarBulkJlptInput) {
     "Không thể cập nhật cấp độ JLPT. Hãy tải lại danh sách trước khi thử lại.",
   );
 }
+
+export function previewGrammarDeletion(ids: number[]) {
+  return adminGrammarRequest<import("@app/shared").GrammarBulkDeletePreview>(
+    "/api/admin/grammar/bulk-delete/preview",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids }),
+    },
+    "Không thể xem trước thao tác xóa.",
+  );
+}
+export function applyGrammarDeletion(ids: number[], token: string) {
+  return adminGrammarRequest<{ deletedCount: number }>(
+    "/api/admin/grammar/bulk-delete/apply",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids, token }),
+    },
+    "Không thể xóa ngữ pháp. Vui lòng xem trước lại.",
+  );
+}
