@@ -29,6 +29,8 @@ const qualityLabels = {
   "unclassified-jlpt": "Chưa phân cấp JLPT (tùy chọn)",
   "missing-vietnamese-gloss": "Chưa có nghĩa tiếng Việt",
   "missing-reading": "Chưa có cách đọc",
+  "invalid-primary-reading": "Cách đọc chính chưa hợp lệ",
+  "duplicate-spelling": "Trùng cách viết cần xem xét",
 } satisfies Record<WordQualityFilter, string>;
 
 function WordLookupPage() {
@@ -239,6 +241,13 @@ function WordLookupPage() {
           </label>
         )}
 
+        {activeQuality === "duplicate-spelling" && (
+          <p>
+            Các mục có cách viết giống hệt nhau. Hãy đối chiếu cách đọc và nghĩa
+            trước khi chỉnh sửa.
+          </p>
+        )}
+
         {bulkSuccess && <p role="status">{bulkSuccess}</p>}
         {canSelect && data && data.words.length > 0 && (
           <BulkJlptToolbar
@@ -304,6 +313,15 @@ function WordLookupPage() {
                           />
                         </label>
                       )}
+                      {activeQuality === "invalid-primary-reading" &&
+                        word.primaryReadingReview && (
+                          <p className="word-quality-indicator">
+                            Đã đánh dấu {word.primaryReadingReview.markedCount}{" "}
+                            cách đọc chính
+                            {word.primaryReadingReview.hasBlankPrimary &&
+                              " · Có cách đọc chính để trống"}
+                          </p>
+                        )}
                       <WordListItem
                         word={word}
                         selected={word.id === selectedId}
