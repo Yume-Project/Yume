@@ -15,7 +15,11 @@ import helmet from "helmet";
 import { loadSession } from "./middleware/load-session.js";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
-import { healthResponseSchema } from "@app/shared";
+import {
+  CONTENT_IMPORT_PREVIEW_HEADER,
+  CONTENT_IMPORT_RUN_HEADER,
+  healthResponseSchema,
+} from "@app/shared";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -31,7 +35,12 @@ export function createApp() {
       origin: webBaseUrl ? new URL(webBaseUrl).origin : false,
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowedHeaders: ["Content-Type", "Authorization"],
+      allowedHeaders: [
+        "Content-Type",
+        "Authorization",
+        CONTENT_IMPORT_PREVIEW_HEADER,
+        CONTENT_IMPORT_RUN_HEADER,
+      ],
     }),
   );
 

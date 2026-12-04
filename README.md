@@ -273,5 +273,19 @@ binds the admin account, file names, exact file bytes, and expiry time.
 The reference expires after 15 minutes. If
 `CONTENT_IMPORT_PREVIEW_SECRET` is unset, app restarts invalidate references.
 Set that optional variable to a shared random secret of at least 32 bytes if
-references must survive restarts or cross app instances. The web workflow
-currently provides preview only. Use the CLI for applying imports.
+references must survive restarts or cross app instances.
+
+After reviewing the counts, choose **Xác nhận nhập dữ liệu**. The web apply
+limit is 500 records and 8 MiB of files per attempt. Larger imports can use the
+CLI. The server verifies the same files, checks conflicts again, and inserts
+only new records. It commits at most 25 records per transaction with their
+receipts and progress, with a 40-second processing budget after validation.
+A rolled-back batch can be retried. Preview the original files again if the
+reference expires, then retry to skip records already committed. Reloading the
+same browser tab restores the latest run for the signed-in administrator.
+
+Before releasing web apply, run `prisma migrate deploy` as described above to
+create the import-run table. The run stores counts, bounded diagnostics, and
+the supplied provenance, while uploaded files are removed after the request.
+The web path runs within the request. Use the CLI for larger or long-running
+imports.

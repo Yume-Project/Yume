@@ -31,3 +31,24 @@ export type ContentImportPreview = {
   provenance: Record<string, unknown> | null;
   previewToken: string | null;
 };
+
+export const CONTENT_IMPORT_APPLY_RECORD_LIMIT = 500;
+export const CONTENT_IMPORT_APPLY_BYTES = 8 * 1024 * 1024;
+
+export type ContentImportRun = {
+  id: string;
+  status: "RUNNING" | "COMPLETED" | "PARTIAL" | "FAILED";
+  total: number;
+  imported: number;
+  skipped: number;
+  conflict: number;
+  failed: number;
+  diagnostics: ContentImportDiagnostics[];
+  omittedDiagnostics: number;
+  message: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const CONTENT_IMPORT_PREVIEW_HEADER = "X-Content-Import-Preview";
+export const CONTENT_IMPORT_RUN_HEADER = "X-Content-Import-Run";

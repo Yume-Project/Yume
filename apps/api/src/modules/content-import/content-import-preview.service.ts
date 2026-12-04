@@ -1,4 +1,10 @@
-import { createHash, createHmac, randomBytes } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
+import { z } from "zod";
 import { readFile } from "node:fs/promises";
 import {
   CONTENT_IMPORT_MANIFEST,
@@ -15,6 +21,7 @@ import {
   readImportEntries,
   toCandidate,
   type Candidate,
+  type Entry,
   type Kind,
 } from "./content-import-format.js";
 import { findContentConflicts } from "./content-import-conflicts.js";
@@ -23,13 +30,23 @@ const diagnosticsLimit = 100;
 const diagnosticMessageLimit = 500;
 const lookupBatchSize = 100;
 const previewLifetimeMs = 15 * 60 * 1000;
+const bindingSchema = z.strictObject({
+  version: z.literal(1),
+  actorId: z.number().int().positive(),
+  expiresAt: z.number().int(),
+  files: z
+    .array(z.tuple([z.string(), z.string().regex(/^[a-f0-9]{64}$/)]))
+    .min(1)
+    .max(6),
+});
+
 const signingKey = process.env.CONTENT_IMPORT_PREVIEW_SECRET || randomBytes(32);
 
 function addOccurrence(counts: Map<string, number>, key: string) {
   counts.set(key, (counts.get(key) ?? 0) + 1);
 }
 
-function readProvenance(bytes: Buffer): Record<string, unknown> {
+function readProvenance(bytes: Buffer): Prisma.InputJsonObject {
   let value: unknown;
   try {
     value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
@@ -54,7 +71,7 @@ function readProvenance(bytes: Buffer): Record<string, unknown> {
     }
   }
 
-  return value as Record<string, unknown>;
+  return value;
 }
 
 function signPreview(actorId: number, files: [string, string][]) {
@@ -72,12 +89,53 @@ function signPreview(actorId: number, files: [string, string][]) {
   return `${payload}.${signature}`;
 }
 
-type UploadFile = { path: string; size: number };
+function invalidPreview() {
+  return badRequest(
+    "Bản xem trước không hợp lệ hoặc đã hết hạn. Hãy xem trước lại.",
+  );
+}
 
-export async function previewContentImport(
-  actorId: number,
-  uploads: ReadonlyMap<string, UploadFile>,
-): Promise<ContentImportPreview> {
+export function verifyImportPreview(token: string, actorId: number) {
+  if (
+    token.length > 2_048 ||
+    !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(token)
+  )
+    throw invalidPreview();
+  const [payload, signature] = token.split(".");
+  const expected = createHmac("sha256", signingKey)
+    .update(payload)
+    .digest("base64url");
+  if (!timingSafeEqual(Buffer.from(signature), Buffer.from(expected)))
+    throw invalidPreview();
+
+  let payloadValue: unknown;
+  try {
+    payloadValue = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf-8"),
+    );
+  } catch {
+    throw invalidPreview();
+  }
+  const binding = bindingSchema.safeParse(payloadValue);
+  if (
+    !binding.success ||
+    binding.data.actorId !== actorId ||
+    binding.data.expiresAt <= Date.now()
+  )
+    throw invalidPreview();
+  return binding.data;
+}
+
+export type ContentImportUploads = ReadonlyMap<
+  string,
+  { path: string; size: number }
+>;
+
+export async function inspectContentUpload(
+  uploads: ContentImportUploads,
+  maxRecords = CONTENT_IMPORT_RECORD_LIMIT,
+  onEntry?: (entry: Entry) => void,
+) {
   const fingerprints: [string, string][] = [];
   const manifest = uploads.get(CONTENT_IMPORT_MANIFEST);
   let provenance = null;
@@ -122,8 +180,10 @@ export async function previewContentImport(
 
   function countRecord() {
     counts.total++;
-    if (counts.total > CONTENT_IMPORT_RECORD_LIMIT) {
-      throw badRequest("Mỗi lần xem trước hỗ trợ tối đa 10.000 bản ghi.");
+    if (counts.total > maxRecords) {
+      throw badRequest(
+        `Mỗi lượt hỗ trợ tối đa ${maxRecords.toLocaleString("vi-VN")} bản ghi.`,
+      );
     }
   }
 
@@ -148,6 +208,7 @@ export async function previewContentImport(
           continue;
         }
         counts.valid++;
+        onEntry?.(entry);
         const candidate = toCandidate(entry);
         addOccurrence(sourceCounts, candidate.sourceId);
         addOccurrence(naturalCounts, candidate.naturalKey);
@@ -181,6 +242,29 @@ export async function previewContentImport(
 
   if (counts.total === 0)
     throw badRequest("Tệp tải lên chưa có bản ghi NDJSON.");
+
+  return {
+    counts,
+    candidates,
+    fingerprints,
+    provenance,
+    report,
+    readDiagnostics: () => ({ diagnostics, omittedDiagnostics }),
+  };
+}
+
+export async function previewContentImport(
+  actorId: number,
+  uploads: ContentImportUploads,
+): Promise<ContentImportPreview> {
+  const {
+    counts,
+    candidates,
+    fingerprints,
+    provenance,
+    report,
+    readDiagnostics,
+  } = await inspectContentUpload(uploads);
 
   if (candidates.size > 0) {
     await prisma.$transaction(
@@ -239,8 +323,7 @@ export async function previewContentImport(
 
   return {
     counts,
-    diagnostics,
-    omittedDiagnostics,
+    ...readDiagnostics(),
     provenance,
     previewToken:
       counts.invalid === 0 && counts.duplicate === 0

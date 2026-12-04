@@ -3,14 +3,25 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import multer from "multer";
+import { z } from "zod";
 import {
   CONTENT_IMPORT_FILE_BYTES,
   CONTENT_IMPORT_KINDS,
   CONTENT_IMPORT_MANIFEST,
+  CONTENT_IMPORT_PREVIEW_HEADER,
+  CONTENT_IMPORT_RUN_HEADER,
 } from "@app/shared";
 import { badRequest, unauthorized, AppError } from "../../errors.js";
 import { requireRole } from "../../middleware/auth.js";
-import { previewContentImport } from "./content-import-preview.service.js";
+import {
+  previewContentImport,
+  verifyImportPreview,
+  type ContentImportUploads,
+} from "./content-import-preview.service.js";
+import {
+  applyContentImport,
+  getContentImportRun,
+} from "./content-import-apply.service.js";
 
 const router = Router();
 const acceptedNames = new Set([
@@ -62,11 +73,14 @@ function receiveUpload(req: Request, res: Response, directory: string) {
   });
 }
 
-router.post("/preview", requireRole("ADMIN"), async (req, res) => {
-  if (!req.user) throw unauthorized();
+async function withUpload<T>(
+  req: Request,
+  res: Response,
+  operation: (uploads: ContentImportUploads) => Promise<T>,
+) {
   if (!req.is("multipart/form-data"))
     throw badRequest("Vui lòng tải tệp bằng biểu mẫu nhập dữ liệu.");
-  const directory = await mkdtemp(join(tmpdir(), "yume-content-preview-"));
+  const directory = await mkdtemp(join(tmpdir(), "yume-content-import-"));
   try {
     const files = await receiveUpload(req, res, directory);
     const uploads = new Map(
@@ -81,11 +95,44 @@ router.post("/preview", requireRole("ADMIN"), async (req, res) => {
       throw badRequest("Vui lòng tải lên ít nhất một tệp NDJSON.");
     }
 
-    const preview = await previewContentImport(req.user.id, uploads);
-    res.set("Cache-Control", "no-store").json(preview);
+    return await operation(uploads);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+}
+
+const runIdSchema = z.uuidv4();
+
+router.post("/preview", requireRole("ADMIN"), async (req, res) => {
+  const actorId = req.user?.id;
+  if (!actorId) throw unauthorized();
+  const preview = await withUpload(req, res, (uploads) =>
+    previewContentImport(actorId, uploads),
+  );
+  res.set("Cache-Control", "no-store").json(preview);
+});
+
+router.post("/apply", requireRole("ADMIN"), async (req, res) => {
+  const actorId = req.user?.id;
+  if (!actorId) throw unauthorized();
+  const id = runIdSchema.parse(req.get(CONTENT_IMPORT_RUN_HEADER));
+  const token = req.get(CONTENT_IMPORT_PREVIEW_HEADER);
+  if (!token)
+    throw badRequest("Hãy xem trước các tệp trước khi xác nhận nhập.");
+  verifyImportPreview(token, actorId);
+
+  const run = await withUpload(req, res, (uploads) =>
+    applyContentImport(actorId, id, token, uploads),
+  );
+  res.set("Cache-Control", "no-store").json(run);
+});
+
+router.get("/runs/:id", requireRole("ADMIN"), async (req, res) => {
+  const actorId = req.user?.id;
+  if (!actorId) throw unauthorized();
+  const id = runIdSchema.parse(req.params.id);
+  const run = await getContentImportRun(actorId, id);
+  res.set("Cache-Control", "no-store").json(run);
 });
 
 export default router;
