@@ -110,3 +110,139 @@ describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
     });
   },
 );
+
+describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
+  "Reading quality filters on PostgreSQL",
+  () => {
+    it("selects blank translations and malformed quizzes without exposing answers", async () => {
+      const { prisma } = await import("../src/lib/prisma.js");
+      const { listAdminReadingPassages } =
+        await import("../src/modules/reading/reading.service.js");
+      const prefix = randomUUID();
+      const question = {
+        question: "何語？",
+        options: ["日本語", "英語", "韓国語", "中国語"],
+        correctIndex: 0,
+        position: 1,
+      };
+      try {
+        const [noQuiz, blank, broken, duplicate, healthy] =
+          await prisma.$transaction([
+            prisma.readingPassage.create({
+              data: { title: prefix + "A", jlpt: 4, content: "文章" },
+            }),
+            prisma.readingPassage.create({
+              data: {
+                title: prefix + "B",
+                jlpt: 4,
+                content: "文章",
+                translation: " \t\u3000",
+                questions: { create: question },
+              },
+            }),
+            prisma.readingPassage.create({
+              data: {
+                title: prefix + "C",
+                jlpt: 4,
+                content: "文章",
+                translation: "Bản dịch",
+                questions: {
+                  create: [
+                    { ...question, options: ["甲", "乙"], correctIndex: 2 },
+                    { ...question, correctIndex: -1, position: 2 },
+                  ],
+                },
+              },
+            }),
+            prisma.readingPassage.create({
+              data: {
+                title: prefix + "D",
+                jlpt: 4,
+                content: "文章",
+                translation: "Bản dịch",
+                questions: {
+                  create: {
+                    ...question,
+                    options: ["日本語", " 日本語\u3000", "韓国語", "中国語"],
+                  },
+                },
+              },
+            }),
+            prisma.readingPassage.create({
+              data: {
+                title: prefix + "E",
+                jlpt: 5,
+                content: "文章",
+                translation: "Bản dịch",
+                questions: { create: { ...question, correctIndex: 3 } },
+              },
+            }),
+          ]);
+
+        const cases = [
+          ["missing-translation", [noQuiz.id, blank.id], [1, 1]],
+          ["missing-questions", [noQuiz.id], [1]],
+          ["invalid-answer-index", [broken.id], [2]],
+          ["duplicate-answer-options", [duplicate.id], [1]],
+        ] as const;
+        // The disposable database may contain unrelated fixtures from other tests.
+        const fixtureIds = new Set([
+          noQuiz.id,
+          blank.id,
+          broken.id,
+          duplicate.id,
+          healthy.id,
+        ]);
+        for (const [quality, ids, counts] of cases) {
+          const result = await listAdminReadingPassages({
+            page: 1,
+            jlpt: 4,
+            quality,
+          });
+          const fixtures = result.passages.filter(({ id }) =>
+            fixtureIds.has(id),
+          );
+          expect(fixtures.map(({ id }) => id)).toEqual(ids);
+          expect(fixtures).toEqual(
+            ids.map((id, index) => ({
+              id,
+              title: expect.stringContaining(prefix),
+              jlpt: 4,
+              excerpt: "文章",
+              qualityIssueCount: counts[index],
+            })),
+          );
+        }
+
+        const filtered = await listAdminReadingPassages({
+          page: 1,
+          jlpt: 5,
+          quality: "invalid-answer-index",
+        });
+        expect(filtered.passages.some(({ id }) => fixtureIds.has(id))).toBe(
+          false,
+        );
+        const result = await listAdminReadingPassages({
+          page: 1,
+          jlpt: 4,
+          quality: "missing-translation",
+        });
+        const next = await listAdminReadingPassages({
+          page: Math.ceil(result.total / result.pageSize) + 1,
+          jlpt: 4,
+          quality: "missing-translation",
+        });
+        expect(next.passages).toEqual([]);
+        expect(next.total).toBe(result.total);
+      } finally {
+        try {
+          await prisma.readingPassage.deleteMany({
+            where: { title: { startsWith: prefix } },
+          });
+        } finally {
+          await prisma.$disconnect();
+        }
+      }
+    });
+  },
+);

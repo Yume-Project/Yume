@@ -4,10 +4,12 @@ import type { ReadingListResponse } from "../api";
 export default function ReadingCatalogCard({
   passage,
   onDelete,
+  qualityNote,
   bulkSelection,
 }: {
   passage: ReadingListResponse["passages"][number];
   bulkSelection?: { checked: boolean; onToggle: () => void };
+  qualityNote?: string;
   onDelete?: () => void;
 }) {
   return (
@@ -28,6 +30,8 @@ export default function ReadingCatalogCard({
           {passage.jlpt === null ? "Chưa phân cấp" : `N${passage.jlpt}`}
         </span>
       </header>
+
+      {qualityNote && <p className="reading-quality-note">{qualityNote}</p>}
 
       {passage.excerpt && (
         <p className="reading-card-excerpt" lang="ja">

@@ -241,3 +241,9 @@
   gap: 0.75rem;
   margin-block: 1.25rem;
 }
+
+.reading-quality-note {
+  margin: 0;
+  color: #854d0e;
+  font-size: 0.875rem;
+}
