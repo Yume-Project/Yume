@@ -1,12 +1,14 @@
 import type { RequestHandler } from "express";
 import type { z } from "zod";
 import {
+  bulkJlptInputSchema,
   wordIdSchema,
   wordListQuerySchema,
   createWordSchema,
 } from "@app/shared";
 import { badRequest } from "../../errors.js";
 import {
+  bulkUpdateWordJlpt,
   getWordById,
   listWords,
   createWord,
@@ -93,4 +95,14 @@ export const deleteWordHandler: RequestHandler = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+export const bulkUpdateWordJlptHandler: RequestHandler = async (req, res) => {
+  const result = bulkJlptInputSchema.safeParse(req.body);
+  if (!result.success) {
+    throw badRequest(
+      "Chọn từ 1 đến 20 mục từ vựng khác nhau và một cấp độ JLPT hợp lệ.",
+    );
+  }
+  res.json(await bulkUpdateWordJlpt(result.data));
 };

@@ -28,6 +28,7 @@ import { errorHandler, notFoundHandler } from "../../middleware/error.js";
 
 function makeApp(user?: AuthUser) {
   const app = express();
+  app.use(express.json());
   app.use((req, _res, next) => {
     if (user) req.user = user;
     next();
@@ -328,5 +329,46 @@ describe("GET /api/words/:id", () => {
 
     expect(res.status).toBe(500);
     expect(res.body.error.code).toBe("INTERNAL");
+  });
+});
+
+describe("PATCH /api/words/bulk-jlpt", () => {
+  const path = "/api/words/bulk-jlpt";
+  const admin = { id: 1, role: "ADMIN" } as const;
+  const item = { id: 1, expectedJlpt: 5 };
+  const body = { items: [item], jlpt: 1 };
+
+  it("requires an administrator", async () => {
+    await request(makeApp()).patch(path).send(body).expect(401);
+    await request(makeApp(user)).patch(path).send(body).expect(403);
+  });
+
+  it.each([
+    { ...body, items: [] },
+    { ...body, items: [item, item] },
+    { ...body, items: [{ ...item, id: 0 }] },
+    { ...body, jlpt: 6 },
+    { ...body, text: "不正" },
+    {
+      ...body,
+      items: Array.from({ length: 21 }, (_, i) => ({ ...item, id: i + 1 })),
+    },
+  ])("rejects invalid payload %#", async (invalid) => {
+    await request(makeApp(admin)).patch(path).send(invalid).expect(400);
+  });
+
+  it("translates both expected and target levels to Vocabulary storage", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    transactionMock.mockImplementationOnce((write) =>
+      write({ word: { updateMany } }),
+    );
+    await request(makeApp(admin))
+      .patch(path)
+      .send(body)
+      .expect(200, { matchedCount: 1 });
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { OR: [{ id: 1, jlpt: 1 }] },
+      data: { jlpt: 5 },
+    });
   });
 });

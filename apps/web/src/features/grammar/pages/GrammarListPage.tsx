@@ -16,7 +16,8 @@ import {
   fetchGrammarList,
   GRAMMAR_PAGE_SIZE as PAGE_SIZE,
 } from "../api";
-import GrammarBulkReview from "../components/GrammarBulkReview";
+import BulkJlptToolbar from "../../../components/BulkJlptToolbar";
+import BulkJlptReview from "../../../components/BulkJlptReview";
 import GrammarResults from "../components/GrammarResults";
 import "./GrammarListPage.css";
 
@@ -283,68 +284,26 @@ function GrammarListPage() {
 
         {successMessage && <p role="status">{successMessage}</p>}
 
-        {canSelect && (
-          <div
-            className="grammar-bulk-toolbar"
-            role="group"
-            aria-label="Cập nhật hàng loạt"
-          >
-            <label>
-              <input
-                type="checkbox"
-                checked={selectedItems.length === data?.grammars.length}
-                onChange={(event) => {
-                  setBulkIds(
-                    new Set(
-                      event.currentTarget.checked
-                        ? data?.grammars.map(({ id }) => id)
-                        : [],
-                    ),
-                  );
-                }}
-              />
-              Chọn tất cả trên trang
-            </label>
-            {selectedItems.length > 0 && (
-              <>
-                <span role="status">Đã chọn {selectedItems.length} mục</span>
-                <button
-                  type="button"
-                  className="grammar-lookup-action"
-                  onClick={clearBulkSelection}
-                >
-                  Bỏ chọn
-                </button>
-                <select
-                  aria-label="Cấp độ JLPT mới"
-                  value={targetLevel}
-                  onChange={(event) => setTargetLevel(event.target.value)}
-                >
-                  <option value="">Chọn cấp độ JLPT</option>
-                  {[5, 4, 3, 2, 1].map((level) => (
-                    <option key={level} value={level}>
-                      N{level}
-                    </option>
-                  ))}
-                  <option value="none">Chưa phân cấp JLPT</option>
-                </select>
-                <button
-                  type="button"
-                  className="grammar-lookup-action grammar-lookup-action--primary"
-                  disabled={!targetLevel}
-                  onClick={() => {
-                    setBulkError("");
-                    setReview({
-                      items: selectedItems,
-                      jlpt: targetLevel === "none" ? null : Number(targetLevel),
-                    });
-                  }}
-                >
-                  Cập nhật JLPT
-                </button>
-              </>
-            )}
-          </div>
+        {canSelect && data && (
+          <BulkJlptToolbar
+            count={selectedItems.length}
+            pageCount={data.grammars.length}
+            target={targetLevel}
+            onSelectPage={(checked) =>
+              setBulkIds(
+                new Set(checked ? data.grammars.map(({ id }) => id) : []),
+              )
+            }
+            onClear={clearBulkSelection}
+            onTarget={setTargetLevel}
+            onReview={() => {
+              setBulkError("");
+              setReview({
+                items: selectedItems,
+                jlpt: targetLevel === "none" ? null : Number(targetLevel),
+              });
+            }}
+          />
         )}
 
         <section aria-label="Kết quả ngữ pháp" aria-busy={isLoading}>
@@ -422,8 +381,13 @@ function GrammarListPage() {
         )}
       </main>
       {isAdmin && review && (
-        <GrammarBulkReview
-          {...review}
+        <BulkJlptReview
+          jlpt={review.jlpt}
+          items={review.items.map(({ id, pattern, jlpt: level }) => ({
+            id,
+            label: pattern,
+            jlpt: level,
+          }))}
           pending={bulkPending}
           error={bulkError}
           onCancel={() => {

@@ -66,3 +66,8 @@ export const createWordSchema = z.object({
 });
 
 export type CreateWordInput = z.infer<typeof createWordSchema>;
+
+// Vocabulary stores rank in reverse order. This conversion works in both directions.
+export function invertWordJlpt(level: number | null): number | null {
+  return level === null ? null : 6 - level;
+}

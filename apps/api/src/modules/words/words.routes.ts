@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireRole } from "../../middleware/auth.js";
 import {
+  bulkUpdateWordJlptHandler,
   getWordByIdHandler,
   getWordList,
   postWord,
@@ -16,6 +17,7 @@ router.get("/:id", getWordByIdHandler);
 
 // Admin routes
 router.post("/", requireRole("ADMIN"), postWord);
+router.patch("/bulk-jlpt", requireRole("ADMIN"), bulkUpdateWordJlptHandler);
 router.put("/:id", requireRole("ADMIN"), putWord);
 router.delete("/:id", requireRole("ADMIN"), deleteWordHandler);
 

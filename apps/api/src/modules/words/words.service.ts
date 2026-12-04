@@ -1,7 +1,12 @@
-import type { WordListQuery, CreateWordInput } from "@app/shared";
+import {
+  invertWordJlpt,
+  type BulkJlptInput,
+  type WordListQuery,
+  type CreateWordInput,
+} from "@app/shared";
 import { toRomaji } from "wanakana";
 import { Prisma } from "../../../generated/prisma/client.js";
-import { notFound } from "../../errors.js";
+import { conflict, notFound } from "../../errors.js";
 import { prisma } from "../../lib/prisma.js";
 
 const WORD_NOT_FOUND_MESSAGE = "Không tìm thấy từ vựng phù hợp";
@@ -205,4 +210,24 @@ export async function deleteWord(id: number) {
     }
     throw error;
   }
+}
+
+export async function bulkUpdateWordJlpt({ items, jlpt }: BulkJlptInput) {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.word.updateMany({
+      where: {
+        OR: items.map(({ id, expectedJlpt }) => ({
+          id,
+          jlpt: invertWordJlpt(expectedJlpt),
+        })),
+      },
+      data: { jlpt: invertWordJlpt(jlpt) },
+    });
+    if (count !== items.length) {
+      throw conflict(
+        "Danh sách đã thay đổi. Vui lòng tải lại và kiểm tra các mục đã chọn.",
+      );
+    }
+    return { matchedCount: count };
+  });
 }
