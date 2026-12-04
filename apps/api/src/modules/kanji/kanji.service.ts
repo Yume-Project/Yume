@@ -1,4 +1,11 @@
-import type { KanjiBulkMetadataInput, KanjiListQuery } from "@app/shared";
+import {
+  KANJI_GRADE_OPTIONS,
+  KANJI_IMPORT_MAX_STROKES,
+  type KanjiAdminListQuery,
+  type KanjiBulkMetadataInput,
+  type KanjiListQuery,
+  type KanjiQualityFilter,
+} from "@app/shared";
 import { Prisma } from "../../../generated/prisma/client.js";
 import { conflict, notFound } from "../../errors.js";
 import { prisma } from "../../lib/prisma.js";
@@ -85,15 +92,42 @@ export function listKanji(query: KanjiListQuery) {
   return listKanjiRows(query, kanjiListSelect);
 }
 
-export function listAdminKanji(query: KanjiListQuery) {
-  return listKanjiRows(query, { ...kanjiListSelect, grade: true } as const);
+const qualityConditions = {
+  "missing-jlpt": { jlpt: null },
+  "missing-grade": { grade: null },
+  "missing-strokes": { strokeCount: null },
+  "missing-radical": { OR: [{ radical: null }, { radical: "" }] },
+  "missing-vocabulary-links": { wordKanjis: { none: {} } },
+  "invalid-numeric-metadata": {
+    OR: [
+      { jlpt: { lt: 1 } },
+      { jlpt: { gt: 5 } },
+      { strokeCount: { lt: 1 } },
+      { strokeCount: { gt: KANJI_IMPORT_MAX_STROKES } },
+      {
+        grade: {
+          not: null,
+          notIn: KANJI_GRADE_OPTIONS.map(({ value }) => value),
+        },
+      },
+    ],
+  },
+} satisfies Record<KanjiQualityFilter, Prisma.KanjiWhereInput>;
+
+export function listAdminKanji({ quality, ...query }: KanjiAdminListQuery) {
+  return listKanjiRows(
+    query,
+    { ...kanjiListSelect, grade: true } as const,
+    quality && qualityConditions[quality],
+  );
 }
 
 async function listKanjiRows<Select extends Prisma.KanjiSelect>(
   { page, pageSize, keyword, jlpt }: KanjiListQuery,
   select: Select,
+  quality?: Prisma.KanjiWhereInput,
 ) {
-  const where: Prisma.KanjiWhereInput = {
+  const search: Prisma.KanjiWhereInput = {
     ...(keyword && {
       OR: [
         { character: { contains: keyword } },
@@ -102,6 +136,8 @@ async function listKanjiRows<Select extends Prisma.KanjiSelect>(
     }),
     ...(jlpt !== undefined && { jlpt }),
   };
+
+  const where = quality ? { AND: [search, quality] } : search;
 
   const [kanji, total] = await prisma.$transaction([
     prisma.kanji.findMany({

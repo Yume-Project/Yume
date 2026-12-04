@@ -767,3 +767,83 @@ describe("Kanji bulk metadata routes", () => {
     });
   });
 });
+
+describe("Kanji admin quality filters", () => {
+  const route = "/api/kanji/admin-list";
+
+  it("combines quality filters with the existing keyword and JLPT filters", async () => {
+    findManyMock.mockResolvedValueOnce([{ ...sampleKanji[0], grade: 8 }]);
+    countMock.mockResolvedValueOnce(21);
+    transactionMock.mockImplementationOnce((queries) => Promise.all(queries));
+
+    await request(makeApp(admin))
+      .get(route)
+      .query({
+        quality: "missing-vocabulary-links",
+        keyword: "日",
+        jlpt: 5,
+        page: 2,
+        pageSize: 20,
+      })
+      .expect(200);
+
+    expect(findManyMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            {
+              OR: [
+                { character: { contains: "日" } },
+                { radical: { contains: "日" } },
+              ],
+              jlpt: 5,
+            },
+            { wordKanjis: { none: {} } },
+          ],
+        },
+        skip: 20,
+        take: 20,
+        orderBy: { id: "asc" },
+      }),
+    );
+  });
+
+  it("rejects unknown filters and keeps them off the public list", async () => {
+    await request(makeApp(admin))
+      .get(route)
+      .query({ quality: "unknown" })
+      .expect(400);
+    await request(makeApp())
+      .get(route)
+      .query({ quality: "missing-grade" })
+      .expect(401);
+    findManyMock.mockResolvedValueOnce([]);
+    countMock.mockResolvedValueOnce(0);
+    transactionMock.mockImplementationOnce((queries) => Promise.all(queries));
+    await request(makeApp())
+      .get("/api/kanji?quality=missing-grade")
+      .expect(200);
+    expect(findManyMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: {} }),
+    );
+  });
+
+  it("allows replacing an invalid stored JLPT with a supported value", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    transactionMock.mockImplementationOnce((write) =>
+      write({ kanji: { updateMany } }),
+    );
+    await request(makeApp(admin))
+      .patch("/api/kanji/bulk-metadata")
+      .send({
+        field: "jlpt",
+        items: [{ id: 1, expected: 9 }],
+        value: 5,
+      })
+      .expect(200, { matchedCount: 1 });
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { OR: [{ id: 1, jlpt: 9 }] },
+      data: { jlpt: 5 },
+    });
+  });
+});

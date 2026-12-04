@@ -1,17 +1,43 @@
 import { Fragment, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { KanjiListItem } from "@app/shared";
+import {
+  KANJI_IMPORT_MAX_STROKES,
+  isKanjiGrade,
+  type KanjiListItem,
+} from "@app/shared";
 import { fetchKanjiDetail } from "../api";
 import KanjiPreview from "./KanjiPreview";
+
+function numericIssues(item: KanjiListItem) {
+  const issues = [];
+  if (item.jlpt !== null && (item.jlpt < 1 || item.jlpt > 5))
+    issues.push(`JLPT: ${item.jlpt}`);
+  if (
+    item.strokeCount !== null &&
+    (item.strokeCount < 1 || item.strokeCount > KANJI_IMPORT_MAX_STROKES)
+  ) {
+    issues.push(`Số nét: ${item.strokeCount}`);
+  }
+  if (
+    "grade" in item &&
+    typeof item.grade === "number" &&
+    !isKanjiGrade(item.grade)
+  ) {
+    issues.push(`Mã KANJIDIC2: ${item.grade}`);
+  }
+  return issues.join(" · ");
+}
 
 export default function KanjiExplorer({
   items,
   page,
   onDelete,
   bulkSelection,
+  showMetadataIssues,
 }: {
   items: [KanjiListItem, ...KanjiListItem[]];
   page: number;
+  showMetadataIssues?: boolean;
   bulkSelection?: { ids: ReadonlySet<number>; onToggle: (id: number) => void };
   onDelete?: (item: KanjiListItem) => void;
 }) {
@@ -53,6 +79,9 @@ export default function KanjiExplorer({
                     onChange={() => bulkSelection.onToggle(item.id)}
                   />
                 </label>
+              )}
+              {showMetadataIssues && (
+                <p className="kanji-metadata-issue">{numericIssues(item)}</p>
               )}
               <button
                 type="button"

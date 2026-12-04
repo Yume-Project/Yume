@@ -1,3 +1,4 @@
+import { KANJI_IMPORT_MAX_STROKES } from "@app/shared";
 import "dotenv/config";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
@@ -23,7 +24,7 @@ const schemas = {
   kanji: z.strictObject({
     sourceId: sourceIdSchema,
     character: nonemptyText.regex(/^\p{Script=Han}$/u),
-    strokeCount: z.int().positive().max(100).nullable(),
+    strokeCount: z.int().positive().max(KANJI_IMPORT_MAX_STROKES).nullable(),
     radical: nonemptyText.nullable(),
     jlpt: jlptSchema,
     grade: z.int().positive().max(32767).nullable(),

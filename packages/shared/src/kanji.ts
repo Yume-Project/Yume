@@ -19,6 +19,25 @@ export const kanjiListQuerySchema = z.object({
 
 export type KanjiListQuery = z.infer<typeof kanjiListQuerySchema>;
 
+export const kanjiQualityFilterSchema = z.enum([
+  "missing-jlpt",
+  "missing-grade",
+  "missing-strokes",
+  "missing-radical",
+  "missing-vocabulary-links",
+  "invalid-numeric-metadata",
+]);
+
+export const kanjiAdminListQuerySchema = kanjiListQuerySchema.extend({
+  quality: kanjiQualityFilterSchema.optional(),
+});
+
+export type KanjiQualityFilter = z.infer<typeof kanjiQualityFilterSchema>;
+export type KanjiAdminListQuery = z.infer<typeof kanjiAdminListQuerySchema>;
+
+// The import format permits up to 100 strokes.
+export const KANJI_IMPORT_MAX_STROKES = 100;
+
 // Validates the :id route param of /api/kanji/:id.
 export const kanjiIdParamSchema = z.object({
   id: z.coerce
@@ -115,12 +134,16 @@ export const KANJI_GRADE_OPTIONS = [
   { value: 10, label: "Jinmeiyō — dạng biến thể (10)" },
 ] as const;
 
-function kanjiBulkItems(expectedValue: typeof bulkJlptSchema) {
+export function isKanjiGrade(value: number): boolean {
+  return KANJI_GRADE_OPTIONS.some((option) => option.value === value);
+}
+
+function kanjiBulkItems() {
   return z
     .array(
       z.strictObject({
         id: z.number().int().min(1).max(2147483647),
-        expected: expectedValue,
+        expected: z.number().int().min(-2147483648).max(2147483647).nullable(),
       }),
     )
     .min(1)
@@ -134,21 +157,13 @@ function kanjiBulkItems(expectedValue: typeof bulkJlptSchema) {
 export const kanjiBulkMetadataSchema = z.discriminatedUnion("field", [
   z.strictObject({
     field: z.literal("jlpt"),
-    items: kanjiBulkItems(bulkJlptSchema),
+    items: kanjiBulkItems(),
     value: bulkJlptSchema,
   }),
   z.strictObject({
     field: z.literal("grade"),
-    items: kanjiBulkItems(
-      z.number().int().min(-2147483648).max(2147483647).nullable(),
-    ),
-    value: z
-      .number()
-      .int()
-      .refine((grade) =>
-        KANJI_GRADE_OPTIONS.some(({ value }) => value === grade),
-      )
-      .nullable(),
+    items: kanjiBulkItems(),
+    value: z.number().int().refine(isKanjiGrade).nullable(),
   }),
 ]);
 
