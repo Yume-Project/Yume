@@ -8,9 +8,11 @@ export default function KanjiExplorer({
   items,
   page,
   onDelete,
+  bulkSelection,
 }: {
   items: [KanjiListItem, ...KanjiListItem[]];
   page: number;
+  bulkSelection?: { ids: ReadonlySet<number>; onToggle: (id: number) => void };
   onDelete?: (item: KanjiListItem) => void;
 }) {
   const [selectedId, setSelectedId] = useState(items[0].id);
@@ -42,6 +44,16 @@ export default function KanjiExplorer({
         {items.map((item, index) => (
           <Fragment key={item.id}>
             <li>
+              {bulkSelection && (
+                <label className="bulk-jlpt-checkbox">
+                  <input
+                    type="checkbox"
+                    aria-label={`Chọn chữ ${item.character}`}
+                    checked={bulkSelection.ids.has(item.id)}
+                    onChange={() => bulkSelection.onToggle(item.id)}
+                  />
+                </label>
+              )}
               <button
                 type="button"
                 className="kanji-grid-card"

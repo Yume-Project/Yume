@@ -1,4 +1,6 @@
 import Navbar from "../../../components/Navbar";
+import BulkJlptReview from "../../../components/BulkJlptReview";
+import BulkJlptToolbar from "../../../components/BulkJlptToolbar";
 import CatalogSearch from "../../../components/CatalogSearch";
 import CatalogJlptFilter from "../../../components/CatalogJlptFilter";
 import "./KanjiListPage.css";
@@ -11,10 +13,18 @@ import {
   type FormEvent,
 } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import type { KanjiListItem, KanjiListResponse } from "@app/shared";
+import {
+  KANJI_GRADE_OPTIONS,
+  type KanjiBulkMetadataInput,
+  type KanjiAdminListItem,
+  type KanjiListItem,
+  type KanjiListResponse,
+} from "@app/shared";
 import { useAuth } from "../../../contexts/auth-context";
 import {
+  bulkUpdateKanjiMetadata,
   CONNECTION_ERROR,
+  fetchAdminKanjiList,
   deleteKanji,
   fetchKanjiList,
   KANJI_NOT_FOUND,
@@ -28,6 +38,14 @@ export type KanjiListLocationState = {
   message?: string;
   page?: number;
 };
+
+function formatGrade(grade: number | null) {
+  if (grade === null) return "Chưa phân loại";
+  return (
+    KANJI_GRADE_OPTIONS.find(({ value }) => value === grade)?.label ??
+    `Mã ${grade}`
+  );
+}
 
 // Public page: guests and users can browse; only admins see the write actions.
 function KanjiListPage() {
@@ -57,6 +75,57 @@ function KanjiListPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
+  const [bulkIds, setBulkIds] = useState<Set<number>>(new Set());
+  const [field, setField] = useState<KanjiBulkMetadataInput["field"]>("jlpt");
+  const [target, setTarget] = useState("");
+  const [review, setReview] = useState<{
+    field: KanjiBulkMetadataInput["field"];
+    value: number | null;
+    items: { id: number; label: string; expected: number | null }[];
+  }>();
+  const [bulkError, setBulkError] = useState("");
+  const [bulkPending, setBulkPending] = useState(false);
+  const submitting = useRef(false);
+
+  function clearSelection() {
+    setBulkIds(new Set());
+    setTarget("");
+    setReview(undefined);
+    setBulkError("");
+  }
+
+  function reload() {
+    clearSelection();
+    setReloadCount((count) => count + 1);
+  }
+
+  async function confirmBulk() {
+    if (!isAdmin || !review || submitting.current || bulkError) return;
+    submitting.current = true;
+    setBulkPending(true);
+    setStatusMessage("");
+    try {
+      const result = await bulkUpdateKanjiMetadata({
+        field: review.field,
+        value: review.value,
+        items: review.items.map(({ id, expected }) => ({ id, expected })),
+      });
+      setStatusMessage(
+        `Đã cập nhật phân loại cho ${result.matchedCount} chữ Kanji.`,
+      );
+      reload();
+    } catch (error) {
+      setBulkError(
+        error instanceof Error
+          ? error.message
+          : "Không thể cập nhật phân loại Kanji.",
+      );
+    } finally {
+      submitting.current = false;
+      setBulkPending(false);
+    }
+  }
+
   // Clear the one-time message so it does not reappear on reload.
   useEffect(() => {
     if (location.state) {
@@ -64,16 +133,22 @@ function KanjiListPage() {
     }
   }, [location.state, location.pathname, navigate]);
 
-  const requestKey = `${page}:${keyword}:${jlpt ?? ""}:${reloadCount}`;
+  const requestKey = `${page}:${keyword}:${jlpt ?? ""}:${reloadCount}:${isAdmin}`;
   const isLoading = loadedKey !== requestKey;
 
   useEffect(() => {
     let cancelled = false;
 
-    fetchKanjiList(page, PAGE_SIZE, keyword, jlpt)
+    const fetchPage = isAdmin ? fetchAdminKanjiList : fetchKanjiList;
+    fetchPage(page, PAGE_SIZE, keyword, jlpt)
       .then((result) => {
         if (cancelled) return;
 
+        const lastPage = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
         setData(result);
         setErrorMessage("");
         setLoadedKey(requestKey);
@@ -92,9 +167,10 @@ function KanjiListPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, keyword, jlpt, requestKey]);
+  }, [page, keyword, jlpt, requestKey, isAdmin]);
 
   function handleKeywordChange(value: string) {
+    clearSelection();
     setKeyword(value);
     setPage(1);
     setStatusMessage("");
@@ -152,6 +228,7 @@ function KanjiListPage() {
 
   // Step back a page when the last row of a page was removed.
   function refreshAfterDelete() {
+    clearSelection();
     if (page > 1 && data?.kanji.length === 1) {
       setPage((p) => p - 1);
     } else {
@@ -161,6 +238,17 @@ function KanjiListPage() {
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
+  const adminRows =
+    data?.kanji.filter((item): item is KanjiAdminListItem => "grade" in item) ??
+    [];
+  const selectedItems = adminRows.filter(({ id }) => bulkIds.has(id));
+  const canSelect =
+    isAdmin &&
+    !isLoading &&
+    !errorMessage &&
+    input.trim() === keyword &&
+    adminRows.length > 0;
+  const fieldLabel = field === "grade" ? "Phân loại KANJIDIC2" : "JLPT";
   const [first, ...rest] = data?.kanji ?? [];
   const toolbar = (
     <div className="kanji-explorer-toolbar">
@@ -192,13 +280,17 @@ function KanjiListPage() {
           placeholder="Tìm Kanji hoặc bộ thủ, ví dụ: 学, 氵"
           value={input}
           maxLength={100}
-          onChange={setInput}
+          onChange={(value) => {
+            clearSelection();
+            setInput(value);
+          }}
           onClear={input || keyword ? clearSearch : undefined}
           onSubmit={submitSearch}
           filter={
             <CatalogJlptFilter
               value={jlpt?.toString() ?? ""}
               onChange={(value) => {
+                clearSelection();
                 setJlpt(value ? Number(value) : undefined);
                 setPage(1);
                 setStatusMessage("");
@@ -213,6 +305,46 @@ function KanjiListPage() {
           </p>
         )}
 
+        {canSelect && (
+          <BulkJlptToolbar
+            count={selectedItems.length}
+            pageCount={adminRows.length}
+            target={target}
+            fieldLabel={fieldLabel}
+            options={field === "grade" ? KANJI_GRADE_OPTIONS : undefined}
+            emptyLabel={field === "grade" ? "Chưa phân loại" : undefined}
+            fieldPicker={
+              <select
+                aria-label="Trường cần cập nhật"
+                value={field}
+                onChange={(event) => {
+                  setField(event.target.value === "grade" ? "grade" : "jlpt");
+                  setTarget("");
+                }}
+              >
+                <option value="jlpt">JLPT</option>
+                <option value="grade">Phân loại KANJIDIC2</option>
+              </select>
+            }
+            onSelectPage={(checked) =>
+              setBulkIds(new Set(checked ? adminRows.map(({ id }) => id) : []))
+            }
+            onClear={clearSelection}
+            onTarget={setTarget}
+            onReview={() =>
+              setReview({
+                field,
+                value: target === "none" ? null : Number(target),
+                items: selectedItems.map((item) => ({
+                  id: item.id,
+                  label: item.character,
+                  expected: item[field],
+                })),
+              })
+            }
+          />
+        )}
+
         <section
           className="kanji-explorer"
           aria-label="Kết quả Kanji"
@@ -223,6 +355,20 @@ function KanjiListPage() {
             <KanjiExplorer
               items={[first, ...rest]}
               page={page}
+              bulkSelection={
+                canSelect
+                  ? {
+                      ids: bulkIds,
+                      onToggle: (id) =>
+                        setBulkIds((current) => {
+                          const next = new Set(current);
+                          if (next.has(id)) next.delete(id);
+                          else next.add(id);
+                          return next;
+                        }),
+                    }
+                  : undefined
+              }
               onDelete={isAdmin ? openDeleteDialog : undefined}
             />
           ) : isLoading ? (
@@ -246,7 +392,10 @@ function KanjiListPage() {
           <nav className="kanji-pagination" aria-label="Phân trang Kanji">
             <button
               type="button"
-              onClick={() => setPage((p) => p - 1)}
+              onClick={() => {
+                clearSelection();
+                setPage((p) => p - 1);
+              }}
               disabled={page <= 1}
             >
               ← Trang trước
@@ -256,7 +405,10 @@ function KanjiListPage() {
             </span>
             <button
               type="button"
-              onClick={() => setPage((p) => p + 1)}
+              onClick={() => {
+                clearSelection();
+                setPage((p) => p + 1);
+              }}
               disabled={page >= totalPages}
             >
               Trang sau →
@@ -265,6 +417,26 @@ function KanjiListPage() {
         )}
       </main>
 
+      {isAdmin && review && (
+        <BulkJlptReview
+          items={review.items.map(({ id, label, expected }) => ({
+            id,
+            label,
+            jlpt: expected,
+          }))}
+          jlpt={review.value}
+          fieldLabel={review.field === "grade" ? "Phân loại KANJIDIC2" : "JLPT"}
+          formatValue={review.field === "grade" ? formatGrade : undefined}
+          pending={bulkPending}
+          error={bulkError}
+          onCancel={() => {
+            if (bulkError) reload();
+            else setReview(undefined);
+          }}
+          onConfirm={() => void confirmBulk()}
+          onReload={reload}
+        />
+      )}
       {pendingDelete && (
         <ConfirmDialog
           title="Xóa chữ Kanji"

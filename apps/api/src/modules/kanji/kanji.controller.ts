@@ -1,13 +1,16 @@
 import type { RequestHandler } from "express";
 import type { z } from "zod";
 import {
+  kanjiBulkMetadataSchema,
   kanjiIdParamSchema,
   kanjiInputSchema,
   kanjiListQuerySchema,
 } from "@app/shared";
 import { badRequest } from "../../errors.js";
 import {
+  bulkUpdateKanjiMetadata,
   createKanji,
+  listAdminKanji,
   deleteKanji,
   getKanjiById,
   listKanji,
@@ -101,4 +104,22 @@ export const deleteKanjiHandler: RequestHandler = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+export const getAdminKanjiList: RequestHandler = async (req, res) => {
+  const query = kanjiListQuerySchema.parse(req.query);
+  res.json(await listAdminKanji(query));
+};
+
+export const bulkUpdateKanjiMetadataHandler: RequestHandler = async (
+  req,
+  res,
+) => {
+  const result = kanjiBulkMetadataSchema.safeParse(req.body);
+  if (!result.success) {
+    throw badRequest(
+      "Chọn từ 1 đến 20 chữ Kanji khác nhau và một giá trị phân loại hợp lệ.",
+    );
+  }
+  res.json(await bulkUpdateKanjiMetadata(result.data));
 };

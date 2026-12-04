@@ -4,6 +4,8 @@ import "./BulkJlpt.css";
 type Props = {
   items: { id: number; label: string; jlpt: number | null }[];
   jlpt: number | null;
+  fieldLabel?: string;
+  formatValue?: (value: number | null) => string;
   pending: boolean;
   error: string;
   onCancel: () => void;
@@ -18,6 +20,8 @@ function levelLabel(level: number | null) {
 export default function BulkJlptReview({
   items,
   jlpt,
+  fieldLabel = "JLPT",
+  formatValue = levelLabel,
   pending,
   error,
   onCancel,
@@ -43,15 +47,15 @@ export default function BulkJlptReview({
         if (!pending) onCancel();
       }}
     >
-      <h2 id={titleId}>Xác nhận cập nhật JLPT</h2>
+      <h2 id={titleId}>Xác nhận cập nhật {fieldLabel}</h2>
       <p>
         {items.length} mục sẽ được cập nhật thành{" "}
-        <strong>{levelLabel(jlpt)}</strong>.
+        <strong>{formatValue(jlpt)}</strong>.
       </p>
       <ul>
         {items.map(({ id, label, jlpt: current }) => (
           <li key={id}>
-            <span lang="ja">{label}</span> · {levelLabel(current)}
+            <span lang="ja">{label}</span> · {formatValue(current)}
           </li>
         ))}
       </ul>

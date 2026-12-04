@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BULK_JLPT_LIMIT, bulkJlptSchema } from "./bulk-jlpt.js";
 
 export const kanjiListQuerySchema = z.object({
   keyword: z.string().trim().max(100, "Từ khóa tối đa 100 ký tự").optional(),
@@ -96,3 +97,59 @@ export type KanjiDetail = Omit<KanjiListItem, "createdAt"> & {
 export type KanjiDetailResponse = {
   kanji: KanjiDetail;
 };
+
+export type KanjiAdminListItem = KanjiListItem & { grade: number | null };
+export type KanjiAdminListResponse = Omit<KanjiListResponse, "kanji"> & {
+  kanji: KanjiAdminListItem[];
+};
+
+export const KANJI_GRADE_OPTIONS = [
+  { value: 1, label: "Lớp 1" },
+  { value: 2, label: "Lớp 2" },
+  { value: 3, label: "Lớp 3" },
+  { value: 4, label: "Lớp 4" },
+  { value: 5, label: "Lớp 5" },
+  { value: 6, label: "Lớp 6" },
+  { value: 8, label: "Jōyō — trung học cơ sở (8)" },
+  { value: 9, label: "Jinmeiyō — chữ dùng trong tên (9)" },
+  { value: 10, label: "Jinmeiyō — dạng biến thể (10)" },
+] as const;
+
+function kanjiBulkItems(expectedValue: typeof bulkJlptSchema) {
+  return z
+    .array(
+      z.strictObject({
+        id: z.number().int().min(1).max(2147483647),
+        expected: expectedValue,
+      }),
+    )
+    .min(1)
+    .max(BULK_JLPT_LIMIT)
+    .refine(
+      (items) => new Set(items.map(({ id }) => id)).size === items.length,
+      "Danh sách có mục trùng lặp.",
+    );
+}
+
+export const kanjiBulkMetadataSchema = z.discriminatedUnion("field", [
+  z.strictObject({
+    field: z.literal("jlpt"),
+    items: kanjiBulkItems(bulkJlptSchema),
+    value: bulkJlptSchema,
+  }),
+  z.strictObject({
+    field: z.literal("grade"),
+    items: kanjiBulkItems(
+      z.number().int().min(-2147483648).max(2147483647).nullable(),
+    ),
+    value: z
+      .number()
+      .int()
+      .refine((grade) =>
+        KANJI_GRADE_OPTIONS.some(({ value }) => value === grade),
+      )
+      .nullable(),
+  }),
+]);
+
+export type KanjiBulkMetadataInput = z.infer<typeof kanjiBulkMetadataSchema>;

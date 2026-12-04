@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const BULK_JLPT_LIMIT = 20;
-const bulkJlptSchema = z.number().int().min(1).max(5).nullable();
+export const bulkJlptSchema = z.number().int().min(1).max(5).nullable();
 
 export const bulkJlptInputSchema = z.strictObject({
   items: z
