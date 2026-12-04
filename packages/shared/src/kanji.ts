@@ -168,3 +168,19 @@ export const kanjiBulkMetadataSchema = z.discriminatedUnion("field", [
 ]);
 
 export type KanjiBulkMetadataInput = z.infer<typeof kanjiBulkMetadataSchema>;
+
+export const kanjiBulkDeleteSelectionSchema = z.object({
+  ids: z
+    .array(z.number().int().positive().max(2147483647))
+    .min(1)
+    .max(20)
+    .refine((ids) => new Set(ids).size === ids.length, "Mã Kanji bị trùng"),
+});
+export const kanjiBulkDeleteApplySchema = kanjiBulkDeleteSelectionSchema.extend(
+  { token: z.string().min(1).max(256) },
+);
+export type KanjiBulkDeletePreview = {
+  token: string;
+  items: { id: number; character: string; linkCount: number }[];
+  linkCount: number;
+};

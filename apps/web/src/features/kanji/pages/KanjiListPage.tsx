@@ -1,3 +1,4 @@
+import KanjiBulkDelete from "../components/KanjiBulkDelete";
 import Navbar from "../../../components/Navbar";
 import BulkJlptReview from "../../../components/BulkJlptReview";
 import BulkJlptToolbar from "../../../components/BulkJlptToolbar";
@@ -379,6 +380,16 @@ function KanjiListPage() {
           />
         )}
 
+        {canSelect && selectedItems.length > 0 && (
+          <KanjiBulkDelete
+            key={selectedItems.map((item) => item.id).join(":") + requestKey}
+            ids={selectedItems.map((item) => item.id)}
+            onDeleted={(count) => {
+              setStatusMessage(`Đã xóa ${count} chữ Kanji.`);
+              reload();
+            }}
+          />
+        )}
         <section
           className="kanji-explorer"
           aria-label="Kết quả Kanji"
