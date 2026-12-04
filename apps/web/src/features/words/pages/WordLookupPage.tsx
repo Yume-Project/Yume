@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import {
   invertWordJlpt,
+  wordQualityFilterSchema,
+  type WordQualityFilter,
   type WordListResponse,
   type WordLookup,
 } from "@app/shared";
@@ -15,6 +17,7 @@ import ConfirmDialog from "../../kanji/components/ConfirmDialog";
 import { useAuth } from "../../../contexts/auth-context";
 import {
   fetchWordList,
+  fetchWordQualityList,
   WORDS_PAGE_SIZE,
   deleteWord,
   bulkUpdateWordJlpt,
@@ -22,10 +25,17 @@ import {
 import "./WordsPage.css";
 import "./WordLookupPage.css";
 
+const qualityLabels = {
+  "unclassified-jlpt": "Chưa phân cấp JLPT (tùy chọn)",
+  "missing-vietnamese-gloss": "Chưa có nghĩa tiếng Việt",
+  "missing-reading": "Chưa có cách đọc",
+} satisfies Record<WordQualityFilter, string>;
+
 function WordLookupPage() {
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [quality, setQuality] = useState<WordQualityFilter>();
   const inputRef = useRef<HTMLInputElement>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [data, setData] = useState<WordListResponse | null>(null);
@@ -87,14 +97,23 @@ function WordLookupPage() {
     }
   }
 
-  const requestKey = `${query}:${page}:${refreshKey}`;
+  const activeQuality = isAdmin ? quality : undefined;
+  const requestKey = `${query}:${page}:${refreshKey}:${activeQuality ?? ""}`;
   const isLoading = loadedKey !== requestKey;
 
   useEffect(() => {
     let cancelled = false;
-    fetchWordList(query, page, WORDS_PAGE_SIZE)
+    const request = activeQuality
+      ? fetchWordQualityList(query, page, activeQuality)
+      : fetchWordList(query, page, WORDS_PAGE_SIZE);
+    request
       .then((result) => {
         if (cancelled) return;
+        const lastPage = Math.max(1, Math.ceil(result.total / result.pageSize));
+        if (activeQuality && page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
         setData(result);
         setSelectedId(result.words[0]?.id ?? null);
         setErrorMessage("");
@@ -113,7 +132,7 @@ function WordLookupPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, query, requestKey]);
+  }, [activeQuality, page, query, requestKey]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -194,6 +213,31 @@ function WordLookupPage() {
           submitLabel={isLoading ? "Đang tìm..." : "Tìm kiếm"}
           submitting={isLoading}
         />
+
+        {isAdmin && (
+          <label className="word-quality-filter">
+            Chất lượng dữ liệu
+            <select
+              value={quality ?? ""}
+              onChange={(event) => {
+                const parsed = wordQualityFilterSchema.safeParse(
+                  event.target.value,
+                );
+                clearSelection();
+                setBulkSuccess("");
+                setQuality(parsed.data);
+                setPage(1);
+              }}
+            >
+              <option value="">Tất cả từ vựng</option>
+              {wordQualityFilterSchema.options.map((option) => (
+                <option key={option} value={option}>
+                  {qualityLabels[option]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         {bulkSuccess && <p role="status">{bulkSuccess}</p>}
         {canSelect && data && data.words.length > 0 && (
@@ -281,7 +325,11 @@ function WordLookupPage() {
           ) : (
             <div className="words-state words-empty" role="status">
               <strong>Không tìm thấy từ vựng phù hợp</strong>
-              <span>Thử một từ khóa khác bằng tiếng Nhật hoặc tiếng Việt.</span>
+              <span>
+                {activeQuality
+                  ? "Thử chọn tiêu chí khác hoặc bỏ bộ lọc chất lượng dữ liệu."
+                  : "Thử một từ khóa khác bằng tiếng Nhật hoặc tiếng Việt."}
+              </span>
             </div>
           )}
 

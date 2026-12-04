@@ -4,6 +4,7 @@ import {
   bulkJlptInputSchema,
   wordIdSchema,
   wordListQuerySchema,
+  wordQualityQuerySchema,
   createWordSchema,
 } from "@app/shared";
 import { badRequest } from "../../errors.js";
@@ -11,6 +12,7 @@ import {
   bulkUpdateWordJlpt,
   getWordById,
   listWords,
+  listWordsByQuality,
   createWord,
   updateWord,
   deleteWord,
@@ -105,4 +107,9 @@ export const bulkUpdateWordJlptHandler: RequestHandler = async (req, res) => {
     );
   }
   res.json(await bulkUpdateWordJlpt(result.data));
+};
+
+export const getWordQualityList: RequestHandler = async (req, res) => {
+  const query = wordQualityQuerySchema.parse(req.query);
+  res.json(await listWordsByQuality(query));
 };

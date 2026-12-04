@@ -3,6 +3,7 @@ import { requireRole } from "../../middleware/auth.js";
 import {
   bulkUpdateWordJlptHandler,
   getWordByIdHandler,
+  getWordQualityList,
   getWordList,
   postWord,
   putWord,
@@ -13,6 +14,7 @@ const router = Router();
 
 // Public routes
 router.get("/", getWordList);
+router.get("/quality", requireRole("ADMIN"), getWordQualityList);
 router.get("/:id", getWordByIdHandler);
 
 // Admin routes

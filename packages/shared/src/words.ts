@@ -1,10 +1,32 @@
 import { z } from "zod";
+import { BULK_JLPT_LIMIT } from "./bulk-jlpt.js";
 
 export const wordListQuerySchema = z.object({
   q: z.string().trim().default(""),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
+
+export const wordQualityFilterSchema = z.enum([
+  "unclassified-jlpt",
+  "missing-vietnamese-gloss",
+  "missing-reading",
+]);
+
+export const wordQualityQuerySchema = wordListQuerySchema
+  .pick({ q: true, page: true })
+  .extend({
+    page: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(Math.floor(2147483647 / BULK_JLPT_LIMIT))
+      .default(1),
+    quality: wordQualityFilterSchema,
+  });
+
+export type WordQualityFilter = z.infer<typeof wordQualityFilterSchema>;
+export type WordQualityQuery = z.infer<typeof wordQualityQuerySchema>;
 
 export const wordIdSchema = z.object({
   id: z.coerce.number().int().positive(),
