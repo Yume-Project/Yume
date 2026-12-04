@@ -1,4 +1,4 @@
-import type { KanjiListQuery } from "@app/shared";
+import type { KanjiBulkMetadataInput, KanjiListQuery } from "@app/shared";
 import { Prisma } from "../../../generated/prisma/client.js";
 import { conflict, notFound } from "../../errors.js";
 import { prisma } from "../../lib/prisma.js";
@@ -81,12 +81,18 @@ function toKanjiRow(data: KanjiData) {
   };
 }
 
-export async function listKanji({
-  page,
-  pageSize,
-  keyword,
-  jlpt,
-}: KanjiListQuery) {
+export function listKanji(query: KanjiListQuery) {
+  return listKanjiRows(query, kanjiListSelect);
+}
+
+export function listAdminKanji(query: KanjiListQuery) {
+  return listKanjiRows(query, { ...kanjiListSelect, grade: true } as const);
+}
+
+async function listKanjiRows<Select extends Prisma.KanjiSelect>(
+  { page, pageSize, keyword, jlpt }: KanjiListQuery,
+  select: Select,
+) {
   const where: Prisma.KanjiWhereInput = {
     ...(keyword && {
       OR: [
@@ -100,7 +106,7 @@ export async function listKanji({
   const [kanji, total] = await prisma.$transaction([
     prisma.kanji.findMany({
       where,
-      select: kanjiListSelect,
+      select,
       orderBy: { id: "asc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
@@ -206,4 +212,24 @@ export async function deleteKanji(id: number) {
 
     throw error;
   }
+}
+
+export async function bulkUpdateKanjiMetadata(input: KanjiBulkMetadataInput) {
+  const { field, items, value } = input;
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.kanji.updateMany({
+      where: {
+        OR: items.map(({ id, expected }) =>
+          field === "jlpt" ? { id, jlpt: expected } : { id, grade: expected },
+        ),
+      },
+      data: field === "jlpt" ? { jlpt: value } : { grade: value },
+    });
+    if (count !== items.length) {
+      throw conflict(
+        "Danh sách đã thay đổi. Vui lòng tải lại và kiểm tra các mục đã chọn.",
+      );
+    }
+    return { matchedCount: count };
+  });
 }

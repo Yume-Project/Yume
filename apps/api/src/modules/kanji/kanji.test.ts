@@ -701,3 +701,69 @@ describe("DELETE /api/kanji/:id", () => {
     expect(res.body.error.code).toBe("INTERNAL");
   });
 });
+
+describe("Kanji bulk metadata routes", () => {
+  const writePath = "/api/kanji/bulk-metadata";
+  const listPath = "/api/kanji/admin-list";
+  const item = { id: 1, expected: 9 };
+  const input = { field: "grade", items: [item], value: 10 };
+
+  it("protects the list and mutation from guests and regular users", async () => {
+    await request(makeApp()).get(listPath).expect(401);
+    await request(makeApp()).patch(writePath).send(input).expect(401);
+    const regular = makeApp({ id: 2, role: "USER" });
+    await request(regular).get(listPath).expect(403);
+    await request(regular).patch(writePath).send(input).expect(403);
+  });
+
+  it("includes grade in the admin page using the existing search and pagination", async () => {
+    findManyMock.mockResolvedValueOnce([{ ...sampleKanji[0], grade: 9 }]);
+    countMock.mockResolvedValueOnce(1);
+    transactionMock.mockImplementationOnce((queries) => Promise.all(queries));
+    const result = await request(makeApp(admin))
+      .get(`${listPath}?jlpt=5&pageSize=20`)
+      .expect(200);
+    expect(result.body.kanji[0].grade).toBe(9);
+    expect(findManyMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { jlpt: 5 },
+        take: 20,
+        select: expect.objectContaining({ grade: true }),
+      }),
+    );
+  });
+
+  it.each([
+    { ...input, items: [] },
+    { ...input, items: [item, item] },
+    { ...input, items: [{ ...item, id: -1 }] },
+    {
+      ...input,
+      items: Array.from({ length: 21 }, (_, index) => ({
+        ...item,
+        id: index + 1,
+      })),
+    },
+    { ...input, value: 7 },
+    { ...input, field: "radical" },
+    { ...input, jlpt: 4 },
+    { ...input, field: "jlpt", items: [{ ...item, expected: 5 }] },
+  ])("rejects invalid selections or fields %#", async (body) => {
+    await request(makeApp(admin)).patch(writePath).send(body).expect(400);
+  });
+
+  it("passes only the selected field to Prisma", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    transactionMock.mockImplementationOnce((write) =>
+      write({ kanji: { updateMany } }),
+    );
+    await request(makeApp(admin))
+      .patch(writePath)
+      .send(input)
+      .expect(200, { matchedCount: 1 });
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { OR: [{ id: 1, grade: 9 }] },
+      data: { grade: 10 },
+    });
+  });
+});

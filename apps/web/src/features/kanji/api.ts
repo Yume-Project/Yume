@@ -1,5 +1,7 @@
 import type {
   ErrorResponse,
+  KanjiAdminListResponse,
+  KanjiBulkMetadataInput,
   KanjiDetailResponse,
   KanjiInput,
   KanjiListResponse,
@@ -7,7 +9,7 @@ import type {
 } from "@app/shared";
 
 export const CONNECTION_ERROR = "Lỗi kết nối!";
-export const KANJI_PAGE_SIZE = 20;
+export { BULK_JLPT_LIMIT as KANJI_PAGE_SIZE } from "@app/shared";
 export const KANJI_NOT_FOUND = "Không tìm thấy chữ Kanji này!";
 
 async function requestJson<T>(
@@ -58,6 +60,31 @@ export function fetchKanjiList(
   keyword = "",
   jlpt?: number,
 ): Promise<KanjiListResponse> {
+  return fetchCatalogPage("/api/kanji", page, pageSize, keyword, jlpt);
+}
+
+export function fetchAdminKanjiList(
+  page: number,
+  pageSize: number,
+  keyword: string,
+  jlpt?: number,
+): Promise<KanjiAdminListResponse> {
+  return fetchCatalogPage(
+    "/api/kanji/admin-list",
+    page,
+    pageSize,
+    keyword,
+    jlpt,
+  );
+}
+
+function fetchCatalogPage<T extends KanjiListResponse>(
+  path: string,
+  page: number,
+  pageSize: number,
+  keyword: string,
+  jlpt?: number,
+): Promise<T> {
   const params = new URLSearchParams({
     page: String(page),
     pageSize: String(pageSize),
@@ -71,7 +98,7 @@ export function fetchKanjiList(
   }
 
   return requestJson(
-    `/api/kanji?${params}`,
+    `${path}?${params}`,
     { method: "GET" },
     "Không thể tải danh sách Kanji.",
   );
@@ -125,5 +152,17 @@ export function deleteKanji(id: number): Promise<void> {
     `/api/kanji/${id}`,
     { method: "DELETE" },
     "Không thể xóa chữ Kanji.",
+  );
+}
+
+export function bulkUpdateKanjiMetadata(input: KanjiBulkMetadataInput) {
+  return requestJson<{ matchedCount: number }>(
+    "/api/kanji/bulk-metadata",
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    "Không thể cập nhật phân loại Kanji.",
   );
 }
