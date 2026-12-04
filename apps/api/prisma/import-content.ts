@@ -1,207 +1,52 @@
-import { KANJI_IMPORT_MAX_STROKES } from "@app/shared";
 import "dotenv/config";
-import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { z } from "zod";
 import { PrismaClient, type Prisma } from "../generated/prisma/client.js";
 
-const nonemptyText = z
-  .string()
-  .trim()
-  .min(1)
-  .refine((value) => !value.includes("\0"), {
-    message: "Text cannot contain a NUL character",
-  });
-const sourceIdSchema = nonemptyText.max(200);
-const jlptSchema = z.enum(["N1", "N2", "N3", "N4", "N5"]).nullable();
-const levels = { N1: 1, N2: 2, N3: 3, N4: 4, N5: 5 } as const;
-const distinct = (values: string[]) => new Set(values).size === values.length;
+import {
+  ImportLineError,
+  kinds,
+  key,
+  level,
+  readImportEntries,
+  toCandidate,
+  type Entry,
+  type Kind,
+} from "../src/modules/content-import/content-import-format.js";
+import { findContentConflicts } from "../src/modules/content-import/content-import-conflicts.js";
 
-const schemas = {
-  kanji: z.strictObject({
-    sourceId: sourceIdSchema,
-    character: nonemptyText.regex(/^\p{Script=Han}$/u),
-    strokeCount: z.int().positive().max(KANJI_IMPORT_MAX_STROKES).nullable(),
-    radical: nonemptyText.nullable(),
-    jlpt: jlptSchema,
-    grade: z.int().positive().max(32767).nullable(),
-  }),
-  vocabulary: z.strictObject({
-    sourceId: sourceIdSchema,
-    text: nonemptyText,
-    jlpt: jlptSchema,
-    readings: z
-      .array(z.strictObject({ kana: nonemptyText, isPrimary: z.boolean() }))
-      .min(1)
-      .refine((items) => items.filter((item) => item.isPrimary).length === 1, {
-        message: "Exactly one primary reading is required",
-      })
-      .refine((items) => distinct(items.map((item) => item.kana)), {
-        message: "Readings must be distinct",
-      }),
-    senses: z
-      .array(
-        z.strictObject({
-          partOfSpeech: z.array(nonemptyText),
-          glosses: z.array(nonemptyText).min(1),
-        }),
-      )
-      .min(1),
-  }),
-  grammar: z.strictObject({
-    sourceId: sourceIdSchema,
-    title: nonemptyText,
-    pattern: nonemptyText,
-    meaning: nonemptyText,
-    jlpt: jlptSchema,
-    examples: z.array(
-      z.strictObject({
-        japanese: nonemptyText,
-        reading: nonemptyText.nullable(),
-        vietnamese: nonemptyText,
-      }),
-    ),
-  }),
-  reading: z.strictObject({
-    sourceId: sourceIdSchema,
-    title: nonemptyText,
-    content: nonemptyText,
-    translation: nonemptyText.nullable(),
-    jlpt: jlptSchema,
-    questions: z.array(
-      z.strictObject({
-        question: nonemptyText,
-        options: z
-          .array(nonemptyText)
-          .length(4)
-          .refine(distinct, { message: "Options must be distinct" }),
-        correctIndex: z.int().min(0).max(3),
-      }),
-    ),
-  }),
-  flashcards: z.strictObject({
-    sourceId: sourceIdSchema,
-    name: nonemptyText,
-    description: nonemptyText.nullable(),
-    cards: z
-      .array(
-        z.strictObject({
-          sourceId: sourceIdSchema,
-          front: nonemptyText,
-          back: nonemptyText,
-        }),
-      )
-      .refine((items) => distinct(items.map((item) => item.sourceId)), {
-        message: "Card source IDs must be distinct within the deck",
-      }),
-  }),
-};
-
-const kinds = [
-  "kanji",
-  "vocabulary",
-  "grammar",
-  "reading",
-  "flashcards",
-] as const;
-type Kind = (typeof kinds)[number];
-type RecordFor<K extends Kind> = z.infer<(typeof schemas)[K]>;
-type Entry = {
-  [K in Kind]: { kind: K; record: RecordFor<K>; line: number };
-}[Kind];
 type Outcome = "imported" | "skipped" | "conflict";
-const maxLineBytes = 2 * 1024 * 1024;
 const batchSize = 25;
-
-async function* readLines(path: string) {
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let pending = Buffer.alloc(0);
-  let line = 0;
-
-  for await (const chunk of createReadStream(path)) {
-    const data = pending.length ? Buffer.concat([pending, chunk]) : chunk;
-    let start = 0;
-    for (
-      let end = data.indexOf(10);
-      end !== -1;
-      end = data.indexOf(10, start)
-    ) {
-      line++;
-      if (end - start > maxLineBytes)
-        throw new Error(`${path}:${line}: record exceeds 2 MiB`);
-      yield { line, raw: decoder.decode(data.subarray(start, end)) };
-      start = end + 1;
-    }
-    pending = data.subarray(start);
-    if (pending.length > maxLineBytes)
-      throw new Error(`${path}:${line + 1}: record exceeds 2 MiB`);
-  }
-  if (pending.length) yield { line: line + 1, raw: decoder.decode(pending) };
-}
 
 async function* readEntries(directory: string) {
   for (const kind of kinds) {
-    for await (const { line, raw } of readLines(
-      join(directory, `${kind}.ndjson`),
-    )) {
-      if (!raw.trim()) continue;
-      try {
-        const record = schemas[kind].parse(JSON.parse(raw));
-        yield { kind, record, line } as Entry;
-      } catch (error) {
-        if (error instanceof z.ZodError) {
-          const details = error.issues.map(
-            (issue) => `${issue.path.join(".") || "record"}: ${issue.message}`,
-          );
-          yield { kind, line, error: details.join("; ") };
-        } else if (error instanceof SyntaxError) {
-          yield { kind, line, error: "Invalid JSON" };
-        } else {
-          throw error;
-        }
+    try {
+      yield* readImportEntries(kind, join(directory, `${kind}.ndjson`));
+    } catch (error) {
+      if (error instanceof ImportLineError) {
+        throw new Error(`${kind}.ndjson:${error.line}: ${error.message}`, {
+          cause: error,
+        });
       }
+      throw error;
     }
   }
-}
-
-function level(value: z.infer<typeof jlptSchema>) {
-  return value === null ? null : levels[value];
-}
-
-function key(...parts: string[]) {
-  return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 }
 
 async function insert(
   tx: Prisma.TransactionClient,
   entry: Entry,
-): Promise<boolean> {
+): Promise<void> {
   switch (entry.kind) {
     case "kanji": {
       const { sourceId: _sourceId, jlpt, ...kanji } = entry.record;
-      if (
-        await tx.kanji.findUnique({
-          where: { character: kanji.character },
-          select: { id: true },
-        })
-      )
-        return false;
       await tx.kanji.create({ data: { ...kanji, jlpt: level(jlpt) } });
-      return true;
+      return;
     }
     case "vocabulary": {
       const { sourceId, text, jlpt, readings, senses } = entry.record;
       const externalId = `content-import:${key(sourceId)}`;
-      if (
-        await tx.word.findFirst({
-          where: { OR: [{ text }, { externalId }] },
-          select: { id: true },
-        })
-      )
-        return false;
       const numericLevel = level(jlpt);
       const characters = Array.from(
         new Intl.Segmenter("ja", { granularity: "grapheme" }).segment(text),
@@ -253,14 +98,10 @@ async function insert(
           },
         },
       });
-      return true;
+      return;
     }
     case "grammar": {
       const { title, pattern, meaning, jlpt, examples } = entry.record;
-      if (
-        await tx.grammar.findFirst({ where: { pattern }, select: { id: true } })
-      )
-        return false;
       await tx.grammar.create({
         data: {
           title,
@@ -276,17 +117,10 @@ async function insert(
           },
         },
       });
-      return true;
+      return;
     }
     case "reading": {
       const { title, content, translation, jlpt, questions } = entry.record;
-      if (
-        await tx.readingPassage.findFirst({
-          where: { title },
-          select: { id: true },
-        })
-      )
-        return false;
       await tx.readingPassage.create({
         data: {
           title,
@@ -301,18 +135,11 @@ async function insert(
           },
         },
       });
-      return true;
+      return;
     }
     case "flashcards": {
       const { sourceId, name, description, cards } = entry.record;
       const seedKey = `content-import:${key(sourceId)}`;
-      if (
-        await tx.flashcardDeck.findFirst({
-          where: { OR: [{ name, visibility: "SHARED" }, { seedKey }] },
-          select: { id: true },
-        })
-      )
-        return false;
       await tx.flashcardDeck.create({
         data: {
           visibility: "SHARED",
@@ -329,7 +156,7 @@ async function insert(
           },
         },
       });
-      return true;
+      return;
     }
   }
 }
@@ -343,15 +170,19 @@ async function processBatch(prisma: PrismaClient, entries: Entry[]) {
       for (const entry of entries) {
         const { kind, record } = entry;
         const receiptKey = { kind, sourceId: record.sourceId };
-        const digest = createHash("sha256")
-          .update(JSON.stringify(record))
-          .digest("hex");
+        const candidate = toCandidate(entry);
+        const { digest } = candidate;
         const receipt = await tx.contentImportReceipt.findUnique({
           where: { kind_sourceId: receiptKey },
         });
         if (receipt) {
           outcomes.push(receipt.digest === digest ? "skipped" : "conflict");
-        } else if (await insert(tx, entry)) {
+        } else if (
+          !(await findContentConflicts(tx, kind, [candidate])).has(
+            record.sourceId,
+          )
+        ) {
+          await insert(tx, entry);
           await tx.contentImportReceipt.create({
             data: { ...receiptKey, digest },
           });
