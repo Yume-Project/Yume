@@ -1,13 +1,24 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import type { WordListResponse, WordLookup } from "@app/shared";
+import {
+  invertWordJlpt,
+  type WordListResponse,
+  type WordLookup,
+} from "@app/shared";
 import Navbar from "../../../components/Navbar";
+import BulkJlptReview from "../../../components/BulkJlptReview";
+import BulkJlptToolbar from "../../../components/BulkJlptToolbar";
 import CatalogSearch from "../../../components/CatalogSearch";
 import WordListItem from "../components/WordListItem";
 import WordPreview from "../components/WordPreview";
 import ConfirmDialog from "../../kanji/components/ConfirmDialog";
 import { useAuth } from "../../../contexts/auth-context";
-import { fetchWordList, WORDS_PAGE_SIZE, deleteWord } from "../api";
+import {
+  fetchWordList,
+  WORDS_PAGE_SIZE,
+  deleteWord,
+  bulkUpdateWordJlpt,
+} from "../api";
 import "./WordsPage.css";
 import "./WordLookupPage.css";
 
@@ -27,6 +38,54 @@ function WordLookupPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0); // Dùng để trigger load lại data
+
+  const [bulkIds, setBulkIds] = useState<Set<number>>(new Set());
+  const [target, setTarget] = useState("");
+  const [review, setReview] = useState<{
+    items: { id: number; label: string; jlpt: number | null }[];
+    jlpt: number | null;
+  }>();
+  const [bulkError, setBulkError] = useState("");
+  const [bulkPending, setBulkPending] = useState(false);
+  const [bulkSuccess, setBulkSuccess] = useState("");
+  const submitting = useRef(false);
+  const isAdmin = user?.role === "ADMIN";
+
+  function clearSelection() {
+    setBulkIds(new Set());
+    setTarget("");
+    setReview(undefined);
+    setBulkError("");
+  }
+
+  function reload() {
+    clearSelection();
+    setRefreshKey((previous) => previous + 1);
+  }
+
+  async function confirmBulk() {
+    if (!isAdmin || !review || submitting.current || bulkError) return;
+    submitting.current = true;
+    setBulkPending(true);
+    setBulkSuccess("");
+    try {
+      const result = await bulkUpdateWordJlpt({
+        items: review.items.map(({ id, jlpt }) => ({ id, expectedJlpt: jlpt })),
+        jlpt: review.jlpt,
+      });
+      setBulkSuccess(`Đã cập nhật cấp độ JLPT cho ${result.matchedCount} mục.`);
+      reload();
+    } catch (error) {
+      setBulkError(
+        error instanceof Error
+          ? error.message
+          : "Không thể cập nhật cấp độ JLPT.",
+      );
+    } finally {
+      submitting.current = false;
+      setBulkPending(false);
+    }
+  }
 
   const requestKey = `${query}:${page}:${refreshKey}`;
   const isLoading = loadedKey !== requestKey;
@@ -58,11 +117,13 @@ function WordLookupPage() {
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    clearSelection();
     setPage(1);
     setQuery(input.trim());
   }
 
   function clearSearch() {
+    clearSelection();
     setInput("");
     setPage(1);
     setQuery("");
@@ -85,8 +146,7 @@ function WordLookupPage() {
     try {
       await deleteWord(pendingDelete.id);
       setPendingDelete(null);
-      // Tăng refreshKey để useEffect tự động gọi lại API lấy danh sách mới
-      setRefreshKey((prev) => prev + 1);
+      reload();
     } catch (err: unknown) {
       setDeleteError(err instanceof Error ? err.message : "Lỗi khi xóa.");
     } finally {
@@ -99,7 +159,10 @@ function WordLookupPage() {
     : 1;
 
   const selectedWord = data?.words.find((word) => word.id === selectedId);
-  const onDelete = user?.role === "ADMIN" ? handleDeleteClick : undefined;
+  const onDelete = isAdmin ? handleDeleteClick : undefined;
+  const selectedWords = data?.words.filter(({ id }) => bulkIds.has(id)) ?? [];
+  const canSelect =
+    isAdmin && !isLoading && !errorMessage && input.trim() === query;
 
   return (
     <div className="word-lookup-layout">
@@ -122,13 +185,39 @@ function WordLookupPage() {
           label="Từ khóa"
           placeholder="Ví dụ: 日本語, にほんご, tiếng Nhật"
           value={input}
-          onChange={setInput}
+          onChange={(value) => {
+            clearSelection();
+            setInput(value);
+          }}
           onClear={input || query ? clearSearch : undefined}
           onSubmit={handleSearch}
           submitLabel={isLoading ? "Đang tìm..." : "Tìm kiếm"}
           submitting={isLoading}
         />
 
+        {bulkSuccess && <p role="status">{bulkSuccess}</p>}
+        {canSelect && data && data.words.length > 0 && (
+          <BulkJlptToolbar
+            count={selectedWords.length}
+            pageCount={data.words.length}
+            target={target}
+            onSelectPage={(checked) =>
+              setBulkIds(new Set(checked ? data.words.map(({ id }) => id) : []))
+            }
+            onClear={clearSelection}
+            onTarget={setTarget}
+            onReview={() =>
+              setReview({
+                items: selectedWords.map(({ id, text, jlpt }) => ({
+                  id,
+                  label: text,
+                  jlpt: invertWordJlpt(jlpt),
+                })),
+                jlpt: target === "none" ? null : Number(target),
+              })
+            }
+          />
+        )}
         <section aria-label="Kết quả tra cứu" aria-busy={isLoading}>
           {isLoading ? (
             <div className="words-state" role="status">
@@ -154,6 +243,23 @@ function WordLookupPage() {
                 <ul className="word-lookup-list">
                   {data.words.map((word) => (
                     <li key={word.id}>
+                      {canSelect && (
+                        <label className="bulk-jlpt-checkbox">
+                          <input
+                            type="checkbox"
+                            aria-label={`Chọn từ ${word.text}`}
+                            checked={bulkIds.has(word.id)}
+                            onChange={() =>
+                              setBulkIds((previous) => {
+                                const next = new Set(previous);
+                                if (next.has(word.id)) next.delete(word.id);
+                                else next.add(word.id);
+                                return next;
+                              })
+                            }
+                          />
+                        </label>
+                      )}
                       <WordListItem
                         word={word}
                         selected={word.id === selectedId}
@@ -183,7 +289,10 @@ function WordLookupPage() {
             <nav className="words-pagination" aria-label="Phân trang từ vựng">
               <button
                 type="button"
-                onClick={() => setPage((current) => current - 1)}
+                onClick={() => {
+                  clearSelection();
+                  setPage((current) => current - 1);
+                }}
                 disabled={page <= 1}
               >
                 ← Trang trước
@@ -193,7 +302,10 @@ function WordLookupPage() {
               </span>
               <button
                 type="button"
-                onClick={() => setPage((current) => current + 1)}
+                onClick={() => {
+                  clearSelection();
+                  setPage((current) => current + 1);
+                }}
                 disabled={page >= totalPages}
               >
                 Trang sau →
@@ -203,6 +315,19 @@ function WordLookupPage() {
         </section>
       </main>
 
+      {isAdmin && review && (
+        <BulkJlptReview
+          {...review}
+          pending={bulkPending}
+          error={bulkError}
+          onCancel={() => {
+            if (bulkError) reload();
+            else setReview(undefined);
+          }}
+          onConfirm={() => void confirmBulk()}
+          onReload={reload}
+        />
+      )}
       {pendingDelete && (
         <ConfirmDialog
           title="Xóa từ vựng"

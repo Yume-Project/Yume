@@ -1,8 +1,8 @@
-import { useEffect, useRef } from "react";
-import type { GrammarListItem } from "@app/shared";
+import { useEffect, useId, useRef } from "react";
+import "./BulkJlpt.css";
 
 type Props = {
-  items: GrammarListItem[];
+  items: { id: number; label: string; jlpt: number | null }[];
   jlpt: number | null;
   pending: boolean;
   error: string;
@@ -15,7 +15,7 @@ function levelLabel(level: number | null) {
   return level === null ? "Chưa phân cấp JLPT" : `N${level}`;
 }
 
-export default function GrammarBulkReview({
+export default function BulkJlptReview({
   items,
   jlpt,
   pending,
@@ -24,6 +24,7 @@ export default function GrammarBulkReview({
   onConfirm,
   onReload,
 }: Props) {
+  const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -35,43 +36,43 @@ export default function GrammarBulkReview({
   return (
     <dialog
       ref={dialog}
-      className="grammar-bulk-dialog"
-      aria-labelledby="grammar-bulk-title"
+      className="bulk-jlpt-dialog"
+      aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
         if (!pending) onCancel();
       }}
     >
-      <h2 id="grammar-bulk-title">Xác nhận cập nhật JLPT</h2>
+      <h2 id={titleId}>Xác nhận cập nhật JLPT</h2>
       <p>
         {items.length} mục sẽ được cập nhật thành{" "}
         <strong>{levelLabel(jlpt)}</strong>.
       </p>
       <ul>
-        {items.map(({ id, pattern, jlpt: current }) => (
+        {items.map(({ id, label, jlpt: current }) => (
           <li key={id}>
-            <span lang="ja">{pattern}</span> · {levelLabel(current)}
+            <span lang="ja">{label}</span> · {levelLabel(current)}
           </li>
         ))}
       </ul>
       {error && (
-        <p role="alert" className="grammar-error">
+        <p role="alert" className="bulk-jlpt-error">
           {error}
         </p>
       )}
-      <div className="grammar-bulk-toolbar">
+      <div className="bulk-jlpt-toolbar">
         <button
           type="button"
           autoFocus
           disabled={pending}
-          className="grammar-lookup-action"
+          className="bulk-jlpt-action"
           onClick={onCancel}
         >
           Hủy
         </button>
         <button
           type="button"
-          className="grammar-lookup-action grammar-lookup-action--primary"
+          className="bulk-jlpt-action bulk-jlpt-action--primary"
           disabled={pending}
           onClick={error ? onReload : onConfirm}
         >

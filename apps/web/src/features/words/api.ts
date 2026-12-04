@@ -1,22 +1,24 @@
 import type {
+  BulkJlptInput,
   ErrorResponse,
   WordDetailResponse,
   WordListResponse,
   CreateWordInput,
 } from "@app/shared";
 
-export const WORDS_PAGE_SIZE = 20;
+export { BULK_JLPT_LIMIT as WORDS_PAGE_SIZE } from "@app/shared";
 export const CONNECTION_ERROR = "Lỗi kết nối!";
 
 async function requestJson<T>(
   url: string,
   fallbackMessage: string,
+  init?: RequestInit,
 ): Promise<T> {
   let response: Response;
 
   try {
     response = await fetch(url, {
-      method: "GET",
+      ...init,
       credentials: "include",
     });
   } catch {
@@ -101,4 +103,16 @@ export async function deleteWord(id: number): Promise<void> {
     const errorData = await response.json().catch(() => null);
     throw new Error(errorData?.error?.message || "Xóa từ vựng thất bại.");
   }
+}
+
+export function bulkUpdateWordJlpt(input: BulkJlptInput) {
+  return requestJson<{ matchedCount: number }>(
+    "/api/words/bulk-jlpt",
+    "Không thể cập nhật cấp độ JLPT.",
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+  );
 }

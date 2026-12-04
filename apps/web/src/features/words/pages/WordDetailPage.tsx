@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import type { WordLookup } from "@app/shared";
+import { invertWordJlpt, type WordLookup } from "@app/shared";
 import Navbar from "../../../components/Navbar";
 import { useAuth } from "../../../contexts/auth-context";
 import ConfirmDialog from "../../kanji/components/ConfirmDialog";
@@ -19,7 +19,7 @@ function getJlptLabel(jlpt: number | null) {
   ) {
     return NOT_UPDATED_MESSAGE;
   }
-  return `N${6 - jlpt}`;
+  return `N${invertWordJlpt(jlpt)}`;
 }
 
 function WordDetailPage() {

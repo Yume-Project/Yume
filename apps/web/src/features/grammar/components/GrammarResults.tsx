@@ -47,7 +47,7 @@ export default function GrammarResults({
           {items.map((item) => (
             <li key={item.id}>
               {bulkSelection && (
-                <label className="grammar-bulk-checkbox">
+                <label className="bulk-jlpt-checkbox">
                   <input
                     type="checkbox"
                     aria-label={`Chọn mẫu ${item.pattern}`}

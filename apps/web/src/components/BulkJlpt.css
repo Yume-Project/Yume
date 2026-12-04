@@ -1,0 +1,75 @@
+.bulk-jlpt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+
+.bulk-jlpt-toolbar label,
+.bulk-jlpt-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.bulk-jlpt-toolbar input,
+.bulk-jlpt-checkbox input {
+  accent-color: #075bb1;
+}
+
+.bulk-jlpt-checkbox {
+  padding: 0.35rem;
+}
+
+.bulk-jlpt-toolbar select {
+  padding: 0.5rem;
+  color: inherit;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+}
+
+.bulk-jlpt-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 1.25rem;
+  color: #10233d;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+}
+
+.bulk-jlpt-dialog::backdrop {
+  background: rgb(16 35 61 / 45%);
+}
+
+.bulk-jlpt-dialog ul {
+  max-height: 14rem;
+  overflow: auto;
+}
+
+.bulk-jlpt-action {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+  background: white;
+  color: #10233d;
+  cursor: pointer;
+  font: inherit;
+}
+
+.bulk-jlpt-action--primary {
+  background: #075bb1;
+  border-color: #075bb1;
+  color: white;
+}
+
+.bulk-jlpt-action:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.bulk-jlpt-error {
+  color: #a12536;
+}
