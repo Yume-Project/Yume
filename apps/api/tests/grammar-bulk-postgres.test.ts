@@ -102,3 +102,134 @@ describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
     });
   },
 );
+
+describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
+  "Grammar quality filters on PostgreSQL",
+  () => {
+    it("detects legacy blanks and exact duplicate patterns with stable paging", async () => {
+      const { prisma } = await import("../src/lib/prisma.js");
+      const { listAdminGrammars } =
+        await import("../src/modules/grammar/grammar.service.js");
+      const prefix = randomUUID();
+      const translated = {
+        japanese: "日本語",
+        english: "Tiếng Nhật",
+        position: 1,
+      };
+      try {
+        const [missingExample, missingTranslation, peer, nearMatch, blank] =
+          await prisma.$transaction([
+            prisma.grammar.create({
+              data: {
+                title: prefix + "missing",
+                pattern: prefix + "A",
+                meaning: " \t\n\u3000",
+                jlpt: 5,
+              },
+            }),
+            prisma.grammar.create({
+              data: {
+                title: prefix + "translation",
+                pattern: prefix + "A",
+                meaning: "Có nghĩa",
+                jlpt: 4,
+                examples: {
+                  create: [
+                    translated,
+                    { japanese: "例", english: " \t\u3000", position: 2 },
+                  ],
+                },
+              },
+            }),
+            prisma.grammar.create({
+              data: {
+                title: prefix + "peer",
+                pattern: prefix + "A",
+                meaning: "Có nghĩa",
+                jlpt: null,
+                examples: { create: translated },
+              },
+            }),
+            prisma.grammar.create({
+              data: {
+                title: prefix + "near",
+                pattern: prefix + "a",
+                meaning: "Có nghĩa",
+                jlpt: 4,
+                examples: { create: translated },
+              },
+            }),
+            prisma.grammar.create({
+              data: {
+                title: prefix + "blank",
+                pattern: "",
+                meaning: "",
+                jlpt: null,
+              },
+            }),
+          ]);
+
+        const query = { keyword: prefix, page: 1, pageSize: 20 };
+        const cases = [
+          ["missing-explanation", [missingExample.id, blank.id]],
+          ["missing-examples", [missingExample.id, blank.id]],
+          ["missing-example-translation", [missingTranslation.id]],
+          [
+            "duplicate-pattern",
+            [missingExample.id, missingTranslation.id, peer.id],
+          ],
+        ] as const;
+        for (const [quality, ids] of cases) {
+          const result = await listAdminGrammars({ ...query, quality });
+          expect(result.grammars.map(({ id }) => id)).toEqual(ids);
+          expect(result.total).toBe(ids.length);
+        }
+
+        const narrowed = await listAdminGrammars({
+          ...query,
+          quality: "duplicate-pattern",
+          keyword: missingTranslation.title,
+          jlpt: 4,
+        });
+        expect(narrowed.grammars.map(({ id }) => id)).toEqual([
+          missingTranslation.id,
+        ]);
+        expect(
+          (
+            await listAdminGrammars({
+              ...query,
+              quality: "duplicate-pattern",
+              keyword: nearMatch.title,
+            })
+          ).total,
+        ).toBe(0);
+        expect(
+          await listAdminGrammars({
+            ...query,
+            quality: "duplicate-pattern",
+            page: 4,
+            pageSize: 1,
+          }),
+        ).toEqual({ total: 3, page: 4, pageSize: 1, grammars: [] });
+        expect(
+          (
+            await listAdminGrammars({
+              ...query,
+              quality: "duplicate-pattern",
+              page: 2,
+              pageSize: 1,
+            })
+          ).grammars.map(({ id }) => id),
+        ).toEqual([missingTranslation.id]);
+      } finally {
+        try {
+          await prisma.grammar.deleteMany({
+            where: { title: { startsWith: prefix } },
+          });
+        } finally {
+          await prisma.$disconnect();
+        }
+      }
+    });
+  },
+);

@@ -4,13 +4,13 @@ import {
   bulkUpdateGrammarJlptHandler,
   getAdminGrammarByIdHandler,
   deleteGrammarHandler,
-  getGrammarList,
+  getAdminGrammarList,
   updateGrammarHandler,
 } from "./grammar.controller.js";
 
 const router = Router();
 
-router.get("/", requireRole("ADMIN"), getGrammarList);
+router.get("/", requireRole("ADMIN"), getAdminGrammarList);
 router.get("/:id", requireRole("ADMIN"), getAdminGrammarByIdHandler);
 router.patch("/bulk-jlpt", requireRole("ADMIN"), bulkUpdateGrammarJlptHandler);
 router.patch("/:id", requireRole("ADMIN"), updateGrammarHandler);

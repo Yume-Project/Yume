@@ -14,6 +14,7 @@ const {
   deleteMock,
   sessionFindFirstMock,
   transactionMock,
+  queryRawMock,
 } = vi.hoisted(() => ({
   findManyMock: vi.fn(),
   findUniqueMock: vi.fn(),
@@ -23,6 +24,7 @@ const {
   deleteMock: vi.fn(),
   sessionFindFirstMock: vi.fn(),
   transactionMock: vi.fn(),
+  queryRawMock: vi.fn(),
 }));
 
 vi.mock("../../lib/prisma.js", () => ({
@@ -42,6 +44,7 @@ vi.mock("../../lib/prisma.js", () => ({
     },
     session: { findFirst: sessionFindFirstMock },
     $transaction: transactionMock,
+    $queryRaw: queryRawMock,
   },
 }));
 
@@ -1279,5 +1282,61 @@ describe("PATCH /api/admin/grammar/bulk-jlpt", () => {
       where: { OR: [{ id: 1, jlpt: 5 }] },
       data: { jlpt: null },
     });
+  });
+});
+
+describe("Grammar quality filters", () => {
+  const route = "/api/admin/grammar";
+  const admin = { id: 1, role: "ADMIN" } as const;
+
+  it("requires an administrator before running a quality query", async () => {
+    await request(makeApp())
+      .get(route)
+      .query({ quality: "missing-examples" })
+      .expect(401);
+    await request(makeApp({ id: 2, role: "USER" }))
+      .get(route)
+      .query({ quality: "missing-examples" })
+      .expect(403);
+  });
+
+  it("validates the quality value and returns the existing paginated shape", async () => {
+    await request(makeApp(admin))
+      .get(route)
+      .query({ quality: "unknown" })
+      .expect(400);
+    queryRawMock.mockResolvedValueOnce([
+      { grammars: sampleGrammars, total: 21 },
+    ]);
+    await request(makeApp(admin))
+      .get(route)
+      .query({
+        quality: "missing-example-translation",
+        keyword: "例",
+        jlpt: 5,
+        page: 2,
+      })
+      .expect(200, {
+        grammars: sampleGrammars,
+        total: 21,
+        page: 2,
+        pageSize: 20,
+      });
+  });
+
+  it("does not apply quality filters through the public route", async () => {
+    queryRawMock.mockClear();
+    findManyMock.mockResolvedValueOnce(sampleGrammars);
+    countMock.mockResolvedValueOnce(1);
+    transactionMock.mockImplementationOnce((queries) => Promise.all(queries));
+    await request(makeApp())
+      .get("/api/grammar?quality=missing-examples")
+      .expect(200, {
+        grammars: sampleGrammars,
+        total: 1,
+        page: 1,
+        pageSize: 20,
+      });
+    expect(queryRawMock).not.toHaveBeenCalled();
   });
 });

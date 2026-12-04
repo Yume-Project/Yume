@@ -30,6 +30,20 @@ export const grammarListQuerySchema = z.object({
 
 export type GrammarListQuery = z.infer<typeof grammarListQuerySchema>;
 
+export const grammarQualityFilterSchema = z.enum([
+  "missing-explanation",
+  "missing-examples",
+  "missing-example-translation",
+  "duplicate-pattern",
+]);
+
+export const grammarAdminListQuerySchema = grammarListQuerySchema.extend({
+  quality: grammarQualityFilterSchema.optional(),
+});
+
+export type GrammarQualityFilter = z.infer<typeof grammarQualityFilterSchema>;
+export type GrammarAdminListQuery = z.infer<typeof grammarAdminListQuerySchema>;
+
 export type GrammarListItem = {
   id: number;
   title: string;

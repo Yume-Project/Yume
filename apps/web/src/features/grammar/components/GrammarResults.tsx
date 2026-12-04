@@ -26,11 +26,17 @@ export default function GrammarResults({
     queryFn: () => fetchGrammarExamples(selected.id),
     retry: false,
   });
+  const sentences = examples.data?.examples;
+  const example =
+    listState.quality === "missing-example-translation"
+      ? (sentences?.find(({ vietnamese }) => !vietnamese.trim()) ??
+        sentences?.[0])
+      : sentences?.[0];
   const preview = (
     <GrammarPreview
       grammar={selected}
       listState={{ ...listState, selectedId: selected.id }}
-      example={examples.data?.examples[0]}
+      example={example}
       isLoading={examples.isPending}
       error={examples.error?.message}
       onDelete={onDelete}

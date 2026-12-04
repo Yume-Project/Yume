@@ -55,7 +55,12 @@ export default function GrammarPreview({
         ) : example ? (
           <figure className="grammar-lookup-example">
             <blockquote lang="ja">{example.japanese}</blockquote>
-            <figcaption>{example.vietnamese}</figcaption>
+            <figcaption>
+              {listState.quality === "missing-example-translation" &&
+              !example.vietnamese.trim()
+                ? "Chưa có bản dịch tiếng Việt."
+                : example.vietnamese}
+            </figcaption>
           </figure>
         ) : (
           <p className="grammar-note">Chưa có ví dụ cho mẫu ngữ pháp này.</p>
@@ -63,7 +68,12 @@ export default function GrammarPreview({
       </section>
       <section className="grammar-lookup-meaning">
         <h3>Ý nghĩa</h3>
-        <p>{grammar.meaning}</p>
+        <p>
+          {listState.quality === "missing-explanation" &&
+          !grammar.meaning.trim()
+            ? "Chưa có giải thích."
+            : grammar.meaning}
+        </p>
       </section>
       {onDelete && (
         <div

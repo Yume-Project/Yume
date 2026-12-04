@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import {
+  grammarAdminListQuerySchema,
   grammarBulkJlptInputSchema,
   grammarCreateInputSchema,
   grammarIdParamSchema,
@@ -14,6 +15,7 @@ import {
   getAdminGrammarById,
   getGrammarById,
   getGrammarExamples,
+  listAdminGrammars,
   listGrammars,
   updateGrammar,
 } from "./grammar.service.js";
@@ -48,6 +50,16 @@ export const getGrammarList: RequestHandler = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+export const getAdminGrammarList: RequestHandler = async (req, res) => {
+  const result = grammarAdminListQuerySchema.safeParse(req.query);
+  if (!result.success) {
+    throw badRequest(
+      result.error.issues.map(({ message }) => message).join(", "),
+    );
+  }
+  res.json(await listAdminGrammars(result.data));
 };
 
 export const getGrammarByIdHandler: RequestHandler = async (req, res, next) => {

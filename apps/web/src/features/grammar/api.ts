@@ -7,6 +7,7 @@ import type {
   GrammarDetailResponse,
   GrammarExamplesResponse,
   GrammarListResponse,
+  GrammarQualityFilter,
   GrammarUpdateInput,
 } from "@app/shared";
 
@@ -25,6 +26,7 @@ export async function fetchGrammarList(
   pageSize: number,
   keyword?: string,
   jlpt?: number,
+  quality?: GrammarQualityFilter,
 ): Promise<GrammarListResponse> {
   const params = new URLSearchParams({
     page: String(page),
@@ -32,11 +34,13 @@ export async function fetchGrammarList(
   });
   if (keyword?.trim()) params.set("keyword", keyword.trim());
   if (jlpt) params.set("jlpt", String(jlpt));
+  if (quality) params.set("quality", quality);
+  const path = quality ? "/api/admin/grammar" : "/api/grammar";
 
   let response: Response;
 
   try {
-    response = await fetch(`/api/grammar?${params}`, {
+    response = await fetch(`${path}?${params}`, {
       credentials: "include",
     });
   } catch {
