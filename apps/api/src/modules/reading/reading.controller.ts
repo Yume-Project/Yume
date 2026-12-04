@@ -1,7 +1,13 @@
 import type { RequestHandler } from "express";
 import { badRequest, notFound } from "../../errors.js";
-import { readingInputSchema } from "@app/shared";
 import {
+  bulkJlptInputSchema,
+  readingAdminListQuerySchema,
+  readingInputSchema,
+} from "@app/shared";
+import {
+  bulkUpdateReadingJlpt,
+  listAdminReadingPassages,
   getReadingPassageById,
   getReadingPassageForEdit,
   listReadingPassages,
@@ -203,4 +209,25 @@ export const deleteReadingHandler: RequestHandler = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+export const getAdminReadingPassageList: RequestHandler = async (req, res) => {
+  res.json(
+    await listAdminReadingPassages(
+      readingAdminListQuerySchema.parse(req.query),
+    ),
+  );
+};
+
+export const bulkUpdateReadingJlptHandler: RequestHandler = async (
+  req,
+  res,
+) => {
+  const result = bulkJlptInputSchema.safeParse(req.body);
+  if (!result.success) {
+    throw badRequest(
+      "Chọn từ 1 đến 20 bài đọc khác nhau và một cấp độ JLPT hợp lệ.",
+    );
+  }
+  res.json(await bulkUpdateReadingJlpt(result.data));
 };

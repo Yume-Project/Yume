@@ -1,6 +1,19 @@
 import { prisma } from "../../lib/prisma.js";
-import { badRequest, notFound } from "../../errors.js";
-import type { ReadingInput } from "@app/shared";
+import { badRequest, conflict, notFound } from "../../errors.js";
+import {
+  BULK_JLPT_LIMIT,
+  type BulkJlptInput,
+  type ReadingAdminListQuery,
+  type ReadingInput,
+} from "@app/shared";
+import type { Prisma } from "../../../generated/prisma/client.js";
+
+const readingListSelect = { id: true, title: true, jlpt: true } as const;
+const readingListOrder: Prisma.ReadingPassageOrderByWithRelationInput[] = [
+  { jlpt: "asc" },
+  { title: "asc" },
+  { id: "asc" },
+];
 
 function makeReadingExcerpt(content: string) {
   const text = content.trim().replace(/\s+/gu, " ");
@@ -11,21 +24,63 @@ function makeReadingExcerpt(content: string) {
 export async function listReadingPassages(includeExcerpt = false) {
   const passages = await prisma.readingPassage.findMany({
     select: {
-      id: true,
-      title: true,
-      jlpt: true,
+      ...readingListSelect,
       ...(includeExcerpt && { content: true }),
     },
-    orderBy: [{ jlpt: "asc" }, { title: "asc" }, { id: "asc" }],
+    orderBy: readingListOrder,
   });
   return {
-    passages: includeExcerpt
-      ? passages.map(({ content, ...passage }) => ({
-          ...passage,
-          excerpt: makeReadingExcerpt(content),
-        }))
-      : passages,
+    passages: includeExcerpt ? passages.map(withExcerpt) : passages,
   };
+}
+
+function withExcerpt({
+  content,
+  ...passage
+}: {
+  content: string;
+  id: number;
+  title: string;
+  jlpt: number | null;
+}) {
+  return { ...passage, excerpt: makeReadingExcerpt(content) };
+}
+
+export async function listAdminReadingPassages({
+  page,
+  jlpt,
+}: ReadingAdminListQuery) {
+  const pageSize = BULK_JLPT_LIMIT;
+  const where = jlpt === undefined ? {} : { jlpt };
+  const [passages, total] = await prisma.$transaction([
+    prisma.readingPassage.findMany({
+      where,
+      select: { ...readingListSelect, content: true },
+      orderBy: readingListOrder,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.readingPassage.count({ where }),
+  ]);
+
+  return { passages: passages.map(withExcerpt), total, page, pageSize };
+}
+
+export async function bulkUpdateReadingJlpt({ items, jlpt }: BulkJlptInput) {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.readingPassage.updateMany({
+      where: {
+        OR: items.map(({ id, expectedJlpt }) => ({ id, jlpt: expectedJlpt })),
+      },
+      data: { jlpt },
+    });
+    if (count !== items.length) {
+      throw conflict(
+        "Danh sách đã thay đổi. Vui lòng tải lại và kiểm tra các mục đã chọn.",
+      );
+    }
+    return { matchedCount: count };
+  });
 }
 
 export async function getReadingPassageById(id: number) {

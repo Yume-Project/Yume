@@ -4,12 +4,24 @@ import type { ReadingListResponse } from "../api";
 export default function ReadingCatalogCard({
   passage,
   onDelete,
+  bulkSelection,
 }: {
   passage: ReadingListResponse["passages"][number];
+  bulkSelection?: { checked: boolean; onToggle: () => void };
   onDelete?: () => void;
 }) {
   return (
     <article className="reading-card">
+      {bulkSelection && (
+        <label className="bulk-jlpt-checkbox">
+          <input
+            type="checkbox"
+            aria-label={`Chọn bài ${passage.title}`}
+            checked={bulkSelection.checked}
+            onChange={bulkSelection.onToggle}
+          />
+        </label>
+      )}
       <header className="reading-card-top">
         <h2 lang="ja">{passage.title}</h2>
         <span className="reading-level">

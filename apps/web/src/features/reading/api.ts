@@ -1,4 +1,4 @@
-import type { ReadingInput } from "@app/shared";
+import type { BulkJlptInput, ReadingInput } from "@app/shared";
 
 export interface ReadingPassage {
   id: number;
@@ -104,12 +104,55 @@ async function getApiErrorMessage(
  * Lấy danh sách bài đọc.
  * GET /api/reading?includeExcerpt=true
  */
-export async function fetchReadingList(): Promise<ReadingListResponse> {
+export function fetchReadingList(): Promise<ReadingListResponse> {
+  return requestReadingCatalog(
+    "/api/reading?includeExcerpt=true",
+    "Không thể tải danh sách bài đọc.",
+  );
+}
+
+export interface ReadingAdminListResponse extends ReadingListResponse {
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export function fetchAdminReadingList(
+  page: number,
+  jlpt: number | null,
+): Promise<ReadingAdminListResponse> {
+  const params = new URLSearchParams({ page: String(page) });
+  if (jlpt !== null) params.set("jlpt", String(jlpt));
+  return requestReadingCatalog(
+    `/api/reading/admin-list?${params}`,
+    "Không thể tải danh sách bài đọc.",
+  );
+}
+
+export function bulkUpdateReadingJlpt(
+  input: BulkJlptInput,
+): Promise<{ matchedCount: number }> {
+  return requestReadingCatalog(
+    "/api/reading/bulk-jlpt",
+    "Không thể cập nhật cấp độ JLPT.",
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+async function requestReadingCatalog<T>(
+  url: string,
+  fallback: string,
+  init?: RequestInit,
+): Promise<T> {
   let response: Response;
 
   try {
-    response = await fetch("/api/reading?includeExcerpt=true", {
-      method: "GET",
+    response = await fetch(url, {
+      ...init,
       credentials: "include",
     });
   } catch {
@@ -117,12 +160,10 @@ export async function fetchReadingList(): Promise<ReadingListResponse> {
   }
 
   if (!response.ok) {
-    throw new Error(
-      await getApiErrorMessage(response, "Không thể tải danh sách bài đọc."),
-    );
+    throw new Error(await getApiErrorMessage(response, fallback));
   }
 
-  return (await response.json()) as ReadingListResponse;
+  return (await response.json()) as T;
 }
 
 /**
