@@ -172,3 +172,26 @@ export function bulkUpdateKanjiMetadata(input: KanjiBulkMetadataInput) {
     "Không thể cập nhật phân loại Kanji.",
   );
 }
+
+export function previewKanjiDeletion(ids: number[]) {
+  return requestJson<import("@app/shared").KanjiBulkDeletePreview>(
+    "/api/kanji/bulk-delete/preview",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids }),
+    },
+    "Không thể xem trước thao tác xóa.",
+  );
+}
+export function applyKanjiDeletion(ids: number[], token: string) {
+  return requestJson<{ deletedCount: number }>(
+    "/api/kanji/bulk-delete/apply",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids, token }),
+    },
+    "Không thể xóa Kanji. Vui lòng xem trước lại.",
+  );
+}
