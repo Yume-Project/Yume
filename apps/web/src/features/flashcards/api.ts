@@ -171,3 +171,31 @@ export async function deleteFlashcard(
     "Không thể xóa flashcard.",
   );
 }
+
+export function fetchSharedDeckDeletionCatalog(
+  keyword: string,
+  page: number,
+  quality?: FlashcardQualityFilter,
+) {
+  const params = new URLSearchParams({ keyword, page: String(page) });
+  if (quality) params.set("quality", quality);
+  return flashcardRequest<FlashcardQualityListResponse>(
+    `/api/flashcards/decks/bulk-delete/catalog?${params}`,
+    { method: "GET" },
+    "Không thể tải bộ dùng chung.",
+  );
+}
+export function previewSharedDeckDeletion(ids: number[]) {
+  return flashcardRequest<import("@app/shared").SharedDeckDeletePreview>(
+    "/api/flashcards/decks/bulk-delete/preview",
+    { method: "POST", body: JSON.stringify({ ids }) },
+    "Không thể xem trước thao tác xóa.",
+  );
+}
+export function applySharedDeckDeletion(ids: number[], token: string) {
+  return flashcardRequest<{ deletedCount: number }>(
+    "/api/flashcards/decks/bulk-delete/apply",
+    { method: "POST", body: JSON.stringify({ ids, token }) },
+    "Không thể xóa bộ dùng chung.",
+  );
+}

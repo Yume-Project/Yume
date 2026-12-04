@@ -110,3 +110,21 @@ export type FlashcardCardCreateInput = z.input<
 export type FlashcardCardUpdateInput = z.input<
   typeof flashcardCardUpdateInputSchema
 >;
+
+export const sharedDeckDeleteSelectionSchema = z.object({
+  ids: z
+    .array(z.number().int().positive().max(2147483647))
+    .min(1)
+    .max(20)
+    .refine((ids) => new Set(ids).size === ids.length, "Mã bộ thẻ bị trùng"),
+});
+export const sharedDeckDeleteApplySchema =
+  sharedDeckDeleteSelectionSchema.extend({ token: z.string().min(1).max(256) });
+export const sharedDeckDeleteCatalogSchema = flashcardQualityQuerySchema.extend(
+  { quality: flashcardQualityFilterSchema.optional() },
+);
+export type SharedDeckDeletePreview = {
+  token: string;
+  items: { id: number; name: string; cardCount: number }[];
+  cardCount: number;
+};

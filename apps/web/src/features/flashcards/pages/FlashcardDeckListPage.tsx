@@ -1,3 +1,4 @@
+import SharedDeckDeletionCatalog from "../components/SharedDeckDeletionCatalog";
 import {
   skipToken,
   useQuery,
@@ -99,7 +100,7 @@ function FlashcardDeckListPage() {
           label="Tìm kiếm bộ flashcard"
           placeholder="Tìm theo tên hoặc mô tả bộ thẻ"
           value={searchText}
-          maxLength={activeQuality ? 120 : undefined}
+          maxLength={isAdmin ? 120 : undefined}
           onChange={setSearchText}
           onClear={
             searchText || keyword
@@ -127,6 +128,13 @@ function FlashcardDeckListPage() {
               setQuality(next);
               setPage(1);
             }}
+          />
+        )}
+        {isAdmin && (
+          <SharedDeckDeletionCatalog
+            key={`${user.id}:${searchText}:${keyword}:${activeQuality ?? ""}`}
+            keyword={keyword}
+            quality={activeQuality}
           />
         )}
         <FlashcardDeckListView
