@@ -11,6 +11,8 @@ export const wordQualityFilterSchema = z.enum([
   "unclassified-jlpt",
   "missing-vietnamese-gloss",
   "missing-reading",
+  "invalid-primary-reading",
+  "duplicate-spelling",
 ]);
 
 export const wordQualityQuerySchema = wordListQuerySchema
@@ -41,6 +43,7 @@ export type WordLookup = {
   jlpt: number | null;
   kana: string | null;
   romaji: string | null;
+  primaryReadingReview?: { markedCount: number; hasBlankPrimary: boolean };
   senses: {
     position: number;
     partOfSpeech: string[];

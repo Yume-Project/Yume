@@ -5,6 +5,7 @@ import {
   type WordQualityQuery,
   type BulkJlptInput,
   type WordListQuery,
+  type WordLookup,
   type CreateWordInput,
 } from "@app/shared";
 import { toRomaji } from "wanakana";
@@ -54,19 +55,6 @@ const wordSelect = {
 
 type WordRecord = Prisma.WordGetPayload<{ select: typeof wordSelect }>;
 
-export type WordLookup = {
-  id: number;
-  text: string;
-  jlpt: number | null;
-  kana: string | null;
-  romaji: string | null;
-  senses: {
-    position: number;
-    partOfSpeech: string[];
-    meanings: string[];
-  }[];
-};
-
 function toWordLookup(word: WordRecord): WordLookup {
   const kana = word.readings[0]?.kana ?? null;
 
@@ -98,12 +86,95 @@ const wordQualityConditions = {
   "missing-reading": {
     readings: { none: { kana: { not: "" } } },
   },
-} satisfies Record<WordQualityFilter, Prisma.WordWhereInput>;
+} satisfies Record<
+  Exclude<WordQualityFilter, "invalid-primary-reading" | "duplicate-spelling">,
+  Prisma.WordWhereInput
+>;
 
-export function listWordsByQuality({ quality, q, page }: WordQualityQuery) {
+export function listWordsByQuality(query: WordQualityQuery) {
+  const { quality, q, page } = query;
+  if (
+    quality === "invalid-primary-reading" ||
+    quality === "duplicate-spelling"
+  ) {
+    return listWordReviewCandidates(q, page, quality);
+  }
   return queryWords(
     { q, page, pageSize: BULK_JLPT_LIMIT },
     wordQualityConditions[quality],
+  );
+}
+
+async function listWordReviewCandidates(
+  q: string,
+  page: number,
+  quality: "invalid-primary-reading" | "duplicate-spelling",
+) {
+  const pageSize = BULK_JLPT_LIMIT;
+  const pattern = `%${q}%`;
+  // Match the public catalog's three search fields and case-insensitive contains semantics.
+  const search = q
+    ? Prisma.sql`AND (
+    word.text ILIKE ${pattern}
+    OR EXISTS (SELECT 1 FROM readings r WHERE r."wordId" = word.id AND r.kana ILIKE ${pattern})
+    OR EXISTS (
+      SELECT 1 FROM senses s JOIN glosses g ON g."senseId" = s.id
+      WHERE s."wordId" = word.id AND g.lang = 'vi' AND g.text ILIKE ${pattern}
+    )
+  )`
+    : Prisma.empty;
+
+  const candidate =
+    quality === "duplicate-spelling"
+      ? Prisma.sql`word.text <> '' AND EXISTS (
+        SELECT 1 FROM words peer WHERE peer.text = word.text AND peer.id <> word.id
+      )`
+      : Prisma.sql`EXISTS (
+        SELECT 1 FROM readings r WHERE r."wordId" = word.id
+        GROUP BY r."wordId"
+        HAVING count(*) FILTER (WHERE r.kana <> '') > 0
+          AND (
+            count(*) FILTER (WHERE r."isPrimary") <> 1
+            OR count(*) FILTER (WHERE r."isPrimary" AND r.kana <> '') <> 1
+          )
+      )`;
+
+  return prisma.$transaction(
+    async (tx) => {
+      const [result] = await tx.$queryRaw<{ ids: number[]; total: number }[]>`
+      WITH matches AS (
+        SELECT word.id, word.text
+        FROM words word
+        WHERE ${candidate} ${search}
+      )
+      SELECT count(*)::integer AS total, ARRAY(
+        SELECT id FROM matches ORDER BY text ASC, id ASC
+        LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
+      ) AS ids
+      FROM matches
+    `;
+      const rows = await tx.word.findMany({
+        where: { id: { in: result.ids } },
+        orderBy: [{ text: "asc" }, { id: "asc" }],
+        select: wordSelect,
+      });
+
+      const words = rows.map((row) => {
+        const word = toWordLookup(row);
+        if (quality !== "invalid-primary-reading") return word;
+        const marked = row.readings.filter(({ isPrimary }) => isPrimary);
+        return {
+          ...word,
+          primaryReadingReview: {
+            markedCount: marked.length,
+            hasBlankPrimary: marked.some(({ kana }) => kana === ""),
+          },
+        };
+      });
+
+      return { words, total: result.total, page, pageSize };
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
   );
 }
 

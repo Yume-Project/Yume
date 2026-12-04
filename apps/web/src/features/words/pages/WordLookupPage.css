@@ -329,3 +329,9 @@
   outline: 2px solid #075bb1;
   outline-offset: 2px;
 }
+
+.word-quality-indicator {
+  margin: 0.25rem 0.5rem;
+  color: #854d0e;
+  font-size: 0.875rem;
+}
