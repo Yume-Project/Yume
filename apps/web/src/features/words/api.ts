@@ -129,3 +129,26 @@ export function bulkUpdateWordJlpt(input: BulkJlptInput) {
     },
   );
 }
+
+export function previewWordDeletion(ids: number[]) {
+  return requestJson<import("@app/shared").WordBulkDeletePreview>(
+    "/api/words/bulk-delete/preview",
+    "Không thể xem trước thao tác xóa.",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids }),
+    },
+  );
+}
+export function applyWordDeletion(ids: number[], token: string) {
+  return requestJson<{ deletedCount: number }>(
+    "/api/words/bulk-delete/apply",
+    "Không thể xóa từ vựng.",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids, token }),
+    },
+  );
+}

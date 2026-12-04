@@ -96,3 +96,27 @@ export type CreateWordInput = z.infer<typeof createWordSchema>;
 export function invertWordJlpt(level: number | null): number | null {
   return level === null ? null : 6 - level;
 }
+
+export const wordBulkDeleteSelectionSchema = z.object({
+  ids: z
+    .array(z.number().int().positive().max(2147483647))
+    .min(1)
+    .max(20)
+    .refine((ids) => new Set(ids).size === ids.length, "Mã từ vựng bị trùng"),
+});
+export const wordBulkDeleteApplySchema = wordBulkDeleteSelectionSchema.extend({
+  token: z.string().min(1).max(256),
+});
+export type WordBulkDeletePreview = {
+  token: string;
+  items: {
+    id: number;
+    text: string;
+    readingCount: number;
+    senseCount: number;
+    glossCount: number;
+    linkCount: number;
+    favoriteCount: number;
+  }[];
+  favoriteCount: number;
+};

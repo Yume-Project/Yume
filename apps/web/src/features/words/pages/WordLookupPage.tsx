@@ -1,3 +1,4 @@
+import WordBulkDelete from "../components/WordBulkDelete";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import {
@@ -260,6 +261,16 @@ function WordLookupPage() {
                 jlpt: target === "none" ? null : Number(target),
               })
             }
+          />
+        )}
+        {canSelect && selectedWords.length > 0 && (
+          <WordBulkDelete
+            key={selectedWords.map((word) => word.id).join(":") + requestKey}
+            ids={selectedWords.map((word) => word.id)}
+            onDeleted={(count) => {
+              setBulkSuccess(`Đã xóa ${count} từ vựng.`);
+              reload();
+            }}
           />
         )}
         <section aria-label="Kết quả tra cứu" aria-busy={isLoading}>
