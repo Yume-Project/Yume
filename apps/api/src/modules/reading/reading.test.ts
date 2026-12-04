@@ -3,18 +3,26 @@ import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "../../types.js";
 
-const { findManyMock, findUniqueMock, updateMock, countMock, transactionMock } =
-  vi.hoisted(() => ({
-    findManyMock: vi.fn(),
-    findUniqueMock: vi.fn(),
-    updateMock: vi.fn(),
-    countMock: vi.fn(),
-    transactionMock: vi.fn(),
-  }));
+const {
+  findManyMock,
+  findUniqueMock,
+  updateMock,
+  countMock,
+  transactionMock,
+  queryRawMock,
+} = vi.hoisted(() => ({
+  findManyMock: vi.fn(),
+  findUniqueMock: vi.fn(),
+  updateMock: vi.fn(),
+  countMock: vi.fn(),
+  transactionMock: vi.fn(),
+  queryRawMock: vi.fn(),
+}));
 
 vi.mock("../../lib/prisma.js", () => ({
   prisma: {
     $transaction: transactionMock,
+    $queryRaw: queryRawMock,
     readingPassage: {
       findMany: findManyMock,
       count: countMock,
@@ -341,5 +349,74 @@ describe("Reading bulk JLPT", () => {
       where: { OR: [{ id: 1, jlpt: 5 }] },
       data: { jlpt: null },
     });
+  });
+});
+
+describe("Reading quality filters", () => {
+  const route = "/api/reading/admin-list";
+
+  it.each([
+    [undefined, 401],
+    [user, 403],
+  ] as const)(
+    "protects quiz quality findings from %j",
+    async (viewer, status) => {
+      await request(makeApp(viewer))
+        .get(route)
+        .query({ quality: "invalid-answer-index" })
+        .expect(status);
+    },
+  );
+
+  it("returns the issue count without publishing quiz answer contents", async () => {
+    await request(makeApp(admin))
+      .get(route)
+      .query({ quality: "unknown" })
+      .expect(400);
+    queryRawMock.mockResolvedValueOnce([
+      {
+        total: 1,
+        passages: [
+          {
+            id: 1,
+            title: "例",
+            jlpt: 5,
+            content: " 私は 元気。 ",
+            qualityIssueCount: 2,
+          },
+        ],
+      },
+    ]);
+    await request(makeApp(admin))
+      .get(route)
+      .query({
+        quality: "duplicate-answer-options",
+        jlpt: 5,
+      })
+      .expect(200, {
+        total: 1,
+        page: 1,
+        pageSize: 20,
+        passages: [
+          {
+            id: 1,
+            title: "例",
+            jlpt: 5,
+            excerpt: "私は 元気。",
+            qualityIssueCount: 2,
+          },
+        ],
+      });
+  });
+
+  it("leaves the public list unchanged when a quality parameter is supplied", async () => {
+    queryRawMock.mockClear();
+    findManyMock.mockResolvedValueOnce(samplePassages);
+    await request(makeApp())
+      .get("/api/reading?quality=missing-questions")
+      .expect(200, {
+        passages: samplePassages,
+      });
+    expect(queryRawMock).not.toHaveBeenCalled();
   });
 });

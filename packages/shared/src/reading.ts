@@ -1,6 +1,15 @@
 import { z } from "zod";
 import { BULK_JLPT_LIMIT } from "./bulk-jlpt.js";
 
+export const readingQualityFilterSchema = z.enum([
+  "missing-translation",
+  "missing-questions",
+  "invalid-answer-index",
+  "duplicate-answer-options",
+]);
+
+export type ReadingQualityFilter = z.infer<typeof readingQualityFilterSchema>;
+
 export const readingAdminListQuerySchema = z.object({
   page: z.coerce
     .number()
@@ -9,6 +18,7 @@ export const readingAdminListQuerySchema = z.object({
     .max(Math.floor(2147483647 / BULK_JLPT_LIMIT))
     .default(1),
   jlpt: z.coerce.number().int().min(1).max(5).optional(),
+  quality: readingQualityFilterSchema.optional(),
 });
 
 export type ReadingAdminListQuery = z.infer<typeof readingAdminListQuerySchema>;

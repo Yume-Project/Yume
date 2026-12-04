@@ -1,4 +1,8 @@
-import type { BulkJlptInput, ReadingInput } from "@app/shared";
+import type {
+  BulkJlptInput,
+  ReadingInput,
+  ReadingQualityFilter,
+} from "@app/shared";
 
 export interface ReadingPassage {
   id: number;
@@ -7,7 +11,10 @@ export interface ReadingPassage {
 }
 
 export interface ReadingListResponse {
-  passages: (ReadingPassage & { excerpt?: string })[];
+  passages: (ReadingPassage & {
+    excerpt?: string;
+    qualityIssueCount?: number;
+  })[];
 }
 
 export interface ReadingPassageDetail extends ReadingPassage {
@@ -120,9 +127,11 @@ export interface ReadingAdminListResponse extends ReadingListResponse {
 export function fetchAdminReadingList(
   page: number,
   jlpt: number | null,
+  quality?: ReadingQualityFilter,
 ): Promise<ReadingAdminListResponse> {
   const params = new URLSearchParams({ page: String(page) });
   if (jlpt !== null) params.set("jlpt", String(jlpt));
+  if (quality) params.set("quality", quality);
   return requestReadingCatalog(
     `/api/reading/admin-list?${params}`,
     "Không thể tải danh sách bài đọc.",

@@ -5,8 +5,9 @@ import {
   type BulkJlptInput,
   type ReadingAdminListQuery,
   type ReadingInput,
+  type ReadingQualityFilter,
 } from "@app/shared";
-import type { Prisma } from "../../../generated/prisma/client.js";
+import { Prisma } from "../../../generated/prisma/client.js";
 
 const readingListSelect = { id: true, title: true, jlpt: true } as const;
 const readingListOrder: Prisma.ReadingPassageOrderByWithRelationInput[] = [
@@ -49,7 +50,10 @@ function withExcerpt({
 export async function listAdminReadingPassages({
   page,
   jlpt,
+  quality,
 }: ReadingAdminListQuery) {
+  if (quality) return listReadingQualityPage(page, jlpt, quality);
+
   const pageSize = BULK_JLPT_LIMIT;
   const where = jlpt === undefined ? {} : { jlpt };
   const [passages, total] = await prisma.$transaction([
@@ -64,6 +68,83 @@ export async function listAdminReadingPassages({
   ]);
 
   return { passages: passages.map(withExcerpt), total, page, pageSize };
+}
+
+const nonWhitespace = "[^[:space:]\u3000]";
+const edgeWhitespace = "^[[:space:]\u3000]+|[[:space:]\u3000]+$";
+
+const qualityCounts = {
+  "missing-translation": Prisma.sql`CASE WHEN coalesce(passage.translation, '') !~ ${nonWhitespace} THEN 1 ELSE 0 END`,
+  "missing-questions": Prisma.sql`CASE WHEN NOT EXISTS (
+    SELECT 1 FROM reading_questions question WHERE question."passageId" = passage.id
+  ) THEN 1 ELSE 0 END`,
+  "invalid-answer-index": Prisma.sql`(
+    SELECT count(*)::integer FROM reading_questions question
+    WHERE question."passageId" = passage.id
+      AND (question."correctIndex" < 0 OR question."correctIndex" >= cardinality(question.options))
+  )`,
+  "duplicate-answer-options": Prisma.sql`(
+    SELECT count(*)::integer FROM reading_questions question
+    WHERE question."passageId" = passage.id AND EXISTS (
+      SELECT 1 FROM unnest(question.options) AS answer(option)
+      GROUP BY regexp_replace(answer.option, ${edgeWhitespace}, '', 'g')
+      HAVING count(*) > 1
+    )
+  )`,
+} satisfies Record<ReadingQualityFilter, Prisma.Sql>;
+
+async function listReadingQualityPage(
+  page: number,
+  jlpt: number | undefined,
+  quality: ReadingQualityFilter,
+) {
+  const pageSize = BULK_JLPT_LIMIT;
+  const level =
+    jlpt === undefined
+      ? Prisma.empty
+      : Prisma.sql`WHERE passage.jlpt = ${jlpt}`;
+  const [result] = await prisma.$queryRaw<
+    {
+      total: number;
+      passages: {
+        id: number;
+        title: string;
+        jlpt: number | null;
+        content: string;
+        qualityIssueCount: number;
+      }[];
+    }[]
+  >`
+    WITH checks AS (
+      SELECT passage.id, passage.title, passage.jlpt, ${qualityCounts[quality]} AS issue_count
+      FROM reading_passages passage
+      ${level}
+    ), matches AS (
+      SELECT id, title, jlpt, issue_count FROM checks WHERE issue_count > 0
+    ), page_rows AS (
+      SELECT chosen.id, chosen.title, chosen.jlpt, passage.content,
+        chosen.issue_count AS "qualityIssueCount"
+      FROM (
+        SELECT id, title, jlpt, issue_count FROM matches
+        ORDER BY jlpt ASC, title ASC, id ASC
+        LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
+      ) chosen
+      JOIN reading_passages passage ON passage.id = chosen.id
+    )
+    SELECT (SELECT count(*)::integer FROM matches) AS total,
+      COALESCE(json_agg(page_rows ORDER BY jlpt ASC, title ASC, id ASC), '[]'::json) AS passages
+    FROM page_rows
+  `;
+
+  return {
+    passages: result.passages.map(({ qualityIssueCount, ...passage }) => ({
+      ...withExcerpt(passage),
+      qualityIssueCount,
+    })),
+    total: result.total,
+    page,
+    pageSize,
+  };
 }
 
 export async function bulkUpdateReadingJlpt({ items, jlpt }: BulkJlptInput) {

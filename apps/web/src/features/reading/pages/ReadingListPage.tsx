@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import {
+  readingQualityFilterSchema,
+  type ReadingQualityFilter,
+} from "@app/shared";
 import Navbar from "../../../components/Navbar";
 import BulkJlptReview from "../../../components/BulkJlptReview";
 import BulkJlptToolbar from "../../../components/BulkJlptToolbar";
+import CatalogQualityFilter from "../../../components/CatalogQualityFilter";
 import CatalogJlptFilter from "../../../components/CatalogJlptFilter";
 import ConfirmDialog from "../../kanji/components/ConfirmDialog";
 import { useAuth } from "../../../contexts/auth-context";
@@ -17,12 +22,20 @@ import {
 import ReadingCatalogCard from "../components/ReadingCatalogCard";
 import "./ReadingListPage.css";
 
+const qualityLabels = {
+  "missing-translation": "Chưa có bản dịch",
+  "missing-questions": "Chưa có câu hỏi",
+  "invalid-answer-index": "Chỉ số đáp án không hợp lệ",
+  "duplicate-answer-options": "Có lựa chọn trùng lặp",
+} satisfies Record<ReadingQualityFilter, string>;
+
 export default function ReadingListPage() {
   const { user, isLoading: authLoading } = useAuth();
   const isAdmin = user?.role === "ADMIN";
 
   const [passages, setPassages] = useState<ReadingListResponse["passages"]>([]);
   const [level, setLevel] = useState<number | null>(null);
+  const [quality, setQuality] = useState<ReadingQualityFilter>();
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [refresh, setRefresh] = useState(0);
@@ -45,7 +58,8 @@ export default function ReadingListPage() {
   const submitting = useRef(false);
 
   const adminLevel = isAdmin ? level : null;
-  const requestKey = `${isAdmin}:${page}:${adminLevel ?? ""}:${refresh}`;
+  const activeQuality = isAdmin ? quality : undefined;
+  const requestKey = `${isAdmin}:${page}:${adminLevel ?? ""}:${refresh}:${activeQuality ?? ""}`;
   const loading = authLoading || loadedKey !== requestKey;
 
   useEffect(() => {
@@ -55,7 +69,11 @@ export default function ReadingListPage() {
     async function load() {
       try {
         if (isAdmin) {
-          const data = await fetchAdminReadingList(page, adminLevel);
+          const data = await fetchAdminReadingList(
+            page,
+            adminLevel,
+            activeQuality,
+          );
           if (!active) return;
           const lastPage = Math.max(1, Math.ceil(data.total / data.pageSize));
           if (page > lastPage) {
@@ -86,7 +104,7 @@ export default function ReadingListPage() {
     return () => {
       active = false;
     };
-  }, [adminLevel, authLoading, isAdmin, page, requestKey]);
+  }, [activeQuality, adminLevel, authLoading, isAdmin, page, requestKey]);
 
   function clearSelection() {
     setSelectedIds(new Set());
@@ -175,6 +193,21 @@ export default function ReadingListPage() {
           />
         </div>
 
+        {isAdmin && (
+          <CatalogQualityFilter
+            value={quality}
+            options={readingQualityFilterSchema.options}
+            labels={qualityLabels}
+            allLabel="Tất cả bài đọc"
+            onChange={(next) => {
+              clearSelection();
+              setQuality(next);
+              setSuccess("");
+              setPage(1);
+            }}
+          />
+        )}
+
         {success && <p role="status">{success}</p>}
         {canSelect && (
           <BulkJlptToolbar
@@ -214,9 +247,11 @@ export default function ReadingListPage() {
             </div>
           ) : visiblePassages.length === 0 ? (
             <div className="reading-state" role="status">
-              {level === null
-                ? "Hiện chưa có bài đọc nào."
-                : `Chưa có bài đọc ở cấp độ N${level}.`}
+              {activeQuality
+                ? "Không tìm thấy bài đọc phù hợp với bộ lọc chất lượng."
+                : level === null
+                  ? "Hiện chưa có bài đọc nào."
+                  : `Chưa có bài đọc ở cấp độ N${level}.`}
             </div>
           ) : (
             <div className="reading-grid">
@@ -224,6 +259,16 @@ export default function ReadingListPage() {
                 <ReadingCatalogCard
                   key={passage.id}
                   passage={passage}
+                  qualityNote={
+                    passage.qualityIssueCount &&
+                    activeQuality === "invalid-answer-index"
+                      ? `${passage.qualityIssueCount} câu có chỉ số đáp án không hợp lệ`
+                      : passage.qualityIssueCount &&
+                          activeQuality === "duplicate-answer-options"
+                        ? `${passage.qualityIssueCount} câu có lựa chọn trùng lặp`
+                        : undefined
+                  }
+
                   bulkSelection={
                     canSelect
                       ? {
