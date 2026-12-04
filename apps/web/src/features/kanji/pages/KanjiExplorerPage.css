@@ -361,3 +361,9 @@
     padding-inline: 8px;
   }
 }
+
+.kanji-metadata-issue {
+  margin: 0.25rem 0.5rem;
+  color: #854d0e;
+  font-size: 0.875rem;
+}

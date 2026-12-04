@@ -10,6 +10,7 @@ import {
 import Navbar from "../../../components/Navbar";
 import BulkJlptReview from "../../../components/BulkJlptReview";
 import BulkJlptToolbar from "../../../components/BulkJlptToolbar";
+import CatalogQualityFilter from "../../../components/CatalogQualityFilter";
 import CatalogSearch from "../../../components/CatalogSearch";
 import WordListItem from "../components/WordListItem";
 import WordPreview from "../components/WordPreview";
@@ -217,28 +218,18 @@ function WordLookupPage() {
         />
 
         {isAdmin && (
-          <label className="word-quality-filter">
-            Chất lượng dữ liệu
-            <select
-              value={quality ?? ""}
-              onChange={(event) => {
-                const parsed = wordQualityFilterSchema.safeParse(
-                  event.target.value,
-                );
-                clearSelection();
-                setBulkSuccess("");
-                setQuality(parsed.data);
-                setPage(1);
-              }}
-            >
-              <option value="">Tất cả từ vựng</option>
-              {wordQualityFilterSchema.options.map((option) => (
-                <option key={option} value={option}>
-                  {qualityLabels[option]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <CatalogQualityFilter
+            value={quality}
+            options={wordQualityFilterSchema.options}
+            labels={qualityLabels}
+            allLabel="Tất cả từ vựng"
+            onChange={(next) => {
+              clearSelection();
+              setBulkSuccess("");
+              setQuality(next);
+              setPage(1);
+            }}
+          />
         )}
 
         {activeQuality === "duplicate-spelling" && (

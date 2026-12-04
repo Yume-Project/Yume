@@ -107,3 +107,116 @@ describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
     });
   },
 );
+
+describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
+  "Kanji quality filters on PostgreSQL",
+  () => {
+    it("separates optional and missing data from numeric values outside the supported ranges", async () => {
+      const { prisma } = await import("../src/lib/prisma.js");
+      const { listAdminKanji, bulkUpdateKanjiMetadata } =
+        await import("../src/modules/kanji/kanji.service.js");
+      const marker = randomUUID();
+      try {
+        const [
+          missing,
+          emptyRadical,
+          invalidJlpt,
+          invalidGrade,
+          invalidStrokes,
+        ] = await prisma.$transaction([
+          prisma.kanji.create({ data: { character: marker + "未" } }),
+          prisma.kanji.create({
+            data: {
+              character: marker + "空",
+              grade: 10,
+              jlpt: 2,
+              strokeCount: 90,
+              radical: "",
+            },
+          }),
+          prisma.kanji.create({
+            data: {
+              character: marker + "級",
+              grade: 8,
+              jlpt: 9,
+              strokeCount: 10,
+              radical: "糸",
+            },
+          }),
+          prisma.kanji.create({
+            data: {
+              character: marker + "年",
+              grade: 7,
+              jlpt: 3,
+              strokeCount: 10,
+              radical: "干",
+            },
+          }),
+          prisma.kanji.create({
+            data: {
+              character: marker + "画",
+              grade: 9,
+              jlpt: 4,
+              strokeCount: 101,
+              radical: "田",
+            },
+          }),
+        ]);
+        await prisma.word.create({
+          data: {
+            text: marker,
+            wordKanjis: { create: { kanjiId: emptyRadical.id, position: 0 } },
+          },
+        });
+
+        const filters = [
+          ["missing-jlpt", [missing.id]],
+          ["missing-grade", [missing.id]],
+          ["missing-strokes", [missing.id]],
+          ["missing-radical", [missing.id, emptyRadical.id]],
+          [
+            "missing-vocabulary-links",
+            [missing.id, invalidJlpt.id, invalidGrade.id, invalidStrokes.id],
+          ],
+          [
+            "invalid-numeric-metadata",
+            [invalidJlpt.id, invalidGrade.id, invalidStrokes.id],
+          ],
+        ] as const;
+        for (const [quality, expected] of filters) {
+          const result = await listAdminKanji({
+            keyword: marker,
+            quality,
+            page: 1,
+            pageSize: 20,
+          });
+          expect(result.kanji.map(({ id }) => id)).toEqual(expected);
+          expect(result.total).toBe(expected.length);
+        }
+
+        await bulkUpdateKanjiMetadata({
+          field: "jlpt",
+          items: [{ id: invalidJlpt.id, expected: 9 }],
+          value: 5,
+        });
+        const firstPage = await listAdminKanji({
+          keyword: marker,
+          quality: "invalid-numeric-metadata",
+          page: 1,
+          pageSize: 1,
+        });
+        expect(firstPage.kanji.map(({ id }) => id)).toEqual([invalidGrade.id]);
+        expect(firstPage.total).toBe(2);
+      } finally {
+        try {
+          await prisma.word.deleteMany({ where: { text: marker } });
+          await prisma.kanji.deleteMany({
+            where: { character: { startsWith: marker } },
+          });
+        } finally {
+          await prisma.$disconnect();
+        }
+      }
+    });
+  },
+);

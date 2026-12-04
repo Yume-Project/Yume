@@ -1,6 +1,7 @@
 import Navbar from "../../../components/Navbar";
 import BulkJlptReview from "../../../components/BulkJlptReview";
 import BulkJlptToolbar from "../../../components/BulkJlptToolbar";
+import CatalogQualityFilter from "../../../components/CatalogQualityFilter";
 import CatalogSearch from "../../../components/CatalogSearch";
 import CatalogJlptFilter from "../../../components/CatalogJlptFilter";
 import "./KanjiListPage.css";
@@ -15,6 +16,8 @@ import {
 import { Link, useLocation, useNavigate } from "react-router";
 import {
   KANJI_GRADE_OPTIONS,
+  kanjiQualityFilterSchema,
+  type KanjiQualityFilter,
   type KanjiBulkMetadataInput,
   type KanjiAdminListItem,
   type KanjiListItem,
@@ -39,6 +42,15 @@ export type KanjiListLocationState = {
   page?: number;
 };
 
+const qualityLabels = {
+  "missing-jlpt": "Chưa phân cấp JLPT (tùy chọn)",
+  "missing-grade": "Chưa phân loại KANJIDIC2 (tùy chọn)",
+  "missing-strokes": "Chưa có số nét",
+  "missing-radical": "Chưa có bộ thủ",
+  "missing-vocabulary-links": "Chưa liên kết từ vựng",
+  "invalid-numeric-metadata": "Thông tin số ngoài phạm vi",
+} satisfies Record<KanjiQualityFilter, string>;
+
 function formatGrade(grade: number | null) {
   if (grade === null) return "Chưa phân loại";
   return (
@@ -60,6 +72,7 @@ function KanjiListPage() {
   const [input, setInput] = useState("");
   const [keyword, setKeyword] = useState("");
   const [jlpt, setJlpt] = useState<number>();
+  const [quality, setQuality] = useState<KanjiQualityFilter>();
   const [data, setData] = useState<KanjiListResponse | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
@@ -133,14 +146,17 @@ function KanjiListPage() {
     }
   }, [location.state, location.pathname, navigate]);
 
-  const requestKey = `${page}:${keyword}:${jlpt ?? ""}:${reloadCount}:${isAdmin}`;
+  const activeQuality = isAdmin ? quality : undefined;
+  const requestKey = `${page}:${keyword}:${jlpt ?? ""}:${reloadCount}:${isAdmin}:${activeQuality ?? ""}`;
   const isLoading = loadedKey !== requestKey;
 
   useEffect(() => {
     let cancelled = false;
 
-    const fetchPage = isAdmin ? fetchAdminKanjiList : fetchKanjiList;
-    fetchPage(page, PAGE_SIZE, keyword, jlpt)
+    const request = isAdmin
+      ? fetchAdminKanjiList(page, PAGE_SIZE, keyword, jlpt, activeQuality)
+      : fetchKanjiList(page, PAGE_SIZE, keyword, jlpt);
+    request
       .then((result) => {
         if (cancelled) return;
 
@@ -167,7 +183,7 @@ function KanjiListPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, keyword, jlpt, requestKey, isAdmin]);
+  }, [activeQuality, page, keyword, jlpt, requestKey, isAdmin]);
 
   function handleKeywordChange(value: string) {
     clearSelection();
@@ -299,6 +315,24 @@ function KanjiListPage() {
           }
         />
 
+        {isAdmin && (
+          <CatalogQualityFilter
+            value={quality}
+            options={kanjiQualityFilterSchema.options}
+            labels={qualityLabels}
+            allLabel="Tất cả Kanji"
+            onChange={(next) => {
+              clearSelection();
+              setQuality(next);
+              setPage(1);
+              setStatusMessage("");
+            }}
+          />
+        )}
+        {activeQuality === "missing-vocabulary-links" && (
+          <p>Chữ hiếm có thể chưa xuất hiện trong từ vựng của Yume.</p>
+        )}
+
         {statusMessage && (
           <p className="kanji-status" role="status">
             {statusMessage}
@@ -355,6 +389,7 @@ function KanjiListPage() {
             <KanjiExplorer
               items={[first, ...rest]}
               page={page}
+              showMetadataIssues={activeQuality === "invalid-numeric-metadata"}
               bulkSelection={
                 canSelect
                   ? {
@@ -381,7 +416,7 @@ function KanjiListPage() {
             </p>
           ) : (
             <p className="kanji-explorer-state" role="status">
-              {keyword || jlpt
+              {keyword || jlpt || activeQuality
                 ? "Không tìm thấy chữ Kanji phù hợp."
                 : "Chưa có dữ liệu Kanji."}
             </p>

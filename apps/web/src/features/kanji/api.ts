@@ -5,6 +5,7 @@ import type {
   KanjiDetailResponse,
   KanjiInput,
   KanjiListResponse,
+  KanjiQualityFilter,
   KanjiResponse,
 } from "@app/shared";
 
@@ -68,6 +69,7 @@ export function fetchAdminKanjiList(
   pageSize: number,
   keyword: string,
   jlpt?: number,
+  quality?: KanjiQualityFilter,
 ): Promise<KanjiAdminListResponse> {
   return fetchCatalogPage(
     "/api/kanji/admin-list",
@@ -75,6 +77,7 @@ export function fetchAdminKanjiList(
     pageSize,
     keyword,
     jlpt,
+    quality,
   );
 }
 
@@ -84,6 +87,7 @@ function fetchCatalogPage<T extends KanjiListResponse>(
   pageSize: number,
   keyword: string,
   jlpt?: number,
+  quality?: KanjiQualityFilter,
 ): Promise<T> {
   const params = new URLSearchParams({
     page: String(page),
@@ -96,6 +100,8 @@ function fetchCatalogPage<T extends KanjiListResponse>(
   if (jlpt !== undefined) {
     params.set("jlpt", String(jlpt));
   }
+
+  if (quality) params.set("quality", quality);
 
   return requestJson(
     `${path}?${params}`,

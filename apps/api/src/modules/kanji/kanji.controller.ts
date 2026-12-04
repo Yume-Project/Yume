@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import type { z } from "zod";
 import {
+  kanjiAdminListQuerySchema,
   kanjiBulkMetadataSchema,
   kanjiIdParamSchema,
   kanjiInputSchema,
@@ -107,7 +108,7 @@ export const deleteKanjiHandler: RequestHandler = async (req, res, next) => {
 };
 
 export const getAdminKanjiList: RequestHandler = async (req, res) => {
-  const query = kanjiListQuerySchema.parse(req.query);
+  const query = kanjiAdminListQuerySchema.parse(req.query);
   res.json(await listAdminKanji(query));
 };
 
