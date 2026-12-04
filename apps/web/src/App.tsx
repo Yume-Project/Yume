@@ -2,6 +2,7 @@ import "./components/PageTheme.css";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import RegisterPage from "./pages/RegisterPage";
 import LoginPage from "./pages/LoginPage";
+import ContentImportPage from "./features/content-import/ContentImportPage";
 import DashboardPage from "./features/dashboard/pages/DashboardPage";
 import HomePage from "./pages/HomePage";
 import VerifyEmailPage from "./pages/VerifyEmailPage";
@@ -45,6 +46,7 @@ function App() {
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/admin/users" element={<UserListPage />} />
           <Route path="/admin/dashboard" element={<DashboardPage />} />
+          <Route path="/admin/content-import" element={<ContentImportPage />} />
           <Route path="/admin/users/:id" element={<UserDetailPage />} />
           <Route
             path="/admin/grammar"

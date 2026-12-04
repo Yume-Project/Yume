@@ -251,3 +251,27 @@ pnpm db:import-content /absolute/path/to/pilot --apply
 ```
 
 Keep the files fixed during the import. The importer validates them before writing and commits batches of 25 records. Rerun the same input after interruption to skip committed IDs. The importer reports changed records under the same source ID and existing content with the same Kanji character, vocabulary text, grammar pattern, reading title, or shared deck name as conflicts. It leaves those records for review and exits with status 1 if any conflict or validation error occurs. Earlier successful batches remain committed. Content is inserted only, and decks are shared and have no user owner. Use the same validation and apply commands for the full dataset after reviewing the pilot.
+
+### Admin import preview
+
+Administrators can open **Nhập dữ liệu** from the admin dashboard. Upload any
+subset of the five canonical NDJSON files above and optionally one
+`manifest.json` containing source and license details. Each NDJSON file is
+limited to 4 MiB, each line to 2 MiB, the manifest to 64 KiB, and the upload to
+10,000 records across all files. Split larger uploads or use the CLI.
+
+The preview checks UTF-8, record shapes, duplicate source IDs and content keys,
+existing records, and import receipts. Counts include all diagnostics, and the
+response displays up to 100 line-level details. A matching receipt confirms
+that the same source payload was imported previously. A later edit or deletion
+of its catalog record remains in effect. Preview does not change catalog rows
+or receipts.
+
+The server stages uploads in private temporary storage and removes them after
+the request. A structurally valid upload receives a signed reference that
+binds the admin account, file names, exact file bytes, and expiry time.
+The reference expires after 15 minutes. If
+`CONTENT_IMPORT_PREVIEW_SECRET` is unset, app restarts invalidate references.
+Set that optional variable to a shared random secret of at least 32 bytes if
+references must survive restarts or cross app instances. The web workflow
+currently provides preview only. Use the CLI for applying imports.

@@ -104,6 +104,7 @@ function DashboardPage() {
             </p>
           </div>
 
+          <Link to="/admin/content-import">Nhập dữ liệu</Link>
           <button type="button" onClick={refreshDashboard} disabled={isLoading}>
             Làm mới dữ liệu
           </button>

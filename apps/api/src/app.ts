@@ -19,6 +19,7 @@ import { healthResponseSchema } from "@app/shared";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import contentImportRouter from "./modules/content-import/content-import.routes.js";
 import dashboardRouter from "./modules/dashboard/dashboard.routes.js";
 export function createApp() {
   const app = express();
@@ -84,6 +85,7 @@ export function createApp() {
   app.use("/api/notifications", notificationsRouter);
   app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
   app.use("/api/admin/dashboard", dashboardRouter);
+  app.use("/api/admin/content-import", contentImportRouter);
 
   if (webDistDir) {
     const webRoot = path.resolve(webDistDir);
