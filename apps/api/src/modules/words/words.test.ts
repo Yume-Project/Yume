@@ -372,3 +372,60 @@ describe("PATCH /api/words/bulk-jlpt", () => {
     });
   });
 });
+
+describe("GET /api/words/quality", () => {
+  const route = "/api/words/quality";
+  const admin = { id: 1, role: "ADMIN" } as const;
+
+  it("requires an administrator", async () => {
+    const path = `${route}?quality=unclassified-jlpt`;
+    await request(makeApp()).get(path).expect(401);
+    await request(makeApp(user)).get(path).expect(403);
+  });
+
+  it.each(["", "?quality=arbitrary", "?quality=missing-reading&page=0"])(
+    "rejects invalid filters and pages %s",
+    async (query) => {
+      await request(makeApp(admin))
+        .get(route + query)
+        .expect(400);
+    },
+  );
+
+  it("combines quality with existing search and caps the result page", async () => {
+    const unclassified = { ...sampleWord, jlpt: null };
+    findManyMock.mockResolvedValueOnce([unclassified]);
+    countMock.mockResolvedValueOnce(21);
+    transactionMock.mockImplementationOnce((queries) => Promise.all(queries));
+
+    const response = await request(makeApp(admin))
+      .get(route)
+      .query({
+        quality: "unclassified-jlpt",
+        page: 2,
+        pageSize: 100,
+        q: "日本",
+      })
+      .expect(200);
+
+    expect(response.body).toMatchObject({
+      words: [{ id: sampleWord.id, jlpt: null }],
+      total: 21,
+      page: 2,
+      pageSize: 20,
+    });
+    expect(findManyMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            expect.objectContaining({ OR: expect.any(Array) }),
+            { jlpt: null },
+          ],
+        },
+        skip: 20,
+        take: 20,
+        orderBy: [{ text: "asc" }, { id: "asc" }],
+      }),
+    );
+  });
+});

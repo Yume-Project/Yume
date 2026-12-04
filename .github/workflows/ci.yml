@@ -60,12 +60,12 @@ jobs:
       - name: Run Tests
         run: pnpm test
 
-      - name: Verify catalog bulk updates on PostgreSQL
+      - name: Verify catalog workflows on PostgreSQL
         env:
           GRAMMAR_BULK_DB_TEST: "1"
         run: |
           pnpm --filter api exec prisma migrate deploy --config prisma7.config.ts
-          pnpm --filter api test tests/grammar-bulk-postgres.test.ts tests/vocabulary-bulk-postgres.test.ts tests/kanji-bulk-postgres.test.ts tests/reading-bulk-postgres.test.ts
+          pnpm --filter api test tests/grammar-bulk-postgres.test.ts tests/vocabulary-bulk-postgres.test.ts tests/kanji-bulk-postgres.test.ts tests/reading-bulk-postgres.test.ts tests/vocabulary-quality-postgres.test.ts
 
       - name: Build Application
         run: pnpm build

@@ -1,5 +1,6 @@
 import type {
   BulkJlptInput,
+  WordQualityFilter,
   ErrorResponse,
   WordDetailResponse,
   WordListResponse,
@@ -57,6 +58,18 @@ export function fetchWordList(
   return requestJson<WordListResponse>(
     `/api/words?${params}`,
     "Không thể tải danh sách từ vựng.",
+  );
+}
+
+export function fetchWordQualityList(
+  q: string,
+  page: number,
+  quality: WordQualityFilter,
+) {
+  const params = new URLSearchParams({ q, page: String(page), quality });
+  return requestJson<WordListResponse>(
+    `/api/words/quality?${params}`,
+    "Không thể tải kết quả chất lượng từ vựng.",
   );
 }
 

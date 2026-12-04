@@ -1,5 +1,8 @@
 import {
+  BULK_JLPT_LIMIT,
   invertWordJlpt,
+  type WordQualityFilter,
+  type WordQualityQuery,
   type BulkJlptInput,
   type WordListQuery,
   type CreateWordInput,
@@ -83,8 +86,32 @@ function toWordLookup(word: WordRecord): WordLookup {
   };
 }
 
-export async function listWords({ q, page, pageSize }: WordListQuery) {
-  const where: Prisma.WordWhereInput = q
+export function listWords(query: WordListQuery) {
+  return queryWords(query);
+}
+
+const wordQualityConditions = {
+  "unclassified-jlpt": { jlpt: null },
+  "missing-vietnamese-gloss": {
+    senses: { none: { glosses: { some: { lang: "vi", text: { not: "" } } } } },
+  },
+  "missing-reading": {
+    readings: { none: { kana: { not: "" } } },
+  },
+} satisfies Record<WordQualityFilter, Prisma.WordWhereInput>;
+
+export function listWordsByQuality({ quality, q, page }: WordQualityQuery) {
+  return queryWords(
+    { q, page, pageSize: BULK_JLPT_LIMIT },
+    wordQualityConditions[quality],
+  );
+}
+
+async function queryWords(
+  { q, page, pageSize }: WordListQuery,
+  quality?: Prisma.WordWhereInput,
+) {
+  const search: Prisma.WordWhereInput = q
     ? {
         OR: [
           { text: { contains: q, mode: "insensitive" } },
@@ -108,6 +135,7 @@ export async function listWords({ q, page, pageSize }: WordListQuery) {
         ],
       }
     : {};
+  const where = quality ? { AND: [search, quality] } : search;
 
   const [words, total] = await prisma.$transaction([
     prisma.word.findMany({
