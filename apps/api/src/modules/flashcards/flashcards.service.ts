@@ -392,3 +392,46 @@ export async function deleteFlashcard(
     }
   });
 }
+
+export async function listSharedDeckDeletionCatalog(input: {
+  keyword: string;
+  page: number;
+  quality?: FlashcardQualityFilter;
+}): Promise<FlashcardQualityListResponse> {
+  if (input.quality)
+    return listSharedDeckQuality({ ...input, quality: input.quality });
+  const where = {
+    visibility: "SHARED",
+    userId: null,
+    ...(input.keyword
+      ? {
+          OR: [
+            { name: { contains: input.keyword, mode: "insensitive" } },
+            { description: { contains: input.keyword, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  } satisfies Prisma.FlashcardDeckWhereInput;
+  return prisma.$transaction(
+    async (tx) => {
+      const total = await tx.flashcardDeck.count({ where });
+      const rows = await tx.flashcardDeck.findMany({
+        where,
+        select: flashcardDeckListSelect,
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+        take: 20,
+        skip: (input.page - 1) * 20,
+      });
+      return {
+        decks: rows.map(({ _count, ...deck }) => ({
+          ...mapDeck(deck),
+          cardCount: _count.cards,
+        })),
+        total,
+        page: input.page,
+        pageSize: 20,
+      };
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
+}
