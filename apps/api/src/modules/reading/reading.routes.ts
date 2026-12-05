@@ -1,3 +1,12 @@
+import {
+  readingBulkDeleteSelectionSchema,
+  readingBulkDeleteApplySchema,
+} from "@app/shared";
+import { badRequest } from "../../errors.js";
+import {
+  previewReadingDeletion,
+  applyReadingDeletion,
+} from "./reading-bulk-delete.js";
 import { Router } from "express";
 import { requireAuth, requireRole } from "../../middleware/auth.js";
 import {
@@ -26,6 +35,18 @@ router.post("/submit", requireAuth, submitReading);
 router.get("/results/:id", requireAuth, getReadingResultHandler);
 
 // --- Admin routes ---
+router.post("/bulk-delete/preview", requireRole("ADMIN"), async (req, res) => {
+  const input = readingBulkDeleteSelectionSchema.safeParse(req.body);
+  if (!input.success) throw badRequest("Chọn từ 1 đến 20 bài đọc khác nhau.");
+  res.json(await previewReadingDeletion(req.user!.id, input.data.ids));
+});
+router.post("/bulk-delete/apply", requireRole("ADMIN"), async (req, res) => {
+  const input = readingBulkDeleteApplySchema.safeParse(req.body);
+  if (!input.success) throw badRequest("Dữ liệu xác nhận xóa không hợp lệ.");
+  res.json(
+    await applyReadingDeletion(req.user!.id, input.data.ids, input.data.token),
+  );
+});
 router.get("/:id/edit", requireRole("ADMIN"), getReadingEdit);
 router.post("/", requireRole("ADMIN"), postReading);
 router.put("/:id", requireRole("ADMIN"), putReading);
