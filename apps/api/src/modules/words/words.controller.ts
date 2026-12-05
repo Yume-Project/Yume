@@ -60,7 +60,7 @@ export const postWord: RequestHandler = async (req, res, next) => {
       return next(badRequest(message));
     }
 
-    const word = await createWord(result.data);
+    const word = await createWord(result.data, req.user!.id);
     res.status(201).json({ word });
   } catch (error) {
     next(error);
@@ -79,7 +79,7 @@ export const putWord: RequestHandler = async (req, res, next) => {
       return next(badRequest(message));
     }
 
-    const word = await updateWord(params.data.id, result.data);
+    const word = await updateWord(params.data.id, result.data, req.user!.id);
     res.status(200).json({ word });
   } catch (error) {
     next(error);
@@ -92,7 +92,7 @@ export const deleteWordHandler: RequestHandler = async (req, res, next) => {
       return next(badRequest(issuesMessage(params.error)));
     }
 
-    await deleteWord(params.data.id);
+    await deleteWord(params.data.id, req.user!.id);
     res.status(204).send();
   } catch (error) {
     next(error);

@@ -6,6 +6,9 @@ import Navbar from "../../components/Navbar";
 import { useAuth } from "../../contexts/auth-context";
 import "./AdminAuditPage.css";
 const labels: Record<string, string> = {
+  WORD_CREATE: "Tạo từ vựng",
+  WORD_UPDATE: "Sửa từ vựng",
+  WORD_DELETE: "Xóa từ vựng",
   KANJI_CREATE: "Tạo Kanji",
   KANJI_UPDATE: "Sửa Kanji",
   KANJI_DELETE: "Xóa Kanji",
@@ -151,8 +154,9 @@ export default function AdminAuditPage() {
                                       : item.action === "KANJI_BULK_DELETE" ||
                                           item.action === "KANJI_DELETE"
                                         ? `— ${change.linkCount ?? 0} liên kết từ vựng đã xóa (giữ từ vựng)`
-                                        : item.action === "WORD_BULK_DELETE"
-                                          ? `— ${change.readingCount ?? 0} cách đọc, ${change.senseCount ?? 0} nghĩa, ${change.glossCount ?? 0} bản dịch, ${change.linkCount ?? 0} liên kết Kanji đã xóa (giữ Kanji)`
+                                        : item.action === "WORD_BULK_DELETE" ||
+                                            item.action === "WORD_DELETE"
+                                          ? `— ${change.readingCount ?? 0} cách đọc, ${change.senseCount ?? 0} nghĩa, ${change.glossCount ?? 0} bản dịch, ${change.linkCount ?? 0} liên kết Kanji đã xóa (giữ Kanji)${item.action === "WORD_DELETE" ? ` · ${change.favoriteCount ?? 0} lượt yêu thích đã xóa` : ""}`
                                           : item.action ===
                                               "READING_BULK_DELETE"
                                             ? `— ${change.questionCount ?? 0} câu hỏi đã xóa`
@@ -169,7 +173,12 @@ export default function AdminAuditPage() {
                                                       item.action ===
                                                         "KANJI_UPDATE"
                                                     ? "— xem chi tiết"
-                                                    : `— ${change.exampleCount ?? 0} ví dụ đã xóa`}
+                                                    : item.action ===
+                                                          "WORD_CREATE" ||
+                                                        item.action ===
+                                                          "WORD_UPDATE"
+                                                      ? "— xem chi tiết"
+                                                      : `— ${change.exampleCount ?? 0} ví dụ đã xóa`}
                                 {(change.before || change.after) && (
                                   <details>
                                     <summary>Chi tiết thay đổi</summary>
@@ -235,6 +244,62 @@ export default function AdminAuditPage() {
                                         </div>
                                       ) : null;
                                     })}
+                                  </details>
+                                )}
+                                {(change.wordBefore || change.wordAfter) && (
+                                  <details>
+                                    <summary>Chi tiết từ vựng</summary>
+                                    {(["wordBefore", "wordAfter"] as const).map(
+                                      (side) => {
+                                        const snapshot = change[side];
+                                        return snapshot ? (
+                                          <div key={side}>
+                                            <h3>
+                                              {side === "wordBefore"
+                                                ? "Trước"
+                                                : "Sau"}
+                                            </h3>
+                                            <p>
+                                              {snapshot.text} ·{" "}
+                                              {level(snapshot.jlpt)}
+                                            </p>
+                                            <ul>
+                                              {snapshot.readings.map(
+                                                (reading, index) => (
+                                                  <li key={index}>
+                                                    {reading.kana}
+                                                    {reading.isPrimary
+                                                      ? " (chính)"
+                                                      : ""}
+                                                  </li>
+                                                ),
+                                              )}
+                                            </ul>
+                                            <ul>
+                                              {snapshot.senses.map(
+                                                (sense, index) => (
+                                                  <li key={index}>
+                                                    {sense.partOfSpeech.join(
+                                                      ", ",
+                                                    )}
+                                                    <ul>
+                                                      {sense.glosses.map(
+                                                        (gloss, i) => (
+                                                          <li key={i}>
+                                                            {gloss.lang}:{" "}
+                                                            {gloss.text}
+                                                          </li>
+                                                        ),
+                                                      )}
+                                                    </ul>
+                                                  </li>
+                                                ),
+                                              )}
+                                            </ul>
+                                          </div>
+                                        ) : null;
+                                      },
+                                    )}
                                   </details>
                                 )}
                               </li>
