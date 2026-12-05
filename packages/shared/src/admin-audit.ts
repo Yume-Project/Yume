@@ -2,6 +2,8 @@ import { z } from "zod";
 export const adminAuditActionSchema = z.enum([
   "GRAMMAR_BULK_JLPT",
   "GRAMMAR_BULK_DELETE",
+  "KANJI_BULK_METADATA",
+  "KANJI_BULK_DELETE",
 ]);
 const date = z.iso.date().optional();
 export const adminAuditQuerySchema = z
@@ -24,6 +26,11 @@ export type AdminAuditChanges = {
   title?: string;
   pattern?: string;
   exampleCount?: number;
+  character?: string;
+  linkCount?: number;
+  field?: "jlpt" | "grade";
+  expected?: number | null;
+  value?: number | null;
 }[];
 export type AdminAuditResponse = {
   items: {

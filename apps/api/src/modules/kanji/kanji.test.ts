@@ -755,7 +755,10 @@ describe("Kanji bulk metadata routes", () => {
   it("passes only the selected field to Prisma", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     transactionMock.mockImplementationOnce((write) =>
-      write({ kanji: { updateMany } }),
+      write({
+        kanji: { updateMany },
+        adminAuditLog: { create: vi.fn().mockResolvedValue({}) },
+      }),
     );
     await request(makeApp(admin))
       .patch(writePath)
@@ -831,7 +834,10 @@ describe("Kanji admin quality filters", () => {
   it("allows replacing an invalid stored JLPT with a supported value", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     transactionMock.mockImplementationOnce((write) =>
-      write({ kanji: { updateMany } }),
+      write({
+        kanji: { updateMany },
+        adminAuditLog: { create: vi.fn().mockResolvedValue({}) },
+      }),
     );
     await request(makeApp(admin))
       .patch("/api/kanji/bulk-metadata")

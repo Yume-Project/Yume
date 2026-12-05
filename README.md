@@ -290,11 +290,10 @@ the supplied provenance, while uploaded files are removed after the request.
 The web path runs within the request. Use the CLI for larger or long-running
 imports.
 
-### Grammar administrative history
+### Administrative content history
 
 Administrators can open **Lịch sử quản trị** from the dashboard at
-`/admin/audit-logs`. This first audit slice records successful Grammar bulk JLPT
-changes and bulk deletions from deployment onward. Filters support action,
+`/admin/audit-logs`. Audit history records successful Grammar bulk JLPT changes, Kanji bulk JLPT/grade changes, and their bulk deletions from deployment onward. Kanji grade changes retain raw KANJIDIC2 codes; deletion records retain characters and vocabulary-link counts. Vocabulary records are preserved. Filters support action,
 administrator ID, and inclusive calendar dates in UTC, with 20 records per page.
 It does not backfill historical actions or cover other administrative writes.
 

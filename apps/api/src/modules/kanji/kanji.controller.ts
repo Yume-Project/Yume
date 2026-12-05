@@ -122,5 +122,5 @@ export const bulkUpdateKanjiMetadataHandler: RequestHandler = async (
       "Chọn từ 1 đến 20 chữ Kanji khác nhau và một giá trị phân loại hợp lệ.",
     );
   }
-  res.json(await bulkUpdateKanjiMetadata(result.data));
+  res.json(await bulkUpdateKanjiMetadata(result.data, req.user!.id));
 };

@@ -6,8 +6,11 @@ describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
   () => {
     it("updates fields independently and rolls back incomplete batches", async () => {
       const { prisma } = await import("../src/lib/prisma.js");
-      const { bulkUpdateKanjiMetadata } =
+      const { bulkUpdateKanjiMetadata: auditedUpdate } =
         await import("../src/modules/kanji/kanji.service.js");
+      const bulkUpdateKanjiMetadata = (
+        input: Parameters<typeof auditedUpdate>[0],
+      ) => auditedUpdate(input, 19192);
       const marker = randomUUID();
       const character = `試${marker}`;
       try {
@@ -113,8 +116,11 @@ describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
   () => {
     it("separates optional and missing data from numeric values outside the supported ranges", async () => {
       const { prisma } = await import("../src/lib/prisma.js");
-      const { listAdminKanji, bulkUpdateKanjiMetadata } =
+      const { listAdminKanji, bulkUpdateKanjiMetadata: auditedUpdate } =
         await import("../src/modules/kanji/kanji.service.js");
+      const bulkUpdateKanjiMetadata = (
+        input: Parameters<typeof auditedUpdate>[0],
+      ) => auditedUpdate(input, 19192);
       const marker = randomUUID();
       try {
         const [
