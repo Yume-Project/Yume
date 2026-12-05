@@ -63,3 +63,25 @@ export type ReadingPassage = {
   createdAt?: string;
   updatedAt?: string;
 };
+
+export const readingBulkDeleteSelectionSchema = z.object({
+  ids: z
+    .array(z.number().int().positive().max(2147483647))
+    .min(1)
+    .max(20)
+    .refine((ids) => new Set(ids).size === ids.length, "Mã bài đọc bị trùng"),
+});
+export const readingBulkDeleteApplySchema =
+  readingBulkDeleteSelectionSchema.extend({
+    token: z.string().min(1).max(256),
+  });
+export type ReadingBulkDeletePreview = {
+  token: string;
+  items: {
+    id: number;
+    title: string;
+    questionCount: number;
+    resultCount: number;
+  }[];
+  resultCount: number;
+};

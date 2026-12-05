@@ -1,3 +1,4 @@
+import ReadingBulkDelete from "../components/ReadingBulkDelete";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
@@ -227,6 +228,16 @@ export default function ReadingListPage() {
                 jlpt: target === "none" ? null : Number(target),
               })
             }
+          />
+        )}
+        {canSelect && selectedItems.length > 0 && (
+          <ReadingBulkDelete
+            key={selectedItems.map((item) => item.id).join(":") + requestKey}
+            ids={selectedItems.map((item) => item.id)}
+            onDeleted={(count) => {
+              setSuccess(`Đã xóa ${count} bài đọc.`);
+              reload();
+            }}
           />
         )}
         <section aria-label="Danh sách bài đọc" aria-busy={loading}>

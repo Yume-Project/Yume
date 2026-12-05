@@ -360,3 +360,35 @@ export async function deleteReading(id: number): Promise<void> {
     throw new Error(err?.error?.message || "Xóa bài đọc thất bại.");
   }
 }
+
+async function readingDeletionRequest<T>(
+  path: string,
+  input: object,
+): Promise<T> {
+  const response = await fetch(`/api/reading/bulk-delete/${path}`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok)
+    throw new Error(
+      await getApiErrorMessage(
+        response,
+        "Không thể thực hiện thao tác xóa bài đọc.",
+      ),
+    );
+  return (await response.json()) as T;
+}
+export function previewReadingDeletion(ids: number[]) {
+  return readingDeletionRequest<import("@app/shared").ReadingBulkDeletePreview>(
+    "preview",
+    { ids },
+  );
+}
+export function applyReadingDeletion(ids: number[], token: string) {
+  return readingDeletionRequest<{ deletedCount: number }>("apply", {
+    ids,
+    token,
+  });
+}
