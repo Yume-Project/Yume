@@ -6,8 +6,11 @@ describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
   () => {
     it("sets and clears JLPT atomically while preserving quiz and learner data", async () => {
       const { prisma } = await import("../src/lib/prisma.js");
-      const { bulkUpdateReadingJlpt } =
+      const { bulkUpdateReadingJlpt: auditedUpdate } =
         await import("../src/modules/reading/reading.service.js");
+      const bulkUpdateReadingJlpt = (
+        input: Parameters<typeof auditedUpdate>[0],
+      ) => auditedUpdate(input, 19196);
       const marker = randomUUID();
       const email = `${marker}@example.test`;
       try {

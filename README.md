@@ -294,7 +294,7 @@ imports.
 
 Administrators can open **Lịch sử quản trị** from the dashboard at
 `/admin/audit-logs`. History covers successful Grammar bulk JLPT changes,
-Kanji bulk JLPT/grade changes, Vocabulary bulk JLPT changes, and their bulk
+Kanji bulk JLPT/grade changes, Vocabulary and Reading bulk JLPT changes, and their bulk
 deletions from deployment onward. Vocabulary JLPT history uses displayed N1–N5
 numbering, including cleared classifications. Kanji grade history retains raw
 KANJIDIC2 codes. Deletion history retains labels and affected dependency counts;
@@ -310,4 +310,6 @@ failure rolls the action back. Records retain administrator IDs and reviewed
 changes without foreign keys, so later account or content deletion preserves
 history. The application exposes no audit edit or delete endpoint.
 
-The Vocabulary audit extension requires no additional migration.
+The Vocabulary and Reading audit extensions require no additional migration.
+Reading deletion history retains passage titles and question counts. Actions
+blocked by learner-result protection create no audit record.

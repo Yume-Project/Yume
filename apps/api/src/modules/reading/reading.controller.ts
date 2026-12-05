@@ -229,5 +229,5 @@ export const bulkUpdateReadingJlptHandler: RequestHandler = async (
       "Chọn từ 1 đến 20 bài đọc khác nhau và một cấp độ JLPT hợp lệ.",
     );
   }
-  res.json(await bulkUpdateReadingJlpt(result.data));
+  res.json(await bulkUpdateReadingJlpt(result.data, req.user!.id));
 };

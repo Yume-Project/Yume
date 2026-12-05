@@ -101,6 +101,17 @@ export async function applyReadingDeletion(
     const result = await tx.readingPassage.deleteMany({
       where: { id: { in: ids } },
     });
+    await tx.adminAuditLog.create({
+      data: {
+        actorId: actor,
+        action: "READING_BULK_DELETE",
+        changes: rows.map((row) => ({
+          id: row.id,
+          title: row.title,
+          questionCount: row.questions.length,
+        })),
+      },
+    });
     return { deletedCount: result.count };
   });
 }
