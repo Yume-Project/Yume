@@ -76,6 +76,15 @@ async function testContext() {
 
   async function cleanup() {
     try {
+      if (runs.size)
+        await prisma.adminAuditLog.deleteMany({
+          where: {
+            action: "WEB_IMPORT_BATCH",
+            OR: [...runs].map((runId) => ({
+              changes: { path: ["0", "runId"], equals: runId },
+            })),
+          },
+        });
       await prisma.contentImportRun.deleteMany({
         where: { id: { in: [...runs] } },
       });
@@ -327,6 +336,161 @@ describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
           }),
         ).toBe(0);
       } finally {
+        await t.cleanup();
+      }
+    });
+  },
+);
+
+describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
+  "Web import batch audit",
+  () => {
+    it("commits audit/progress/receipts atomically and preserves partial retry counts", async () => {
+      const t = await testContext();
+      const failedRun = randomUUID(),
+        retryRun = randomUUID();
+      try {
+        const files = [
+          ndjson(
+            "grammar.ndjson",
+            Array.from({ length: 26 }, (_, i) => t.grammar(i)),
+          ),
+          ndjson("flashcards.ndjson", [
+            {
+              sourceId: t.marker + "deck",
+              name: t.marker + "deck",
+              description: null,
+              cards: [],
+            },
+          ]),
+        ];
+        const { previewToken } = await t.preview(files);
+        if (!previewToken) throw Error("preview missing");
+        const audits = (runId: string) =>
+          t.prisma.adminAuditLog.findMany({
+            where: {
+              action: "WEB_IMPORT_BATCH",
+              changes: { path: ["0", "runId"], equals: runId },
+            },
+            orderBy: { createdAt: "asc" },
+          });
+        // Only this test run's second audit insertion fails, leaving batch one committed.
+        await t.prisma.$executeRawUnsafe(
+          `CREATE FUNCTION import_audit_test_reject() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action = 'WEB_IMPORT_BATCH' AND NEW.changes->0->>'runId' = '${failedRun}' AND NEW.changes->0->>'id' = '2' THEN RAISE EXCEPTION 'audit test failure'; END IF; RETURN NEW; END $$`,
+        );
+        await t.prisma.$executeRawUnsafe(
+          `CREATE TRIGGER import_audit_test_reject BEFORE INSERT ON admin_audit_logs FOR EACH ROW EXECUTE FUNCTION import_audit_test_reject()`,
+        );
+        const partial = await t
+          .apply(files, previewToken, { id: failedRun })
+          .expect(200);
+        expect(partial.body).toMatchObject({
+          status: "PARTIAL",
+          imported: 25,
+          skipped: 0,
+          failed: 2,
+        });
+        const first = await audits(failedRun);
+        expect(first).toHaveLength(1);
+        expect(first[0].actorId).toBe(t.actor.id);
+        expect(first[0].changes).toEqual([
+          {
+            id: 1,
+            runId: failedRun,
+            contentTypes: ["grammar"],
+            recordCount: 25,
+            imported: 25,
+            skipped: 0,
+            conflict: 0,
+          },
+        ]);
+        expect(
+          await t.prisma.contentImportReceipt.count({
+            where: { sourceId: { startsWith: t.marker } },
+          }),
+        ).toBe(25);
+        expect(
+          await t.prisma.grammar.count({
+            where: { title: { startsWith: t.marker } },
+          }),
+        ).toBe(25);
+        expect(
+          await t.prisma.flashcardDeck.count({
+            where: { name: t.marker + "deck" },
+          }),
+        ).toBe(0);
+        await t.prisma.$executeRawUnsafe(
+          `DROP TRIGGER import_audit_test_reject ON admin_audit_logs`,
+        );
+        await t.prisma.$executeRawUnsafe(
+          `DROP FUNCTION import_audit_test_reject()`,
+        );
+        const retried = await t
+          .apply(files, previewToken, { id: retryRun })
+          .expect(200);
+        expect(retried.body).toMatchObject({
+          status: "COMPLETED",
+          imported: 2,
+          skipped: 25,
+          conflict: 0,
+        });
+        const history = await audits(retryRun);
+        expect(history).toHaveLength(2);
+        expect(history[0].changes).toEqual([
+          {
+            id: 1,
+            runId: retryRun,
+            contentTypes: ["grammar"],
+            recordCount: 25,
+            imported: 0,
+            skipped: 25,
+            conflict: 0,
+          },
+        ]);
+        expect(history[1].changes).toEqual([
+          {
+            id: 2,
+            runId: retryRun,
+            contentTypes: ["grammar", "flashcards"],
+            recordCount: 2,
+            imported: 2,
+            skipped: 0,
+            conflict: 0,
+          },
+        ]);
+        await t.apply(files, previewToken, { id: retryRun }).expect(409);
+        expect(await audits(retryRun)).toHaveLength(2);
+        // A conflict-only batch is committed progress and is audited without catalog insertion.
+        const conflicting = [
+          ndjson("grammar.ndjson", [
+            { ...t.grammar(0), meaning: "Changed source" },
+          ]),
+        ];
+        const checked = await t.preview(conflicting);
+        if (!checked.previewToken) throw Error("preview missing");
+        const conflictRun = randomUUID();
+        const conflicted = await t
+          .apply(conflicting, checked.previewToken, { id: conflictRun })
+          .expect(200);
+        expect(conflicted.body.conflict).toBe(1);
+        expect((await audits(conflictRun))[0].changes).toEqual([
+          {
+            id: 1,
+            runId: conflictRun,
+            contentTypes: ["grammar"],
+            recordCount: 1,
+            imported: 0,
+            skipped: 0,
+            conflict: 1,
+          },
+        ]);
+      } finally {
+        await t.prisma.$executeRawUnsafe(
+          `DROP TRIGGER IF EXISTS import_audit_test_reject ON admin_audit_logs`,
+        );
+        await t.prisma.$executeRawUnsafe(
+          `DROP FUNCTION IF EXISTS import_audit_test_reject()`,
+        );
         await t.cleanup();
       }
     });
