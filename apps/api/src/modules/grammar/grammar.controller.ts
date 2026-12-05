@@ -30,7 +30,9 @@ export const createGrammarHandler: RequestHandler = async (req, res, next) => {
       return;
     }
 
-    res.status(201).json({ grammar: await createGrammar(result.data) });
+    res
+      .status(201)
+      .json({ grammar: await createGrammar(result.data, req.user!.id) });
   } catch (error) {
     next(error);
   }
@@ -144,7 +146,7 @@ export const updateGrammarHandler: RequestHandler = async (req, res, next) => {
     }
 
     res.status(200).json({
-      grammar: await updateGrammar(params.data.id, input.data),
+      grammar: await updateGrammar(params.data.id, input.data, req.user!.id),
     });
   } catch (error) {
     next(error);
@@ -162,7 +164,7 @@ export const deleteGrammarHandler: RequestHandler = async (req, res, next) => {
       return;
     }
 
-    await deleteGrammar(params.data.id);
+    await deleteGrammar(params.data.id, req.user!.id);
     res.status(204).send();
   } catch (error) {
     next(error);

@@ -71,6 +71,23 @@ function makeApp(user?: AuthUser, withSessionMiddleware = false) {
   return app;
 }
 
+beforeEach(() => {
+  transactionMock.mockImplementation(async (work) =>
+    Array.isArray(work)
+      ? Promise.all(work)
+      : work({
+          grammar: {
+            create: createMock,
+            findUnique: findUniqueMock,
+            update: updateMock,
+            delete: deleteMock,
+          },
+          adminAuditLog: { create: vi.fn().mockResolvedValue({}) },
+          $executeRaw: vi.fn().mockResolvedValue(0),
+        }),
+  );
+});
+
 const sampleGrammars = [
   {
     id: 1,
@@ -436,7 +453,11 @@ describe("GET and PATCH /api/admin/grammar/:id", () => {
       Promise.resolve(makeUpdatedGrammar(data)),
     );
     transactionMock.mockImplementation(async (callback) =>
-      callback({ grammar: { findUnique: findUniqueMock, update: updateMock } }),
+      callback({
+        grammar: { findUnique: findUniqueMock, update: updateMock },
+        adminAuditLog: { create: vi.fn().mockResolvedValue({}) },
+        $executeRaw: vi.fn().mockResolvedValue(0),
+      }),
     );
   });
 
@@ -802,7 +823,7 @@ describe("GET and PATCH /api/admin/grammar/:id", () => {
 describe("DELETE /api/admin/grammar/:id", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    findUniqueMock.mockResolvedValue({ id: 12 });
+    findUniqueMock.mockResolvedValue({ id: 12, examples: [] });
     deleteMock.mockResolvedValue({ id: 12 });
   });
 
@@ -814,7 +835,10 @@ describe("DELETE /api/admin/grammar/:id", () => {
     expect(res.status).toBe(204);
     expect(findUniqueMock).toHaveBeenCalledWith({
       where: { id: 12 },
-      select: { id: true },
+      select: expect.objectContaining({
+        id: true,
+        examples: expect.any(Object),
+      }),
     });
     expect(deleteMock).toHaveBeenCalledWith({ where: { id: 12 } });
   });

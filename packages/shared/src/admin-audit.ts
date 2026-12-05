@@ -10,6 +10,9 @@ export const adminAuditActionSchema = z.enum([
   "READING_BULK_DELETE",
   "SHARED_DECK_BULK_DELETE",
   "WEB_IMPORT_BATCH",
+  "GRAMMAR_CREATE",
+  "GRAMMAR_UPDATE",
+  "GRAMMAR_DELETE",
 ]);
 const date = z.iso.date().optional();
 export const adminAuditQuerySchema = z
@@ -25,8 +28,24 @@ export const adminAuditQuerySchema = z
     "Khoảng ngày không hợp lệ.",
   );
 export type AdminAuditQuery = z.infer<typeof adminAuditQuerySchema>;
+export type GrammarAuditSnapshot = {
+  id: number;
+  title: string;
+  pattern: string;
+  meaning: string;
+  jlpt: number | null;
+  examples?: {
+    id?: number;
+    japanese: string;
+    reading: string | null;
+    vietnamese: string;
+    position: number;
+  }[];
+};
 export type AdminAuditChanges = {
   id: number;
+  before?: GrammarAuditSnapshot;
+  after?: GrammarAuditSnapshot;
   expectedJlpt?: number | null;
   jlpt?: number | null;
   title?: string;
