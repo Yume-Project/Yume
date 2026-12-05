@@ -13,6 +13,7 @@ type FlashcardDeckListViewProps = {
   errorMessage: string;
   onRetry: () => void;
   canStudy: boolean;
+  showSharedDecks?: boolean;
   createOpen: boolean;
   onToggleCreate: () => void;
   createForm: ReactNode;
@@ -68,6 +69,7 @@ function FlashcardDeckListView({
   errorMessage,
   onRetry,
   canStudy,
+  showSharedDecks = true,
   createOpen,
   onToggleCreate,
   createForm,
@@ -87,38 +89,40 @@ function FlashcardDeckListView({
 
   return (
     <>
-      <section className="flashcard-deck-section">
-        <header className="flashcard-deck-section-heading">
-          <div>
-            <h2>Bộ dùng chung</h2>
-            <p>Các bộ flashcard được tạo sẵn cho mọi người học.</p>
-          </div>
-        </header>
-        {isLoading ? (
-          <p className="flashcard-note" role="status">
-            Đang tải danh sách bộ flashcard...
-          </p>
-        ) : errorMessage ? (
-          <div className="flashcard-error" role="alert">
-            <p>{errorMessage}</p>
-            <button type="button" onClick={onRetry}>
-              Thử tải lại
-            </button>
-          </div>
-        ) : sharedDecks.length > 0 ? (
-          <ul className="flashcard-deck-list">
-            {sharedDecks.map((deck) => renderDeck(deck, canStudy, quality))}
-          </ul>
-        ) : (
-          <p className="flashcard-note" role="status">
-            {quality
-              ? "Không tìm thấy bộ dùng chung phù hợp với bộ lọc chất lượng."
-              : search
-                ? "Không tìm thấy bộ flashcard mẫu phù hợp."
-                : "Chưa có bộ flashcard mẫu."}
-          </p>
-        )}
-      </section>
+      {showSharedDecks && (
+        <section className="flashcard-deck-section">
+          <header className="flashcard-deck-section-heading">
+            <div>
+              <h2>Bộ dùng chung</h2>
+              <p>Các bộ flashcard được tạo sẵn cho mọi người học.</p>
+            </div>
+          </header>
+          {isLoading ? (
+            <p className="flashcard-note" role="status">
+              Đang tải danh sách bộ flashcard...
+            </p>
+          ) : errorMessage ? (
+            <div className="flashcard-error" role="alert">
+              <p>{errorMessage}</p>
+              <button type="button" onClick={onRetry}>
+                Thử tải lại
+              </button>
+            </div>
+          ) : sharedDecks.length > 0 ? (
+            <ul className="flashcard-deck-list">
+              {sharedDecks.map((deck) => renderDeck(deck, canStudy, quality))}
+            </ul>
+          ) : (
+            <p className="flashcard-note" role="status">
+              {quality
+                ? "Không tìm thấy bộ dùng chung phù hợp với bộ lọc chất lượng."
+                : search
+                  ? "Không tìm thấy bộ flashcard mẫu phù hợp."
+                  : "Chưa có bộ flashcard mẫu."}
+            </p>
+          )}
+        </section>
+      )}
       {!quality && (
         <section className="flashcard-deck-section">
           <header className="flashcard-deck-section-heading">

@@ -135,6 +135,7 @@ function FlashcardDeckListPage() {
             key={`${user.id}:${searchText}:${keyword}:${activeQuality ?? ""}`}
             keyword={keyword}
             quality={activeQuality}
+            decks={query.data?.decks ?? []}
           />
         )}
         <FlashcardDeckListView
@@ -148,6 +149,7 @@ function FlashcardDeckListPage() {
           errorMessage={errorMessage}
           onRetry={() => void query.refetch()}
           canStudy={user?.role === "USER"}
+          showSharedDecks={!isAdmin}
           createOpen={createOpen}
           onToggleCreate={() => setCreateOpen((open) => !open)}
           createForm={
@@ -189,7 +191,8 @@ function FlashcardDeckListPage() {
             </form>
           }
         />
-        {activeQuality &&
+        {!isAdmin &&
+          activeQuality &&
           qualityPage &&
           page <= totalPages &&
           totalPages > 1 && (
