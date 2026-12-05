@@ -78,6 +78,17 @@ export async function applySharedDeckDeletion(
     const result = await tx.flashcardDeck.deleteMany({
       where: { id: { in: ids }, visibility: "SHARED", userId: null },
     });
+    await tx.adminAuditLog.create({
+      data: {
+        actorId: actor,
+        action: "SHARED_DECK_BULK_DELETE",
+        changes: rows.map((row) => ({
+          id: row.id,
+          name: row.name,
+          cardCount: row.cards.length,
+        })),
+      },
+    });
     return { deletedCount: result.count };
   });
 }

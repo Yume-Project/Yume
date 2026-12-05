@@ -14,6 +14,7 @@ const labels: Record<string, string> = {
   WORD_BULK_DELETE: "Xóa từ vựng hàng loạt",
   READING_BULK_JLPT: "Đổi JLPT bài đọc hàng loạt",
   READING_BULK_DELETE: "Xóa bài đọc hàng loạt",
+  SHARED_DECK_BULK_DELETE: "Xóa bộ flashcard dùng chung hàng loạt",
 };
 const level = (value: number | null | undefined) =>
   value == null ? "Chưa phân loại" : `N${value}`;
@@ -117,7 +118,7 @@ export default function AdminAuditPage() {
                             {item.changes.map((change) => (
                               <li key={change.id}>
                                 #{change.id} {change.character} {change.title}{" "}
-                                {change.pattern} {change.text}{" "}
+                                {change.pattern} {change.text} {change.name}{" "}
                                 {item.action === "GRAMMAR_BULK_JLPT" ||
                                 item.action === "WORD_BULK_JLPT" ||
                                 item.action === "READING_BULK_JLPT"
@@ -130,7 +131,10 @@ export default function AdminAuditPage() {
                                         ? `— ${change.readingCount ?? 0} cách đọc, ${change.senseCount ?? 0} nghĩa, ${change.glossCount ?? 0} bản dịch, ${change.linkCount ?? 0} liên kết Kanji đã xóa (giữ Kanji)`
                                         : item.action === "READING_BULK_DELETE"
                                           ? `— ${change.questionCount ?? 0} câu hỏi đã xóa`
-                                          : `— ${change.exampleCount ?? 0} ví dụ đã xóa`}
+                                          : item.action ===
+                                              "SHARED_DECK_BULK_DELETE"
+                                            ? `— ${change.cardCount ?? 0} thẻ đã xóa (giữ bộ cá nhân)`
+                                            : `— ${change.exampleCount ?? 0} ví dụ đã xóa`}
                               </li>
                             ))}
                           </ul>
