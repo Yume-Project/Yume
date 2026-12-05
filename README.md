@@ -329,3 +329,10 @@ preview, validation rejection, or a rolled-back batch. Audit history is batch
 history, not a run completion signal; consult import progress for overall status.
 CLI imports remain outside this authenticated audit coverage. No new migration
 is required.
+
+Grammar single-item creation, editing, and deletion are also audited atomically.
+Edit history retains before/after content and examples; creation/deletion history
+retains content snapshots and example counts. Snapshot translations use the
+Vietnamese field name. History preserves its records after content deletion;
+rejected actions do not create records. Audit failures roll back the action.
+This extension requires no migration.

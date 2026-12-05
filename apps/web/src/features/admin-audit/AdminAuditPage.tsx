@@ -6,6 +6,9 @@ import Navbar from "../../components/Navbar";
 import { useAuth } from "../../contexts/auth-context";
 import "./AdminAuditPage.css";
 const labels: Record<string, string> = {
+  GRAMMAR_CREATE: "Tạo ngữ pháp",
+  GRAMMAR_UPDATE: "Sửa ngữ pháp",
+  GRAMMAR_DELETE: "Xóa ngữ pháp",
   GRAMMAR_BULK_JLPT: "Đổi JLPT ngữ pháp hàng loạt",
   GRAMMAR_BULK_DELETE: "Xóa ngữ pháp hàng loạt",
   KANJI_BULK_METADATA: "Đổi phân loại Kanji hàng loạt",
@@ -152,7 +155,48 @@ export default function AdminAuditPage() {
                                             : item.action ===
                                                 "SHARED_DECK_BULK_DELETE"
                                               ? `— ${change.cardCount ?? 0} thẻ đã xóa (giữ bộ cá nhân)`
-                                              : `— ${change.exampleCount ?? 0} ví dụ đã xóa`}
+                                              : item.action === "GRAMMAR_CREATE"
+                                                ? `— ${change.exampleCount ?? 0} ví dụ đã tạo`
+                                                : item.action ===
+                                                    "GRAMMAR_UPDATE"
+                                                  ? "— xem chi tiết trước/sau"
+                                                  : `— ${change.exampleCount ?? 0} ví dụ đã xóa`}
+                                {(change.before || change.after) && (
+                                  <details>
+                                    <summary>Chi tiết thay đổi</summary>
+                                    {(["before", "after"] as const).map(
+                                      (side) => {
+                                        const snapshot = change[side];
+                                        return snapshot ? (
+                                          <div key={side}>
+                                            <h3>
+                                              {side === "before"
+                                                ? "Trước"
+                                                : "Sau"}
+                                            </h3>
+                                            <p>
+                                              {snapshot.title} ·{" "}
+                                              {snapshot.pattern} ·{" "}
+                                              {level(snapshot.jlpt)}
+                                            </p>
+                                            <p>{snapshot.meaning}</p>
+                                            <ul>
+                                              {snapshot.examples?.map(
+                                                (example, index) => (
+                                                  <li key={example.id ?? index}>
+                                                    {example.japanese} ·{" "}
+                                                    {example.reading} ·{" "}
+                                                    {example.vietnamese}
+                                                  </li>
+                                                ),
+                                              )}
+                                            </ul>
+                                          </div>
+                                        ) : null;
+                                      },
+                                    )}
+                                  </details>
+                                )}
                               </li>
                             ))}
                           </ul>

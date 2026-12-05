@@ -35,27 +35,53 @@ const grammarAdminDetailSelect = {
   },
 } satisfies Prisma.GrammarSelect;
 
-export async function createGrammar(data: GrammarCreateInput) {
+export async function createGrammar(data: GrammarCreateInput, actorId: number) {
   const examples = data.examples ?? [];
 
-  return prisma.grammar.create({
-    data: {
-      title: data.title,
-      pattern: data.pattern,
-      meaning: data.meaning,
-      jlpt: data.jlpt,
-      ...(examples.length > 0 && {
-        examples: {
-          create: examples.map((example, index) => ({
-            japanese: example.japanese,
-            reading: example.reading ?? null,
-            english: example.vietnamese,
-            position: index + 1,
-          })),
-        },
-      }),
-    },
-    select: grammarListSelect,
+  return prisma.$transaction(async (tx) => {
+    const grammar = await tx.grammar.create({
+      data: {
+        title: data.title,
+        pattern: data.pattern,
+        meaning: data.meaning,
+        jlpt: data.jlpt,
+        ...(examples.length > 0 && {
+          examples: {
+            create: examples.map((example, index) => ({
+              japanese: example.japanese,
+              reading: example.reading ?? null,
+              english: example.vietnamese,
+              position: index + 1,
+            })),
+          },
+        }),
+      },
+      select: grammarListSelect,
+    });
+    await tx.adminAuditLog.create({
+      data: {
+        actorId,
+        action: "GRAMMAR_CREATE",
+        changes: [
+          {
+            id: grammar.id,
+            title: grammar.title,
+            pattern: grammar.pattern,
+            exampleCount: examples.length,
+            after: {
+              ...grammar,
+              examples: examples.map((example, index) => ({
+                japanese: example.japanese,
+                reading: example.reading ?? null,
+                vietnamese: example.vietnamese,
+                position: index + 1,
+              })),
+            },
+          },
+        ],
+      },
+    });
+    return grammar;
   });
 }
 
@@ -185,14 +211,16 @@ export async function getAdminGrammarById(id: number) {
   return mapAdminGrammarExamples(grammar);
 }
 
-export async function updateGrammar(id: number, input: GrammarUpdateInput) {
+export async function updateGrammar(
+  id: number,
+  input: GrammarUpdateInput,
+  actorId: number,
+) {
   return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`LOCK TABLE grammars, grammar_examples IN SHARE ROW EXCLUSIVE MODE`;
     const current = await tx.grammar.findUnique({
       where: { id },
-      select: {
-        id: true,
-        examples: { select: { id: true, japanese: true, reading: true } },
-      },
+      select: grammarAdminDetailSelect,
     });
     if (!current) {
       throw notFound(GRAMMAR_NOT_FOUND_MESSAGE);
@@ -278,6 +306,21 @@ export async function updateGrammar(id: number, input: GrammarUpdateInput) {
       select: grammarAdminDetailSelect,
     });
 
+    await tx.adminAuditLog.create({
+      data: {
+        actorId,
+        action: "GRAMMAR_UPDATE",
+        changes: [
+          {
+            id: grammar.id,
+            title: grammar.title,
+            pattern: grammar.pattern,
+            before: mapAdminGrammarExamples(current),
+            after: mapAdminGrammarExamples(grammar),
+          },
+        ],
+      },
+    });
     return mapAdminGrammarExamples(grammar);
   });
 }
@@ -304,17 +347,31 @@ export async function getGrammarExamples(id: number) {
   }));
 }
 
-export async function deleteGrammar(id: number) {
-  const grammar = await prisma.grammar.findUnique({
-    where: { id },
-    select: { id: true },
+export async function deleteGrammar(id: number, actorId: number) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`LOCK TABLE grammars, grammar_examples IN SHARE ROW EXCLUSIVE MODE`;
+    const grammar = await tx.grammar.findUnique({
+      where: { id },
+      select: grammarAdminDetailSelect,
+    });
+    if (!grammar) throw notFound(GRAMMAR_NOT_FOUND_MESSAGE);
+    await tx.grammar.delete({ where: { id } });
+    await tx.adminAuditLog.create({
+      data: {
+        actorId,
+        action: "GRAMMAR_DELETE",
+        changes: [
+          {
+            id,
+            title: grammar.title,
+            pattern: grammar.pattern,
+            exampleCount: grammar.examples.length,
+            before: mapAdminGrammarExamples(grammar),
+          },
+        ],
+      },
+    });
   });
-
-  if (!grammar) {
-    throw notFound(GRAMMAR_NOT_FOUND_MESSAGE);
-  }
-
-  await prisma.grammar.delete({ where: { id } });
 }
 
 function mapAdminGrammarExamples<
