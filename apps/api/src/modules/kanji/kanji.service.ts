@@ -250,7 +250,10 @@ export async function deleteKanji(id: number) {
   }
 }
 
-export async function bulkUpdateKanjiMetadata(input: KanjiBulkMetadataInput) {
+export async function bulkUpdateKanjiMetadata(
+  input: KanjiBulkMetadataInput,
+  actorId: number,
+) {
   const { field, items, value } = input;
   return prisma.$transaction(async (tx) => {
     const { count } = await tx.kanji.updateMany({
@@ -266,6 +269,18 @@ export async function bulkUpdateKanjiMetadata(input: KanjiBulkMetadataInput) {
         "Danh sách đã thay đổi. Vui lòng tải lại và kiểm tra các mục đã chọn.",
       );
     }
+    await tx.adminAuditLog.create({
+      data: {
+        actorId,
+        action: "KANJI_BULK_METADATA",
+        changes: items.map((item) => ({
+          id: item.id,
+          field,
+          expected: item.expected,
+          value,
+        })),
+      },
+    });
     return { matchedCount: count };
   });
 }

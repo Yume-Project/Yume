@@ -76,6 +76,17 @@ export async function applyKanjiDeletion(
     if (!timingSafeEqual(Buffer.from(signed), Buffer.from(expected)))
       throw stale();
     const result = await tx.kanji.deleteMany({ where: { id: { in: ids } } });
+    await tx.adminAuditLog.create({
+      data: {
+        actorId: actor,
+        action: "KANJI_BULK_DELETE",
+        changes: rows.map((row) => ({
+          id: row.id,
+          character: row.character,
+          linkCount: row.wordKanjis.length,
+        })),
+      },
+    });
     return { deletedCount: result.count };
   });
 }
