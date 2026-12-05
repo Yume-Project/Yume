@@ -239,66 +239,162 @@ export async function getWordById(id: number) {
 
   return toWordLookup(word);
 }
-export async function createWord(data: CreateWordInput) {
-  return prisma.word.create({
-    data: {
-      text: data.text,
-      jlpt: data.jlpt ?? null,
-      readings: {
-        create: data.readings,
-      },
-      senses: {
-        create: data.senses.map((sense) => ({
-          partOfSpeech: sense.partOfSpeech,
-          position: sense.position,
-          glosses: {
-            create: sense.glosses.map((g) => ({
-              lang: g.lang ?? "vi",
-              text: g.text,
-            })),
-          },
-        })),
-      },
+const wordAuditSelect = {
+  id: true,
+  text: true,
+  jlpt: true,
+  readings: { select: { kana: true, isPrimary: true }, orderBy: { id: "asc" } },
+  senses: {
+    select: {
+      partOfSpeech: true,
+      position: true,
+      glosses: { select: { lang: true, text: true }, orderBy: { id: "asc" } },
     },
-    select: wordSelect,
-  });
+    orderBy: [{ position: "asc" }, { id: "asc" }],
+  },
+} satisfies Prisma.WordSelect;
+function wordAuditSnapshot(
+  row: Prisma.WordGetPayload<{ select: typeof wordAuditSelect }>,
+) {
+  return { ...row, jlpt: invertWordJlpt(row.jlpt) };
 }
-export async function updateWord(id: number, data: CreateWordInput) {
-  const existing = await prisma.word.findUnique({ where: { id } });
-  if (!existing) {
-    throw notFound(WORD_NOT_FOUND_MESSAGE);
-  }
 
-  return prisma.word.update({
-    where: { id },
-    data: {
-      text: data.text,
-      jlpt: data.jlpt ?? null,
-      readings: {
-        deleteMany: {}, // Xóa cách đọc cũ
-        create: data.readings, // Tạo mới
+export async function createWord(data: CreateWordInput, actorId: number) {
+  return prisma.$transaction(async (tx) => {
+    const word = await tx.word.create({
+      data: {
+        text: data.text,
+        jlpt: data.jlpt ?? null,
+        readings: {
+          create: data.readings,
+        },
+        senses: {
+          create: data.senses.map((sense) => ({
+            partOfSpeech: sense.partOfSpeech,
+            position: sense.position,
+            glosses: {
+              create: sense.glosses.map((g) => ({
+                lang: g.lang ?? "vi",
+                text: g.text,
+              })),
+            },
+          })),
+        },
       },
-      senses: {
-        deleteMany: {}, // Xóa nghĩa cũ (glosses tự xóa theo)
-        create: data.senses.map((sense) => ({
-          partOfSpeech: sense.partOfSpeech,
-          position: sense.position,
-          glosses: {
-            create: sense.glosses.map((g) => ({
-              lang: g.lang ?? "vi",
-              text: g.text,
-            })),
-          },
-        })),
+      select: wordSelect,
+    });
+    const after = await tx.word.findUniqueOrThrow({
+      where: { id: word.id },
+      select: wordAuditSelect,
+    });
+    await tx.adminAuditLog.create({
+      data: {
+        actorId,
+        action: "WORD_CREATE",
+        changes: [
+          { id: word.id, text: word.text, wordAfter: wordAuditSnapshot(after) },
+        ],
       },
-    },
-    select: wordSelect,
+    });
+    return word;
   });
 }
-export async function deleteWord(id: number) {
-  try {
-    await prisma.word.delete({
+export async function updateWord(
+  id: number,
+  data: CreateWordInput,
+  actorId: number,
+) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`LOCK TABLE words, readings, senses, glosses, word_kanji, favorite_words IN SHARE ROW EXCLUSIVE MODE`;
+    const existing = await tx.word.findUnique({
       where: { id },
+      select: wordAuditSelect,
+    });
+    if (!existing) {
+      throw notFound(WORD_NOT_FOUND_MESSAGE);
+    }
+
+    const word = await tx.word.update({
+      where: { id },
+      data: {
+        text: data.text,
+        jlpt: data.jlpt ?? null,
+        readings: {
+          deleteMany: {}, // Xóa cách đọc cũ
+          create: data.readings, // Tạo mới
+        },
+        senses: {
+          deleteMany: {}, // Xóa nghĩa cũ (glosses tự xóa theo)
+          create: data.senses.map((sense) => ({
+            partOfSpeech: sense.partOfSpeech,
+            position: sense.position,
+            glosses: {
+              create: sense.glosses.map((g) => ({
+                lang: g.lang ?? "vi",
+                text: g.text,
+              })),
+            },
+          })),
+        },
+      },
+      select: wordSelect,
+    });
+    const after = await tx.word.findUniqueOrThrow({
+      where: { id },
+      select: wordAuditSelect,
+    });
+    await tx.adminAuditLog.create({
+      data: {
+        actorId,
+        action: "WORD_UPDATE",
+        changes: [
+          {
+            id,
+            text: word.text,
+            wordBefore: wordAuditSnapshot(existing),
+            wordAfter: wordAuditSnapshot(after),
+          },
+        ],
+      },
+    });
+    return word;
+  });
+}
+export async function deleteWord(id: number, actorId: number) {
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`LOCK TABLE words, readings, senses, glosses, word_kanji, favorite_words IN SHARE ROW EXCLUSIVE MODE`;
+      const before = await tx.word.findUnique({
+        where: { id },
+        select: {
+          ...wordAuditSelect,
+          _count: { select: { wordKanjis: true, favoriteWords: true } },
+        },
+      });
+      if (!before) throw notFound(WORD_NOT_FOUND_MESSAGE);
+      await tx.word.delete({ where: { id } });
+      const { _count, ...snapshot } = before;
+      await tx.adminAuditLog.create({
+        data: {
+          actorId,
+          action: "WORD_DELETE",
+          changes: [
+            {
+              id,
+              text: before.text,
+              readingCount: before.readings.length,
+              senseCount: before.senses.length,
+              glossCount: before.senses.reduce(
+                (sum, sense) => sum + sense.glosses.length,
+                0,
+              ),
+              linkCount: _count.wordKanjis,
+              favoriteCount: _count.favoriteWords,
+              wordBefore: wordAuditSnapshot(snapshot),
+            },
+          ],
+        },
+      });
     });
   } catch (error) {
     if (

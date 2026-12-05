@@ -16,6 +16,9 @@ export const adminAuditActionSchema = z.enum([
   "KANJI_CREATE",
   "KANJI_UPDATE",
   "KANJI_DELETE",
+  "WORD_CREATE",
+  "WORD_UPDATE",
+  "WORD_DELETE",
 ]);
 const date = z.iso.date().optional();
 export const adminAuditQuerySchema = z
@@ -52,8 +55,22 @@ export type KanjiAuditSnapshot = {
   radical: string | null;
   grade: number | null;
 };
+export type WordAuditSnapshot = {
+  id: number;
+  text: string;
+  jlpt: number | null;
+  readings: { kana: string; isPrimary: boolean }[];
+  senses: {
+    partOfSpeech: string[];
+    position: number;
+    glosses: { lang: string; text: string }[];
+  }[];
+};
 export type AdminAuditChanges = {
   id: number;
+  favoriteCount?: number;
+  wordBefore?: WordAuditSnapshot;
+  wordAfter?: WordAuditSnapshot;
   kanjiBefore?: KanjiAuditSnapshot;
   kanjiAfter?: KanjiAuditSnapshot;
   before?: GrammarAuditSnapshot;

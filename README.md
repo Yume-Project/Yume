@@ -341,3 +341,10 @@ Kanji single-item creation, editing, and deletion also write atomic audit record
 History includes before/after character, JLPT, stroke count, radical, and grade;
 deletion records include the number of removed vocabulary links. Vocabulary
 records remain intact. This extension requires no migration.
+
+Vocabulary single-item creation, editing, and deletion also write atomic audit
+records. Before/after snapshots include readings and senses/glosses in all stored
+languages, with displayed N1–N5 JLPT values. Deletion records include dependency
+and favorite counts. Existing single-item deletion still cascades favorites;
+this audit extension does not add bulk deletion's favorites protection. Audit
+failures roll back content and cascades. No migration is required.
