@@ -6,8 +6,10 @@ describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
   () => {
     it("round-trips levels, rolls back and preserves vocabulary relationships", async () => {
       const { prisma } = await import("../src/lib/prisma.js");
-      const { bulkUpdateWordJlpt, getWordById } =
+      const { bulkUpdateWordJlpt: auditedUpdate, getWordById } =
         await import("../src/modules/words/words.service.js");
+      const bulkUpdateWordJlpt = (input: Parameters<typeof auditedUpdate>[0]) =>
+        auditedUpdate(input, 19194);
       const { invertWordJlpt } = await import("@app/shared");
       const marker = randomUUID();
       const email = `${marker}@example.test`;

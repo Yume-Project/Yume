@@ -106,7 +106,7 @@ export const bulkUpdateWordJlptHandler: RequestHandler = async (req, res) => {
       "Chọn từ 1 đến 20 mục từ vựng khác nhau và một cấp độ JLPT hợp lệ.",
     );
   }
-  res.json(await bulkUpdateWordJlpt(result.data));
+  res.json(await bulkUpdateWordJlpt(result.data, req.user!.id));
 };
 
 export const getWordQualityList: RequestHandler = async (req, res) => {

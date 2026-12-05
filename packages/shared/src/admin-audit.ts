@@ -4,6 +4,8 @@ export const adminAuditActionSchema = z.enum([
   "GRAMMAR_BULK_DELETE",
   "KANJI_BULK_METADATA",
   "KANJI_BULK_DELETE",
+  "WORD_BULK_JLPT",
+  "WORD_BULK_DELETE",
 ]);
 const date = z.iso.date().optional();
 export const adminAuditQuerySchema = z
@@ -27,6 +29,10 @@ export type AdminAuditChanges = {
   pattern?: string;
   exampleCount?: number;
   character?: string;
+  text?: string;
+  readingCount?: number;
+  senseCount?: number;
+  glossCount?: number;
   linkCount?: number;
   field?: "jlpt" | "grade";
   expected?: number | null;

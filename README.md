@@ -293,9 +293,15 @@ imports.
 ### Administrative content history
 
 Administrators can open **Lịch sử quản trị** from the dashboard at
-`/admin/audit-logs`. Audit history records successful Grammar bulk JLPT changes, Kanji bulk JLPT/grade changes, and their bulk deletions from deployment onward. Kanji grade changes retain raw KANJIDIC2 codes; deletion records retain characters and vocabulary-link counts. Vocabulary records are preserved. Filters support action,
-administrator ID, and inclusive calendar dates in UTC, with 20 records per page.
-It does not backfill historical actions or cover other administrative writes.
+`/admin/audit-logs`. History covers successful Grammar bulk JLPT changes,
+Kanji bulk JLPT/grade changes, Vocabulary bulk JLPT changes, and their bulk
+deletions from deployment onward. Vocabulary JLPT history uses displayed N1–N5
+numbering, including cleared classifications. Kanji grade history retains raw
+KANJIDIC2 codes. Deletion history retains labels and affected dependency counts;
+Kanji deletion preserves vocabulary and Vocabulary deletion preserves Kanji.
+Favorite-protected or stale actions create no audit record. Filters support
+action, administrator ID, and inclusive UTC calendar dates, with 20 records per
+page. Historical actions and other administrative writes are not backfilled.
 
 Apply `20261205000000_add_admin_audit_logs` with the production
 `prisma migrate deploy` command above before releasing this code. Each audit
@@ -303,3 +309,5 @@ record commits in the same transaction as the catalog change; an audit write
 failure rolls the action back. Records retain administrator IDs and reviewed
 changes without foreign keys, so later account or content deletion preserves
 history. The application exposes no audit edit or delete endpoint.
+
+The Vocabulary audit extension requires no additional migration.

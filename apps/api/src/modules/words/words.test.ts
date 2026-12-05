@@ -360,7 +360,10 @@ describe("PATCH /api/words/bulk-jlpt", () => {
   it("translates both expected and target levels to Vocabulary storage", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     transactionMock.mockImplementationOnce((write) =>
-      write({ word: { updateMany } }),
+      write({
+        word: { updateMany },
+        adminAuditLog: { create: vi.fn().mockResolvedValue({}) },
+      }),
     );
     await request(makeApp(admin))
       .patch(path)

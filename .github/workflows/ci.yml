@@ -70,9 +70,10 @@ jobs:
           READING_DELETE_DB_TEST: "1"
           ADMIN_AUDIT_DB_TEST: "1"
           KANJI_AUDIT_DB_TEST: "1"
+          WORD_AUDIT_DB_TEST: "1"
         run: |
           pnpm --filter api exec prisma migrate deploy --config prisma7.config.ts
-          pnpm --filter api test tests/kanji-audit-postgres.test.ts tests/admin-audit-postgres.test.ts tests/reading-bulk-delete-postgres.test.ts tests/word-bulk-delete-postgres.test.ts tests/shared-deck-bulk-delete-postgres.test.ts tests/kanji-bulk-delete-postgres.test.ts tests/grammar-bulk-delete-postgres.test.ts tests/grammar-bulk-postgres.test.ts tests/vocabulary-bulk-postgres.test.ts tests/kanji-bulk-postgres.test.ts tests/reading-bulk-postgres.test.ts tests/vocabulary-quality-postgres.test.ts tests/flashcard-quality-postgres.test.ts tests/content-import-preview-postgres.test.ts tests/content-import-apply-postgres.test.ts
+          pnpm --filter api test tests/vocabulary-audit-postgres.test.ts tests/kanji-audit-postgres.test.ts tests/admin-audit-postgres.test.ts tests/reading-bulk-delete-postgres.test.ts tests/word-bulk-delete-postgres.test.ts tests/shared-deck-bulk-delete-postgres.test.ts tests/kanji-bulk-delete-postgres.test.ts tests/grammar-bulk-delete-postgres.test.ts tests/grammar-bulk-postgres.test.ts tests/vocabulary-bulk-postgres.test.ts tests/kanji-bulk-postgres.test.ts tests/reading-bulk-postgres.test.ts tests/vocabulary-quality-postgres.test.ts tests/flashcard-quality-postgres.test.ts tests/content-import-preview-postgres.test.ts tests/content-import-apply-postgres.test.ts
 
       - name: Build Application
         run: pnpm build

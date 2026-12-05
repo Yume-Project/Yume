@@ -10,6 +10,8 @@ const labels: Record<string, string> = {
   GRAMMAR_BULK_DELETE: "Xóa ngữ pháp hàng loạt",
   KANJI_BULK_METADATA: "Đổi phân loại Kanji hàng loạt",
   KANJI_BULK_DELETE: "Xóa Kanji hàng loạt",
+  WORD_BULK_JLPT: "Đổi JLPT từ vựng hàng loạt",
+  WORD_BULK_DELETE: "Xóa từ vựng hàng loạt",
 };
 const level = (value: number | null | undefined) =>
   value == null ? "Chưa phân loại" : `N${value}`;
@@ -54,8 +56,8 @@ export default function AdminAuditPage() {
         ) : (
           <>
             <p>
-              Lịch sử thay đổi phân loại và xóa ngữ pháp, Kanji hàng loạt từ khi
-              tính năng được triển khai. Ngày lọc tính theo UTC.
+              Lịch sử thay đổi phân loại và xóa ngữ pháp, Kanji và từ vựng hàng
+              loạt từ khi tính năng được triển khai. Ngày lọc tính theo UTC.
             </p>
             <form onSubmit={submit} className="admin-audit-filters">
               <label>
@@ -113,14 +115,17 @@ export default function AdminAuditPage() {
                             {item.changes.map((change) => (
                               <li key={change.id}>
                                 #{change.id} {change.character} {change.title}{" "}
-                                {change.pattern}{" "}
-                                {item.action === "GRAMMAR_BULK_JLPT"
+                                {change.pattern} {change.text}{" "}
+                                {item.action === "GRAMMAR_BULK_JLPT" ||
+                                item.action === "WORD_BULK_JLPT"
                                   ? `${level(change.expectedJlpt)} → ${level(change.jlpt)}`
                                   : item.action === "KANJI_BULK_METADATA"
                                     ? `${change.field === "grade" ? "KANJIDIC2" : "JLPT"}: ${change.field === "grade" ? (change.expected ?? "Chưa phân loại") : level(change.expected)} → ${change.field === "grade" ? (change.value ?? "Chưa phân loại") : level(change.value)}`
                                     : item.action === "KANJI_BULK_DELETE"
                                       ? `— ${change.linkCount ?? 0} liên kết từ vựng đã xóa (giữ từ vựng)`
-                                      : `— ${change.exampleCount ?? 0} ví dụ đã xóa`}
+                                      : item.action === "WORD_BULK_DELETE"
+                                        ? `— ${change.readingCount ?? 0} cách đọc, ${change.senseCount ?? 0} nghĩa, ${change.glossCount ?? 0} bản dịch, ${change.linkCount ?? 0} liên kết Kanji đã xóa (giữ Kanji)`
+                                        : `— ${change.exampleCount ?? 0} ví dụ đã xóa`}
                               </li>
                             ))}
                           </ul>
