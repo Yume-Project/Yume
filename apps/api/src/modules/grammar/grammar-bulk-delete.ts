@@ -75,6 +75,18 @@ export async function applyGrammarDeletion(
     if (!timingSafeEqual(Buffer.from(signed), Buffer.from(expected)))
       throw stale();
     const result = await tx.grammar.deleteMany({ where: { id: { in: ids } } });
+    await tx.adminAuditLog.create({
+      data: {
+        actorId: actor,
+        action: "GRAMMAR_BULK_DELETE",
+        changes: rows.map((row) => ({
+          id: row.id,
+          title: row.title,
+          pattern: row.pattern,
+          exampleCount: row.examples.length,
+        })),
+      },
+    });
     return { deletedCount: result.count };
   });
 }

@@ -179,5 +179,5 @@ export const bulkUpdateGrammarJlptHandler: RequestHandler = async (
       "Chọn từ 1 đến 20 mục ngữ pháp khác nhau và một cấp độ JLPT hợp lệ.",
     );
   }
-  res.json(await bulkUpdateGrammarJlpt(result.data));
+  res.json(await bulkUpdateGrammarJlpt(result.data, req.user!.id));
 };

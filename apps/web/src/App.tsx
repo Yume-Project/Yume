@@ -1,3 +1,4 @@
+import AdminAuditPage from "./features/admin-audit/AdminAuditPage";
 import "./components/PageTheme.css";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import RegisterPage from "./pages/RegisterPage";
@@ -46,6 +47,7 @@ function App() {
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/admin/users" element={<UserListPage />} />
           <Route path="/admin/dashboard" element={<DashboardPage />} />
+          <Route path="/admin/audit-logs" element={<AdminAuditPage />} />
           <Route path="/admin/content-import" element={<ContentImportPage />} />
           <Route path="/admin/users/:id" element={<UserDetailPage />} />
           <Route

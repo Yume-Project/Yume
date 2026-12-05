@@ -329,7 +329,10 @@ function mapAdminGrammarExamples<
   };
 }
 
-export async function bulkUpdateGrammarJlpt(input: GrammarBulkJlptInput) {
+export async function bulkUpdateGrammarJlpt(
+  input: GrammarBulkJlptInput,
+  actorId: number,
+) {
   return prisma.$transaction(async (tx) => {
     const { count } = await tx.grammar.updateMany({
       where: {
@@ -347,6 +350,17 @@ export async function bulkUpdateGrammarJlpt(input: GrammarBulkJlptInput) {
       );
     }
 
+    await tx.adminAuditLog.create({
+      data: {
+        actorId,
+        action: "GRAMMAR_BULK_JLPT",
+        changes: input.items.map((item) => ({
+          id: item.id,
+          expectedJlpt: item.expectedJlpt,
+          jlpt: input.jlpt,
+        })),
+      },
+    });
     return { matchedCount: count };
   });
 }

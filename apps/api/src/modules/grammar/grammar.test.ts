@@ -1272,7 +1272,10 @@ describe("PATCH /api/admin/grammar/bulk-jlpt", () => {
   it("matches the dedicated route and returns the updated count", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     transactionMock.mockImplementationOnce((write) =>
-      write({ grammar: { updateMany } }),
+      write({
+        grammar: { updateMany },
+        adminAuditLog: { create: vi.fn().mockResolvedValue({}) },
+      }),
     );
     await request(makeApp(admin))
       .patch(route)
