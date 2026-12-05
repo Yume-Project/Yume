@@ -1,3 +1,4 @@
+import adminAuditRouter from "./modules/admin-audit/admin-audit.routes.js";
 import authRouter from "./routes/auth.js";
 
 import usersRouter from "./modules/users/users.routes.js";
@@ -94,6 +95,7 @@ export function createApp() {
   app.use("/api/notifications", notificationsRouter);
   app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
   app.use("/api/admin/dashboard", dashboardRouter);
+  app.use("/api/admin/audit-logs", adminAuditRouter);
   app.use("/api/admin/content-import", contentImportRouter);
 
   if (webDistDir) {

@@ -5,7 +5,9 @@ describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
   "Grammar bulk JLPT on PostgreSQL",
   () => {
     let prisma: typeof import("../src/lib/prisma.js").prisma;
-    let update: typeof import("../src/modules/grammar/grammar.service.js").bulkUpdateGrammarJlpt;
+    let update: (
+      input: import("@app/shared").GrammarBulkJlptInput,
+    ) => Promise<{ matchedCount: number }>;
     const pattern = randomUUID();
     let first: number;
     let second: number;
@@ -17,8 +19,9 @@ describe.skipIf(process.env.GRAMMAR_BULK_DB_TEST !== "1")(
 
     beforeAll(async () => {
       ({ prisma } = await import("../src/lib/prisma.js"));
-      ({ bulkUpdateGrammarJlpt: update } =
-        await import("../src/modules/grammar/grammar.service.js"));
+      const { bulkUpdateGrammarJlpt } =
+        await import("../src/modules/grammar/grammar.service.js");
+      update = (input) => bulkUpdateGrammarJlpt(input, 19190);
       const data = { title: pattern, pattern, meaning: "Giữ nguyên", jlpt: 5 };
       const [a, b] = await prisma.$transaction([
         prisma.grammar.create({

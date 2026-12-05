@@ -289,3 +289,18 @@ create the import-run table. The run stores counts, bounded diagnostics, and
 the supplied provenance, while uploaded files are removed after the request.
 The web path runs within the request. Use the CLI for larger or long-running
 imports.
+
+### Grammar administrative history
+
+Administrators can open **Lịch sử quản trị** from the dashboard at
+`/admin/audit-logs`. This first audit slice records successful Grammar bulk JLPT
+changes and bulk deletions from deployment onward. Filters support action,
+administrator ID, and inclusive calendar dates in UTC, with 20 records per page.
+It does not backfill historical actions or cover other administrative writes.
+
+Apply `20261205000000_add_admin_audit_logs` with the production
+`prisma migrate deploy` command above before releasing this code. Each audit
+record commits in the same transaction as the catalog change; an audit write
+failure rolls the action back. Records retain administrator IDs and reviewed
+changes without foreign keys, so later account or content deletion preserves
+history. The application exposes no audit edit or delete endpoint.

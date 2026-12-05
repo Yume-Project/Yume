@@ -1,0 +1,61 @@
+.admin-audit {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 20px;
+  color: #172b4d;
+}
+.admin-audit h1 {
+  font-size: 2rem;
+  margin-bottom: 12px;
+}
+.admin-audit-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  margin: 24px 0;
+}
+.admin-audit-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 100%;
+}
+.admin-audit input,
+.admin-audit select,
+.admin-audit button {
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  max-width: 100%;
+}
+.admin-audit button {
+  color: #fff;
+  background: #2563eb;
+  cursor: pointer;
+}
+.admin-audit button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.admin-audit-list {
+  list-style: none;
+  padding: 0;
+}
+.admin-audit-list > li {
+  padding: 20px;
+  margin: 16px 0;
+  border: 1px solid #dce3ec;
+  border-radius: 12px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.admin-audit-list h2 {
+  font-size: 1.15rem;
+}
+.admin-audit nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
