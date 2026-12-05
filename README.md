@@ -313,3 +313,8 @@ history. The application exposes no audit edit or delete endpoint.
 The Vocabulary and Reading audit extensions require no additional migration.
 Reading deletion history retains passage titles and question counts. Actions
 blocked by learner-result protection create no audit record.
+
+Shared Flashcard deck bulk deletions also write atomic audit records containing
+deck IDs, names, and card counts. Only ownerless SHARED decks are eligible;
+personal decks remain protected. Stale or ineligible selections create no audit
+record. This extension requires no additional migration.
