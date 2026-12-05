@@ -9,6 +9,7 @@ export const adminAuditActionSchema = z.enum([
   "READING_BULK_JLPT",
   "READING_BULK_DELETE",
   "SHARED_DECK_BULK_DELETE",
+  "WEB_IMPORT_BATCH",
 ]);
 const date = z.iso.date().optional();
 export const adminAuditQuerySchema = z
@@ -34,6 +35,12 @@ export type AdminAuditChanges = {
   questionCount?: number;
   name?: string;
   cardCount?: number;
+  runId?: string;
+  contentTypes?: string[];
+  imported?: number;
+  skipped?: number;
+  conflict?: number;
+  recordCount?: number;
   character?: string;
   text?: string;
   readingCount?: number;

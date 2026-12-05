@@ -14,7 +14,15 @@ const labels: Record<string, string> = {
   WORD_BULK_DELETE: "Xóa từ vựng hàng loạt",
   READING_BULK_JLPT: "Đổi JLPT bài đọc hàng loạt",
   READING_BULK_DELETE: "Xóa bài đọc hàng loạt",
+  WEB_IMPORT_BATCH: "Nhập dữ liệu trên web — lô đã lưu",
   SHARED_DECK_BULK_DELETE: "Xóa bộ flashcard dùng chung hàng loạt",
+};
+const importKindLabels: Record<string, string> = {
+  grammar: "Ngữ pháp",
+  vocabulary: "Từ vựng",
+  kanji: "Kanji",
+  reading: "Bài đọc",
+  flashcards: "Flashcard",
 };
 const level = (value: number | null | undefined) =>
   value == null ? "Chưa phân loại" : `N${value}`;
@@ -59,8 +67,12 @@ export default function AdminAuditPage() {
         ) : (
           <>
             <p>
-              Lịch sử thay đổi phân loại và xóa ngữ pháp, Kanji và từ vựng hàng
-              loạt từ khi tính năng được triển khai. Ngày lọc tính theo UTC.
+              Lịch sử các thao tác quản trị được ghi nhận từ khi từng tính năng
+              được triển khai. Ngày lọc tính theo UTC.
+            </p>
+            <p>
+              Lịch sử nhập dữ liệu ghi từng lô đã lưu, không phải trạng thái
+              hoàn tất của toàn bộ lượt nhập.
             </p>
             <form onSubmit={submit} className="admin-audit-filters">
               <label>
@@ -117,24 +129,30 @@ export default function AdminAuditPage() {
                           <ul>
                             {item.changes.map((change) => (
                               <li key={change.id}>
-                                #{change.id} {change.character} {change.title}{" "}
+                                {item.action === "WEB_IMPORT_BATCH"
+                                  ? `Lô ${change.id}`
+                                  : `#${change.id}`}{" "}
+                                {change.character} {change.title}{" "}
                                 {change.pattern} {change.text} {change.name}{" "}
-                                {item.action === "GRAMMAR_BULK_JLPT" ||
-                                item.action === "WORD_BULK_JLPT" ||
-                                item.action === "READING_BULK_JLPT"
-                                  ? `${level(change.expectedJlpt)} → ${level(change.jlpt)}`
-                                  : item.action === "KANJI_BULK_METADATA"
-                                    ? `${change.field === "grade" ? "KANJIDIC2" : "JLPT"}: ${change.field === "grade" ? (change.expected ?? "Chưa phân loại") : level(change.expected)} → ${change.field === "grade" ? (change.value ?? "Chưa phân loại") : level(change.value)}`
-                                    : item.action === "KANJI_BULK_DELETE"
-                                      ? `— ${change.linkCount ?? 0} liên kết từ vựng đã xóa (giữ từ vựng)`
-                                      : item.action === "WORD_BULK_DELETE"
-                                        ? `— ${change.readingCount ?? 0} cách đọc, ${change.senseCount ?? 0} nghĩa, ${change.glossCount ?? 0} bản dịch, ${change.linkCount ?? 0} liên kết Kanji đã xóa (giữ Kanji)`
-                                        : item.action === "READING_BULK_DELETE"
-                                          ? `— ${change.questionCount ?? 0} câu hỏi đã xóa`
+                                {item.action === "WEB_IMPORT_BATCH"
+                                  ? `Lượt ${change.runId} · ${change.contentTypes?.map((kind) => importKindLabels[kind] ?? kind).join(", ")} · ${change.recordCount ?? 0} bản ghi: ${change.imported ?? 0} đã nhập, ${change.skipped ?? 0} bỏ qua, ${change.conflict ?? 0} xung đột`
+                                  : item.action === "GRAMMAR_BULK_JLPT" ||
+                                      item.action === "WORD_BULK_JLPT" ||
+                                      item.action === "READING_BULK_JLPT"
+                                    ? `${level(change.expectedJlpt)} → ${level(change.jlpt)}`
+                                    : item.action === "KANJI_BULK_METADATA"
+                                      ? `${change.field === "grade" ? "KANJIDIC2" : "JLPT"}: ${change.field === "grade" ? (change.expected ?? "Chưa phân loại") : level(change.expected)} → ${change.field === "grade" ? (change.value ?? "Chưa phân loại") : level(change.value)}`
+                                      : item.action === "KANJI_BULK_DELETE"
+                                        ? `— ${change.linkCount ?? 0} liên kết từ vựng đã xóa (giữ từ vựng)`
+                                        : item.action === "WORD_BULK_DELETE"
+                                          ? `— ${change.readingCount ?? 0} cách đọc, ${change.senseCount ?? 0} nghĩa, ${change.glossCount ?? 0} bản dịch, ${change.linkCount ?? 0} liên kết Kanji đã xóa (giữ Kanji)`
                                           : item.action ===
-                                              "SHARED_DECK_BULK_DELETE"
-                                            ? `— ${change.cardCount ?? 0} thẻ đã xóa (giữ bộ cá nhân)`
-                                            : `— ${change.exampleCount ?? 0} ví dụ đã xóa`}
+                                              "READING_BULK_DELETE"
+                                            ? `— ${change.questionCount ?? 0} câu hỏi đã xóa`
+                                            : item.action ===
+                                                "SHARED_DECK_BULK_DELETE"
+                                              ? `— ${change.cardCount ?? 0} thẻ đã xóa (giữ bộ cá nhân)`
+                                              : `— ${change.exampleCount ?? 0} ví dụ đã xóa`}
                               </li>
                             ))}
                           </ul>

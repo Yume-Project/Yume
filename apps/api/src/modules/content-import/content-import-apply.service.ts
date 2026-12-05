@@ -200,6 +200,23 @@ export async function applyContentImport(
       await processImportBatch(prisma, batch, {
         timeout: Math.min(remaining, batchTimeoutMs),
         saveProgress: async (tx, outcomes) => {
+          const counts = { imported: 0, skipped: 0, conflict: 0 };
+          for (const outcome of outcomes) counts[outcome]++;
+          await tx.adminAuditLog.create({
+            data: {
+              actorId,
+              action: "WEB_IMPORT_BATCH",
+              changes: [
+                {
+                  id: Math.floor(offset / CONTENT_IMPORT_BATCH_SIZE) + 1,
+                  runId,
+                  contentTypes: [...new Set(batch.map((entry) => entry.kind))],
+                  recordCount: batch.length,
+                  ...counts,
+                },
+              ],
+            },
+          });
           nextRun = await tx.contentImportRun.update({
             where: running,
             data: {

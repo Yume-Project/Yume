@@ -318,3 +318,14 @@ Shared Flashcard deck bulk deletions also write atomic audit records containing
 deck IDs, names, and card counts. Only ownerless SHARED decks are eligible;
 personal decks remain protected. Stale or ineligible selections create no audit
 record. This extension requires no additional migration.
+
+Web import audit records one `WEB_IMPORT_BATCH` entry per committed batch,
+including administrator, run ID, one-based batch number, content types, and
+imported/skipped/conflict counts for that batch. The audit entry commits with
+content rows, receipts, and progress; audit failure rolls the batch back. Earlier
+committed batches remain after interruption. Retry creates a new run and records
+skipped receipts as skipped outcomes, not new inserts. No entry is written for
+preview, validation rejection, or a rolled-back batch. Audit history is batch
+history, not a run completion signal; consult import progress for overall status.
+CLI imports remain outside this authenticated audit coverage. No new migration
+is required.
