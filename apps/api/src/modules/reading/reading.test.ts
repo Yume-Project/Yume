@@ -339,7 +339,10 @@ describe("Reading bulk JLPT", () => {
   it("updates only JLPT for reviewed values", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     transactionMock.mockImplementationOnce((write) =>
-      write({ readingPassage: { updateMany } }),
+      write({
+        readingPassage: { updateMany },
+        adminAuditLog: { create: vi.fn().mockResolvedValue({}) },
+      }),
     );
     await request(makeApp(admin))
       .patch(writePath)

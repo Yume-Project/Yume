@@ -147,7 +147,10 @@ async function listReadingQualityPage(
   };
 }
 
-export async function bulkUpdateReadingJlpt({ items, jlpt }: BulkJlptInput) {
+export async function bulkUpdateReadingJlpt(
+  { items, jlpt }: BulkJlptInput,
+  actorId: number,
+) {
   return prisma.$transaction(async (tx) => {
     const { count } = await tx.readingPassage.updateMany({
       where: {
@@ -160,6 +163,17 @@ export async function bulkUpdateReadingJlpt({ items, jlpt }: BulkJlptInput) {
         "Danh sách đã thay đổi. Vui lòng tải lại và kiểm tra các mục đã chọn.",
       );
     }
+    await tx.adminAuditLog.create({
+      data: {
+        actorId,
+        action: "READING_BULK_JLPT",
+        changes: items.map((item) => ({
+          id: item.id,
+          expectedJlpt: item.expectedJlpt,
+          jlpt,
+        })),
+      },
+    });
     return { matchedCount: count };
   });
 }
