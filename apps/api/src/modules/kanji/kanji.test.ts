@@ -52,6 +52,31 @@ function makeApp(user?: AuthUser) {
   return app;
 }
 
+beforeEach(() => {
+  findUniqueMock.mockResolvedValue({
+    id: 1,
+    character: "試",
+    jlpt: 5,
+    strokeCount: 13,
+    radical: "言",
+    grade: null,
+    wordKanjis: [],
+  });
+  transactionMock.mockImplementation(async (work) =>
+    Array.isArray(work)
+      ? Promise.all(work)
+      : work({
+          kanji: {
+            create: createMock,
+            findUnique: findUniqueMock,
+            update: updateMock,
+            delete: deleteMock,
+          },
+          adminAuditLog: { create: vi.fn().mockResolvedValue({}) },
+          $executeRaw: vi.fn().mockResolvedValue(0),
+        }),
+  );
+});
 const admin: AuthUser = { id: 1, role: "ADMIN" };
 
 function prismaError(code: string) {

@@ -6,6 +6,9 @@ import Navbar from "../../components/Navbar";
 import { useAuth } from "../../contexts/auth-context";
 import "./AdminAuditPage.css";
 const labels: Record<string, string> = {
+  KANJI_CREATE: "Tạo Kanji",
+  KANJI_UPDATE: "Sửa Kanji",
+  KANJI_DELETE: "Xóa Kanji",
   GRAMMAR_CREATE: "Tạo ngữ pháp",
   GRAMMAR_UPDATE: "Sửa ngữ pháp",
   GRAMMAR_DELETE: "Xóa ngữ pháp",
@@ -145,7 +148,8 @@ export default function AdminAuditPage() {
                                     ? `${level(change.expectedJlpt)} → ${level(change.jlpt)}`
                                     : item.action === "KANJI_BULK_METADATA"
                                       ? `${change.field === "grade" ? "KANJIDIC2" : "JLPT"}: ${change.field === "grade" ? (change.expected ?? "Chưa phân loại") : level(change.expected)} → ${change.field === "grade" ? (change.value ?? "Chưa phân loại") : level(change.value)}`
-                                      : item.action === "KANJI_BULK_DELETE"
+                                      : item.action === "KANJI_BULK_DELETE" ||
+                                          item.action === "KANJI_DELETE"
                                         ? `— ${change.linkCount ?? 0} liên kết từ vựng đã xóa (giữ từ vựng)`
                                         : item.action === "WORD_BULK_DELETE"
                                           ? `— ${change.readingCount ?? 0} cách đọc, ${change.senseCount ?? 0} nghĩa, ${change.glossCount ?? 0} bản dịch, ${change.linkCount ?? 0} liên kết Kanji đã xóa (giữ Kanji)`
@@ -160,7 +164,12 @@ export default function AdminAuditPage() {
                                                 : item.action ===
                                                     "GRAMMAR_UPDATE"
                                                   ? "— xem chi tiết trước/sau"
-                                                  : `— ${change.exampleCount ?? 0} ví dụ đã xóa`}
+                                                  : item.action ===
+                                                        "KANJI_CREATE" ||
+                                                      item.action ===
+                                                        "KANJI_UPDATE"
+                                                    ? "— xem chi tiết"
+                                                    : `— ${change.exampleCount ?? 0} ví dụ đã xóa`}
                                 {(change.before || change.after) && (
                                   <details>
                                     <summary>Chi tiết thay đổi</summary>
@@ -195,6 +204,37 @@ export default function AdminAuditPage() {
                                         ) : null;
                                       },
                                     )}
+                                  </details>
+                                )}
+                                {(change.kanjiBefore || change.kanjiAfter) && (
+                                  <details>
+                                    <summary>Chi tiết Kanji</summary>
+                                    {(
+                                      ["kanjiBefore", "kanjiAfter"] as const
+                                    ).map((side) => {
+                                      const snapshot = change[side];
+                                      return snapshot ? (
+                                        <div key={side}>
+                                          <h3>
+                                            {side === "kanjiBefore"
+                                              ? "Trước"
+                                              : "Sau"}
+                                          </h3>
+                                          <p>
+                                            {snapshot.character} ·{" "}
+                                            {level(snapshot.jlpt)}
+                                          </p>
+                                          <p>
+                                            Số nét:{" "}
+                                            {snapshot.strokeCount ?? "Chưa có"}{" "}
+                                            · Bộ thủ:{" "}
+                                            {snapshot.radical ?? "Chưa có"} ·
+                                            KANJIDIC2:{" "}
+                                            {snapshot.grade ?? "Chưa phân loại"}
+                                          </p>
+                                        </div>
+                                      ) : null;
+                                    })}
                                   </details>
                                 )}
                               </li>
