@@ -80,6 +80,7 @@ export default function GrammarBulkDelete({
           <button
             type="button"
             disabled={pending}
+            className="bulk-delete-cancel"
             onClick={() => setPreview(undefined)}
           >
             Hủy

@@ -336,3 +336,8 @@ retains content snapshots and example counts. Snapshot translations use the
 Vietnamese field name. History preserves its records after content deletion;
 rejected actions do not create records. Audit failures roll back the action.
 This extension requires no migration.
+
+Kanji single-item creation, editing, and deletion also write atomic audit records.
+History includes before/after character, JLPT, stroke count, radical, and grade;
+deletion records include the number of removed vocabulary links. Vocabulary
+records remain intact. This extension requires no migration.

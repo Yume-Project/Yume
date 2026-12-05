@@ -199,11 +199,51 @@ function toKanjiDetail(kanji: KanjiDetailRecord) {
   };
 }
 
-export async function createKanji(data: KanjiData) {
+const kanjiAuditSelect = {
+  id: true,
+  character: true,
+  jlpt: true,
+  strokeCount: true,
+  radical: true,
+  grade: true,
+} as const;
+function kanjiAuditSnapshot(row: {
+  character: string;
+  jlpt: number | null;
+  strokeCount: number | null;
+  radical: string | null;
+  grade?: number | null;
+}) {
+  return {
+    character: row.character,
+    jlpt: row.jlpt,
+    strokeCount: row.strokeCount,
+    radical: row.radical,
+    grade: row.grade ?? null,
+  };
+}
+
+export async function createKanji(data: KanjiData, actorId: number) {
   try {
-    return await prisma.kanji.create({
-      data: toKanjiRow(data),
-      select: kanjiListSelect,
+    return await prisma.$transaction(async (tx) => {
+      const kanji = await tx.kanji.create({
+        data: toKanjiRow(data),
+        select: kanjiListSelect,
+      });
+      await tx.adminAuditLog.create({
+        data: {
+          actorId,
+          action: "KANJI_CREATE",
+          changes: [
+            {
+              id: kanji.id,
+              character: kanji.character,
+              kanjiAfter: kanjiAuditSnapshot(kanji),
+            },
+          ],
+        },
+      });
+      return kanji;
     });
   } catch (error) {
     // P2002 = unique constraint violation on kanji.character.
@@ -215,12 +255,39 @@ export async function createKanji(data: KanjiData) {
   }
 }
 
-export async function updateKanji(id: number, data: KanjiData) {
+export async function updateKanji(
+  id: number,
+  data: KanjiData,
+  actorId: number,
+) {
   try {
-    return await prisma.kanji.update({
-      where: { id },
-      data: toKanjiRow(data),
-      select: kanjiListSelect,
+    return await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`LOCK TABLE kanji, word_kanji IN SHARE ROW EXCLUSIVE MODE`;
+      const before = await tx.kanji.findUnique({
+        where: { id },
+        select: kanjiAuditSelect,
+      });
+      if (!before) throw notFound(KANJI_NOT_FOUND_MESSAGE);
+      const kanji = await tx.kanji.update({
+        where: { id },
+        data: toKanjiRow(data),
+        select: kanjiListSelect,
+      });
+      await tx.adminAuditLog.create({
+        data: {
+          actorId,
+          action: "KANJI_UPDATE",
+          changes: [
+            {
+              id,
+              character: kanji.character,
+              kanjiBefore: kanjiAuditSnapshot(before),
+              kanjiAfter: kanjiAuditSnapshot({ ...kanji, grade: before.grade }),
+            },
+          ],
+        },
+      });
+      return kanji;
     });
   } catch (error) {
     // P2025 = the row to update does not exist (e.g. deleted meanwhile).
@@ -238,9 +305,34 @@ export async function updateKanji(id: number, data: KanjiData) {
 
 // Deleting a kanji also removes its word_kanji links (onDelete: Cascade);
 // the words themselves are kept.
-export async function deleteKanji(id: number) {
+export async function deleteKanji(id: number, actorId: number) {
   try {
-    await prisma.kanji.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`LOCK TABLE kanji, word_kanji IN SHARE ROW EXCLUSIVE MODE`;
+      const before = await tx.kanji.findUnique({
+        where: { id },
+        select: {
+          ...kanjiAuditSelect,
+          wordKanjis: { select: { wordId: true, position: true } },
+        },
+      });
+      if (!before) throw notFound(KANJI_NOT_FOUND_MESSAGE);
+      await tx.kanji.delete({ where: { id } });
+      await tx.adminAuditLog.create({
+        data: {
+          actorId,
+          action: "KANJI_DELETE",
+          changes: [
+            {
+              id,
+              character: before.character,
+              linkCount: before.wordKanjis.length,
+              kanjiBefore: kanjiAuditSnapshot(before),
+            },
+          ],
+        },
+      });
+    });
   } catch (error) {
     if (isPrismaError(error, "P2025")) {
       throw notFound(KANJI_NOT_FOUND_MESSAGE);

@@ -88,6 +88,7 @@ export default function WordBulkDelete({
           <button
             type="button"
             disabled={pending}
+            className="bulk-delete-cancel"
             onClick={() => setPreview(undefined)}
           >
             Hủy

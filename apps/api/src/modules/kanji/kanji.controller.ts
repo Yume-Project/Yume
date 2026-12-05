@@ -61,7 +61,9 @@ export const createKanjiHandler: RequestHandler = async (req, res, next) => {
       return;
     }
 
-    res.status(201).json({ kanji: await createKanji(result.data) });
+    res
+      .status(201)
+      .json({ kanji: await createKanji(result.data, req.user!.id) });
   } catch (error) {
     next(error);
   }
@@ -83,9 +85,9 @@ export const updateKanjiHandler: RequestHandler = async (req, res, next) => {
       return;
     }
 
-    res
-      .status(200)
-      .json({ kanji: await updateKanji(params.data.id, body.data) });
+    res.status(200).json({
+      kanji: await updateKanji(params.data.id, body.data, req.user!.id),
+    });
   } catch (error) {
     next(error);
   }
@@ -100,7 +102,7 @@ export const deleteKanjiHandler: RequestHandler = async (req, res, next) => {
       return;
     }
 
-    await deleteKanji(params.data.id);
+    await deleteKanji(params.data.id, req.user!.id);
     res.status(204).end();
   } catch (error) {
     next(error);
