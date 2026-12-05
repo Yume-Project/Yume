@@ -93,6 +93,23 @@ export async function applyWordDeletion(
         "Không thể xóa: có từ vựng đang được người học yêu thích. Vui lòng bỏ các mục này khỏi lựa chọn.",
       );
     const result = await tx.word.deleteMany({ where: { id: { in: ids } } });
+    await tx.adminAuditLog.create({
+      data: {
+        actorId: actor,
+        action: "WORD_BULK_DELETE",
+        changes: rows.map((row) => ({
+          id: row.id,
+          text: row.text,
+          readingCount: row.readings.length,
+          senseCount: row.senses.length,
+          glossCount: row.senses.reduce(
+            (sum, sense) => sum + sense.glosses.length,
+            0,
+          ),
+          linkCount: row.wordKanjis.length,
+        })),
+      },
+    });
     return { deletedCount: result.count };
   });
 }

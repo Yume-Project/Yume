@@ -311,7 +311,10 @@ export async function deleteWord(id: number) {
   }
 }
 
-export async function bulkUpdateWordJlpt({ items, jlpt }: BulkJlptInput) {
+export async function bulkUpdateWordJlpt(
+  { items, jlpt }: BulkJlptInput,
+  actorId: number,
+) {
   return prisma.$transaction(async (tx) => {
     const { count } = await tx.word.updateMany({
       where: {
@@ -327,6 +330,17 @@ export async function bulkUpdateWordJlpt({ items, jlpt }: BulkJlptInput) {
         "Danh sách đã thay đổi. Vui lòng tải lại và kiểm tra các mục đã chọn.",
       );
     }
+    await tx.adminAuditLog.create({
+      data: {
+        actorId,
+        action: "WORD_BULK_JLPT",
+        changes: items.map((item) => ({
+          id: item.id,
+          expectedJlpt: item.expectedJlpt,
+          jlpt,
+        })),
+      },
+    });
     return { matchedCount: count };
   });
 }
