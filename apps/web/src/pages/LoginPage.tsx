@@ -3,6 +3,12 @@ import { Link, useNavigate } from "react-router";
 import { useAuth } from "../contexts/auth-context";
 import AuthPageLayout from "../features/auth/AuthPageLayout";
 import PasswordField from "../features/auth/PasswordField";
+
+const demoAccount = {
+  email: "user@example.com",
+  password: "D5IZUSx7JeZuqIH8KYos18Qe5wNd9dnD",
+};
+
 function LoginPage() {
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
@@ -62,6 +68,35 @@ function LoginPage() {
         </>
       }
     >
+      <section className="auth-demo" aria-labelledby="demo-account-title">
+        <h2 id="demo-account-title">Tài khoản dùng thử</h2>
+        <p>Khám phá YUME với tài khoản demo bên dưới.</p>
+        <dl>
+          <div>
+            <dt>Email</dt>
+            <dd>{demoAccount.email}</dd>
+          </div>
+          <div>
+            <dt>Mật khẩu</dt>
+            <dd>
+              <code>{demoAccount.password}</code>
+            </dd>
+          </div>
+        </dl>
+        <button
+          className="auth-demo-fill"
+          type="button"
+          disabled={isSubmitting}
+          onClick={() => {
+            setEmail(demoAccount.email);
+            setPassword(demoAccount.password);
+            setErrorMessage("");
+            document.getElementById("login-email")?.focus();
+          }}
+        >
+          Điền tài khoản dùng thử
+        </button>
+      </section>
       <form onSubmit={handleSubmit}>
         <div className="auth-field">
           <label htmlFor="login-email">Email</label>

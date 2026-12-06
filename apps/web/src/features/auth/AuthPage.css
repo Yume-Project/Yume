@@ -56,6 +56,68 @@
   gap: 14px;
 }
 
+.auth-demo {
+  margin-bottom: 24px;
+  padding: 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-bg);
+  font-size: 14px;
+}
+
+.auth-demo h2 {
+  margin: 0 0 6px;
+  color: var(--color-brand);
+  font-size: 16px;
+}
+
+.auth-demo p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.auth-demo dl {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.auth-demo dt {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.auth-demo dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.auth-demo code {
+  font-size: 13px;
+}
+
+.auth-demo-fill {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  border: 1px solid var(--color-brand);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-brand);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-demo-fill:hover:not(:disabled) {
+  background: var(--color-bg);
+}
+
+.auth-demo-fill:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 .auth-field {
   display: grid;
   gap: 6px;
