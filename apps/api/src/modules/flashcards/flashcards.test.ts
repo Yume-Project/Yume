@@ -64,7 +64,10 @@ const personalDeck = {
   visibility: "PERSONAL" as const,
 };
 
+const executeRawMock = vi.fn();
 const transactionClient = {
+  $queryRaw: queryRawMock,
+  $executeRaw: executeRawMock,
   flashcardDeck: { findUnique: deckFindUniqueMock },
   flashcard: {
     findFirst: cardFindFirstMock,
@@ -194,26 +197,11 @@ describe("flashcard CRUD service", () => {
 
   it("deletes a card and closes the position gap", async () => {
     cardFindFirstMock.mockResolvedValue({ id: 12, position: 2 });
-    cardFindManyMock.mockResolvedValue([
-      { id: 13, position: 3 },
-      { id: 14, position: 4 },
-    ]);
-
     await expect(deleteFlashcard(42, 7, 12)).resolves.toBeUndefined();
-    expect(cardFindManyMock).toHaveBeenCalledWith({
-      where: { deckId: 7, position: { gt: 2 } },
-      select: { id: true, position: true },
-      orderBy: [{ position: "asc" }, { id: "asc" }],
-    });
     expect(cardDeleteMock).toHaveBeenCalledWith({ where: { id: 12 } });
-    expect(cardUpdateMock).toHaveBeenNthCalledWith(1, {
-      where: { id: 13 },
-      data: { position: 2 },
-    });
-    expect(cardUpdateMock).toHaveBeenNthCalledWith(2, {
-      where: { id: 14 },
-      data: { position: 3 },
-    });
+    expect(executeRawMock).toHaveBeenCalledTimes(2);
+    expect(cardFindManyMock).not.toHaveBeenCalled();
+    expect(cardUpdateMock).not.toHaveBeenCalled();
   });
 });
 
