@@ -423,3 +423,68 @@ describe("Reading quality filters", () => {
     expect(queryRawMock).not.toHaveBeenCalled();
   });
 });
+
+describe("reading submission snapshots", () => {
+  const createResult = vi.fn();
+  const createDetails = vi.fn();
+  beforeEach(() => {
+    vi.resetAllMocks();
+    createResult.mockImplementation(({ data }) => ({ id: 10, ...data }));
+    createDetails.mockResolvedValue({ count: 1 });
+    transactionMock.mockImplementation((write) =>
+      write({
+        $executeRaw: vi.fn().mockResolvedValue(0),
+        $queryRaw: vi.fn().mockResolvedValue([{ id: 1 }]),
+        readingQuestion: {
+          findMany: vi.fn().mockResolvedValue([
+            {
+              id: 4,
+              passageId: 1,
+              options: ["A", "B", "C", "D"],
+              correctIndex: 0,
+            },
+          ]),
+        },
+        readingResult: { create: createResult },
+        readingResultDetail: { createMany: createDetails },
+      }),
+    );
+  });
+  it("grades current questions and preserves the success response", async () => {
+    const response = await request(makeApp(user))
+      .post("/api/reading/submit")
+      .send({
+        passageId: 1,
+        timeSpent: 5,
+        answers: [{ questionId: 4, selectedOption: 0 }],
+      });
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      success: true,
+      data: {
+        result: { id: 10, score: 10, correctCount: 1, totalCount: 1 },
+        details: [{ questionId: 4, isCorrect: true }],
+      },
+    });
+  });
+  it("returns a recoverable conflict for replaced questions without saving results", async () => {
+    const response = await request(makeApp(user))
+      .post("/api/reading/submit")
+      .send({
+        passageId: 1,
+        timeSpent: 5,
+        answers: [{ questionId: 3, selectedOption: 0 }],
+      });
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe("CONFLICT");
+    expect(createResult).not.toHaveBeenCalled();
+    expect(createDetails).not.toHaveBeenCalled();
+  });
+  it("keeps incomplete-answer validation without saving results", async () => {
+    await request(makeApp(user))
+      .post("/api/reading/submit")
+      .send({ passageId: 1, timeSpent: 5, answers: [] })
+      .expect(400);
+    expect(createResult).not.toHaveBeenCalled();
+  });
+});

@@ -234,44 +234,55 @@ export async function submitReadingQuiz(
   timeSpent: number,
   answers: { questionId: number; selectedOption: number }[],
 ) {
-  const questions = await prisma.readingQuestion.findMany({
-    where: { passageId },
-  });
-  if (questions.length === 0) throw notFound("Bài đọc chưa có câu hỏi.");
+  return prisma.$transaction(async (tx) => {
+    // Take write-intent table locks before the passage lock, matching bulk
+    // deletion's table order so a protected deletion cannot deadlock submission.
+    await tx.$executeRaw`LOCK TABLE reading_passages, reading_questions, reading_results, reading_result_details IN ROW EXCLUSIVE MODE`;
+    // A passage update/replacement or deletion must wait until results commit.
+    await tx.$queryRaw`SELECT id FROM reading_passages WHERE id = ${passageId} FOR SHARE`;
+    const questions = await tx.readingQuestion.findMany({
+      where: { passageId },
+    });
+    const currentIds = new Set(questions.map((question) => question.id));
+    if (answers.some((answer) => !currentIds.has(answer.questionId))) {
+      throw conflict(
+        "Câu hỏi đã thay đổi. Vui lòng tải lại bài đọc và làm lại.",
+      );
+    }
+    if (questions.length === 0) throw notFound("Bài đọc chưa có câu hỏi.");
 
-  const totalCount = questions.length;
-  if (answers.length !== totalCount)
-    throw badRequest(`Vui lòng trả lời đủ ${totalCount} câu hỏi.`);
+    const totalCount = questions.length;
+    if (answers.length !== totalCount)
+      throw badRequest(`Vui lòng trả lời đủ ${totalCount} câu hỏi.`);
 
-  const uniqueIds = new Set(answers.map((a) => a.questionId));
-  if (uniqueIds.size !== totalCount)
-    throw badRequest("Dữ liệu câu trả lời bị trùng lặp.");
+    const uniqueIds = new Set(answers.map((a) => a.questionId));
+    if (uniqueIds.size !== totalCount)
+      throw badRequest("Dữ liệu câu trả lời bị trùng lặp.");
 
-  const answerMap = new Map(
-    answers.map((a) => [a.questionId, a.selectedOption]),
-  );
-  let correctCount = 0;
-  const detailsData: {
-    questionId: number;
-    selectedOption: number;
-    isCorrect: boolean;
-  }[] = [];
+    const answerMap = new Map(
+      answers.map((a) => [a.questionId, a.selectedOption]),
+    );
+    let correctCount = 0;
+    const detailsData: {
+      questionId: number;
+      selectedOption: number;
+      isCorrect: boolean;
+    }[] = [];
 
-  for (const q of questions) {
-    const selectedOption = answerMap.get(q.id);
-    if (selectedOption === undefined)
-      throw badRequest("Danh sách câu trả lời không khớp với bài đọc.");
-    if (selectedOption < 0 || selectedOption >= q.options.length)
-      throw badRequest("Lựa chọn câu trả lời không hợp lệ.");
+    for (const q of questions) {
+      const selectedOption = answerMap.get(q.id);
+      if (selectedOption === undefined)
+        throw badRequest("Danh sách câu trả lời không khớp với bài đọc.");
+      if (selectedOption < 0 || selectedOption >= q.options.length)
+        throw badRequest("Lựa chọn câu trả lời không hợp lệ.");
 
-    const isCorrect = q.correctIndex === selectedOption;
-    if (isCorrect) correctCount++;
-    detailsData.push({ questionId: q.id, selectedOption, isCorrect });
-  }
+      const isCorrect = q.correctIndex === selectedOption;
+      if (isCorrect) correctCount++;
+      detailsData.push({ questionId: q.id, selectedOption, isCorrect });
+    }
 
-  const score = Number(((correctCount / totalCount) * 10).toFixed(2));
+    const score = Number(((correctCount / totalCount) * 10).toFixed(2));
 
-  const result = await prisma.$transaction(async (tx) => {
     const readingResult = await tx.readingResult.create({
       data: { userId, passageId, score, correctCount, totalCount, timeSpent },
     });
@@ -285,10 +296,8 @@ export async function submitReadingQuiz(
       })),
     });
 
-    return readingResult;
+    return { result: readingResult, details: detailsData };
   });
-
-  return { result, details: detailsData };
 }
 
 export async function getReadingResultById(resultId: number, userId: number) {
