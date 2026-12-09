@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
+import multer from "multer";
 import { ZodError } from "zod";
 import { errorResponseSchema } from "@app/shared";
 import { AppError, databaseUnavailable } from "../errors.js";
@@ -46,6 +47,19 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
         error: { code: err.code, message: err.message },
       }),
     );
+    return;
+  }
+
+  if (
+    err instanceof multer.MulterError &&
+    req.path === "/api/users/me/avatar"
+  ) {
+    res.status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({
+      error: {
+        code: "BAD_REQUEST",
+        message: "File ảnh không hợp lệ hoặc vượt quá 2 MiB.",
+      },
+    });
     return;
   }
 

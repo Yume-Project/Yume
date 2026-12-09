@@ -93,7 +93,23 @@ export function createApp() {
   app.use("/api/admin/grammar", grammarAdminRouter);
   app.use("/api/users/me", profileRouter);
   app.use("/api/notifications", notificationsRouter);
-  app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
+  app.use(
+    "/uploads",
+    (req, res, next) => {
+      // Also block active content left by uploads made before image validation.
+      if (!/\.(?:png|jpe?g|webp)$/i.test(req.path)) {
+        notFoundHandler(req, res, next);
+        return;
+      }
+      next();
+    },
+    express.static(path.join(process.cwd(), "uploads"), {
+      setHeaders(res) {
+        res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+      },
+    }),
+  );
   app.use("/api/admin/dashboard", dashboardRouter);
   app.use("/api/admin/audit-logs", adminAuditRouter);
   app.use("/api/admin/content-import", contentImportRouter);
