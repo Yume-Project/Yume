@@ -231,3 +231,15 @@ describe("GET /api/admin/users/:id", () => {
     },
   );
 });
+
+describe("admin self-protection", () => {
+  it("rejects self-lock before changing any records", async () => {
+    vi.clearAllMocks();
+    const response = await request(makeApp(admin))
+      .patch("/api/admin/users/1/status")
+      .send({ status: "LOCKED" });
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe("CONFLICT");
+    expect(transactionMock).not.toHaveBeenCalled();
+  });
+});

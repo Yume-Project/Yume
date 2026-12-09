@@ -67,7 +67,7 @@ export const updateUserStatusHandler: RequestHandler = async (
       return;
     }
 
-    const user = await updateUserStatus(params.data.id, status);
+    const user = await updateUserStatus(params.data.id, status, req.user!.id);
 
     if (!user) {
       next(notFound("Không tìm thấy tài khoản."));
