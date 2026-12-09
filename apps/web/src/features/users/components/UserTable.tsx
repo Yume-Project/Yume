@@ -1,3 +1,4 @@
+import { useAuth } from "../../../contexts/auth-context";
 import { Link } from "react-router";
 import type { UserListItem } from "@app/shared";
 
@@ -22,6 +23,7 @@ function UserTable({
   onDelete,
   deletingUserId,
 }: UserTableProps) {
+  const { user: currentUser } = useAuth();
   if (users.length === 0) {
     return <p>{emptyMessage}</p>;
   }
@@ -56,7 +58,14 @@ function UserTable({
               <button
                 type="button"
                 disabled={
-                  updatingUserId === user.id || deletingUserId === user.id
+                  updatingUserId === user.id ||
+                  deletingUserId === user.id ||
+                  (user.id === currentUser?.id && user.status === "ACTIVE")
+                }
+                title={
+                  user.id === currentUser?.id
+                    ? "Bạn không thể tự khóa tài khoản."
+                    : undefined
                 }
                 onClick={() =>
                   onUpdateStatus(

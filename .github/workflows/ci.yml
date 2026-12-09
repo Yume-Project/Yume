@@ -81,7 +81,7 @@ jobs:
           SHARED_DECK_AUDIT_DB_TEST: "1"
         run: |
           pnpm --filter api exec prisma migrate deploy --config prisma7.config.ts
-          pnpm --filter api test tests/verification-cooldown-postgres.test.ts tests/vocabulary-integrity-postgres.test.ts tests/reading-race-postgres.test.ts tests/flashcard-race-postgres.test.ts tests/auth-race-postgres.test.ts tests/vocabulary-single-audit-postgres.test.ts tests/kanji-single-audit-postgres.test.ts tests/grammar-single-audit-postgres.test.ts tests/shared-deck-audit-postgres.test.ts tests/reading-audit-postgres.test.ts tests/vocabulary-audit-postgres.test.ts tests/kanji-audit-postgres.test.ts tests/admin-audit-postgres.test.ts tests/reading-bulk-delete-postgres.test.ts tests/word-bulk-delete-postgres.test.ts tests/shared-deck-bulk-delete-postgres.test.ts tests/kanji-bulk-delete-postgres.test.ts tests/grammar-bulk-delete-postgres.test.ts tests/grammar-bulk-postgres.test.ts tests/vocabulary-bulk-postgres.test.ts tests/kanji-bulk-postgres.test.ts tests/reading-bulk-postgres.test.ts tests/vocabulary-quality-postgres.test.ts tests/flashcard-quality-postgres.test.ts tests/content-import-preview-postgres.test.ts tests/content-import-apply-postgres.test.ts
+          pnpm --filter api test tests/admin-status-postgres.test.ts tests/verification-cooldown-postgres.test.ts tests/vocabulary-integrity-postgres.test.ts tests/reading-race-postgres.test.ts tests/flashcard-race-postgres.test.ts tests/auth-race-postgres.test.ts tests/vocabulary-single-audit-postgres.test.ts tests/kanji-single-audit-postgres.test.ts tests/grammar-single-audit-postgres.test.ts tests/shared-deck-audit-postgres.test.ts tests/reading-audit-postgres.test.ts tests/vocabulary-audit-postgres.test.ts tests/kanji-audit-postgres.test.ts tests/admin-audit-postgres.test.ts tests/reading-bulk-delete-postgres.test.ts tests/word-bulk-delete-postgres.test.ts tests/shared-deck-bulk-delete-postgres.test.ts tests/kanji-bulk-delete-postgres.test.ts tests/grammar-bulk-delete-postgres.test.ts tests/grammar-bulk-postgres.test.ts tests/vocabulary-bulk-postgres.test.ts tests/kanji-bulk-postgres.test.ts tests/reading-bulk-postgres.test.ts tests/vocabulary-quality-postgres.test.ts tests/flashcard-quality-postgres.test.ts tests/content-import-preview-postgres.test.ts tests/content-import-apply-postgres.test.ts
 
       - name: Build Application
         run: pnpm build
@@ -97,7 +97,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: browser-test-results
-          path: apps/web/test-results/
+          path: test-results/
           retention-days: 7
 
       - name: Build Docker image
