@@ -1,5 +1,5 @@
 import { prisma } from "../../lib/prisma.js";
-import { hash, compare } from "bcryptjs";
+import { hashPassword, verifyPassword } from "../../lib/passwords.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -46,12 +46,12 @@ export async function changePassword(
     throw unauthorized("Không tìm thấy người dùng");
   }
 
-  const isValid = await compare(oldPass, user.passwordHash);
+  const isValid = await verifyPassword(oldPass, user.passwordHash);
   if (!isValid) {
     throw unauthorized("Mật khẩu cũ không chính xác");
   }
 
-  const newHash = await hash(newPass, 10);
+  const newHash = await hashPassword(newPass);
 
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
