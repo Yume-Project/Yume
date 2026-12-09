@@ -99,7 +99,11 @@ export const submitReading: RequestHandler = async (req, res, next) => {
       next(badRequest("Mã bài đọc không hợp lệ."));
       return;
     }
-    if (!Number.isFinite(parsedTimeSpent) || parsedTimeSpent < 0) {
+    if (
+      !Number.isInteger(parsedTimeSpent) ||
+      parsedTimeSpent < 0 ||
+      parsedTimeSpent > 2_147_483_647
+    ) {
       next(badRequest("Thời gian làm bài không hợp lệ."));
       return;
     }
