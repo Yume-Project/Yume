@@ -16,7 +16,8 @@
     "db:generate": "pnpm --filter api exec prisma generate",
     "db:migrate": "pnpm --filter api exec prisma migrate dev",
     "db:seed": "pnpm --filter api exec tsx prisma/seed.ts",
-    "db:seed:flashcards": "pnpm --filter api exec tsx prisma/seed.ts --flashcards-only"
+    "db:seed:flashcards": "pnpm --filter api exec tsx prisma/seed.ts --flashcards-only",
+    "test:web": "pnpm --filter web test:e2e"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

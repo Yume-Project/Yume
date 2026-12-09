@@ -432,3 +432,33 @@ describe("GET /api/words/quality", () => {
     );
   });
 });
+
+describe("admin Vocabulary edit response", () => {
+  it.each([
+    [undefined, 401],
+    [user, 403],
+  ] as const)("protects raw editor data for %j", async (viewer, status) => {
+    await request(makeApp(viewer)).get("/api/words/1/edit").expect(status);
+  });
+  it("returns all readings, language/source metadata and stored part-of-speech codes", async () => {
+    const raw = {
+      ...sampleWord,
+      senses: [
+        {
+          ...sampleWord.senses[0],
+          glosses: [
+            { lang: "vi", text: "Tiếng Nhật", source: "local" },
+            { lang: "en", text: "Japanese", source: "jmdict" },
+          ],
+        },
+      ],
+    };
+    findUniqueMock.mockResolvedValueOnce(raw);
+    const response = await request(makeApp({ id: 3, role: "ADMIN" }))
+      .get("/api/words/1/edit")
+      .expect(200);
+    expect(response.body.word).toEqual(raw);
+    expect(response.body.word.readings).toHaveLength(2);
+    expect(response.body.word.senses[0].partOfSpeech).toEqual(["n"]);
+  });
+});

@@ -9,6 +9,7 @@ import { requireRole } from "../../middleware/auth.js";
 import {
   bulkUpdateWordJlptHandler,
   getWordByIdHandler,
+  getWordEditHandler,
   getWordQualityList,
   getWordList,
   postWord,
@@ -22,6 +23,7 @@ const router = Router();
 router.get("/", getWordList);
 router.get("/quality", requireRole("ADMIN"), getWordQualityList);
 router.get("/:id", getWordByIdHandler);
+router.get("/:id/edit", requireRole("ADMIN"), getWordEditHandler);
 
 // Admin routes
 router.post("/bulk-delete/preview", requireRole("ADMIN"), async (req, res) => {

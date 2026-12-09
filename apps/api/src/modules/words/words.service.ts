@@ -248,7 +248,10 @@ const wordAuditSelect = {
     select: {
       partOfSpeech: true,
       position: true,
-      glosses: { select: { lang: true, text: true }, orderBy: { id: "asc" } },
+      glosses: {
+        select: { lang: true, text: true, source: true },
+        orderBy: { id: "asc" },
+      },
     },
     orderBy: [{ position: "asc" }, { id: "asc" }],
   },
@@ -259,11 +262,37 @@ function wordAuditSnapshot(
   return { ...row, jlpt: invertWordJlpt(row.jlpt) };
 }
 
+export async function getWordForEdit(id: number) {
+  const row = await prisma.word.findUnique({
+    where: { id },
+    select: wordAuditSelect,
+  });
+  if (!row) throw notFound(WORD_NOT_FOUND_MESSAGE);
+  return row;
+}
+
+async function wordKanjiLinks(tx: Prisma.TransactionClient, text: string) {
+  const characters = Array.from(
+    new Intl.Segmenter("ja", { granularity: "grapheme" }).segment(text),
+    (item) => item.segment,
+  );
+  const kanji = await tx.kanji.findMany({
+    where: { character: { in: [...new Set(characters)] } },
+    select: { id: true, character: true },
+  });
+  const ids = new Map(kanji.map((item) => [item.character, item.id]));
+  return characters.flatMap((character, index) => {
+    const kanjiId = ids.get(character);
+    return kanjiId === undefined ? [] : [{ kanjiId, position: index + 1 }];
+  });
+}
+
 export async function createWord(data: CreateWordInput, actorId: number) {
   return prisma.$transaction(async (tx) => {
     const word = await tx.word.create({
       data: {
         text: data.text,
+        wordKanjis: { create: await wordKanjiLinks(tx, data.text) },
         jlpt: data.jlpt ?? null,
         readings: {
           create: data.readings,
@@ -275,6 +304,7 @@ export async function createWord(data: CreateWordInput, actorId: number) {
             glosses: {
               create: sense.glosses.map((g) => ({
                 lang: g.lang ?? "vi",
+                source: g.source ?? "jmdict",
                 text: g.text,
               })),
             },
@@ -318,6 +348,12 @@ export async function updateWord(
       where: { id },
       data: {
         text: data.text,
+        ...(existing.text !== data.text && {
+          wordKanjis: {
+            deleteMany: {},
+            create: await wordKanjiLinks(tx, data.text),
+          },
+        }),
         jlpt: data.jlpt ?? null,
         readings: {
           deleteMany: {}, // Xóa cách đọc cũ
@@ -331,6 +367,7 @@ export async function updateWord(
             glosses: {
               create: sense.glosses.map((g) => ({
                 lang: g.lang ?? "vi",
+                source: g.source ?? "jmdict",
                 text: g.text,
               })),
             },

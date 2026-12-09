@@ -81,6 +81,7 @@ export const createWordSchema = z.object({
           .array(
             z.object({
               lang: z.string().default("vi"),
+              source: z.string().optional(),
               text: z.string().trim().min(1, "Vui lòng nhập nghĩa"),
             }),
           )
@@ -120,3 +121,5 @@ export type WordBulkDeletePreview = {
   }[];
   favoriteCount: number;
 };
+
+export type WordEditResponse = { word: CreateWordInput & { id: number } };
