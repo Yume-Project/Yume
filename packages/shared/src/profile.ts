@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { newPasswordSchema } from "./password.js";
 
 export const updateProfileSchema = z.object({
   displayName: z
@@ -22,7 +23,7 @@ export type ProfileResponse = {
 
 export const changePasswordSchema = z.object({
   oldPassword: z.string().min(1, "Mật khẩu cũ không được để trống"),
-  newPassword: z.string().min(8, "Mật khẩu mới phải có ít nhất 8 ký tự"),
+  newPassword: newPasswordSchema,
 });
 
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

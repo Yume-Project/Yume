@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { newPasswordSchema } from "./password.js";
 
 export * from "./errors.js";
 export * from "./users.js";
@@ -18,7 +19,7 @@ export const registerSchema = z
   .object({
     displayName: z.string().trim().min(1, "Vui lòng nhập họ tên").max(100),
     email: z.string().trim().email("Email không hợp lệ").max(255),
-    password: z.string().min(8, "Mật khẩu phải có ít nhất 8 ký tự").max(72),
+    password: newPasswordSchema,
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {

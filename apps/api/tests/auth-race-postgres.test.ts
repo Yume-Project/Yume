@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { hash, compare } from "bcryptjs";
+import { hash } from "bcryptjs";
+import { verifyPassword } from "../src/lib/passwords.js";
 import { describe, expect, it } from "vitest";
 
 // These tests use a disposable database, just like the other PostgreSQL suites.
@@ -98,7 +99,7 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
           0,
         );
         expect(
-          await compare(
+          await verifyPassword(
             "NewPassword1",
             (await prisma.user.findUniqueOrThrow({ where: { id: user.id } }))
               .passwordHash,
