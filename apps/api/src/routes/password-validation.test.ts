@@ -1,19 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { registerSchema, changePasswordSchema, loginSchema } from "@app/shared";
 
+const registration = (password: string) =>
+  registerSchema.safeParse({
+    displayName: "Fixture",
+    email: "fixture@example.test",
+    password,
+    confirmPassword: password,
+  });
+const change = (newPassword: string) =>
+  changePasswordSchema.safeParse({
+    oldPassword: "OldPassword1",
+    newPassword,
+  });
+
 describe("new credential byte limits", () => {
-  const registration = (password: string) =>
-    registerSchema.safeParse({
-      displayName: "Fixture",
-      email: "fixture@example.test",
-      password,
-      confirmPassword: password,
-    });
-  const change = (newPassword: string) =>
-    changePasswordSchema.safeParse({
-      oldPassword: "OldPassword1",
-      newPassword,
-    });
   it.each(["a".repeat(73), "あ".repeat(24) + "A", "𠮷".repeat(19)])(
     "rejects passwords bcrypt would truncate in both creation paths",
     (password) => {

@@ -1,3 +1,4 @@
+import { userDetailSchema } from "@app/shared";
 import type {
   ErrorResponse,
   UserDetailResponse,
@@ -47,7 +48,10 @@ export async function fetchUser(id: number): Promise<UserDetailResponse> {
     );
   }
 
-  return (await response.json()) as UserDetailResponse;
+  const result = userDetailSchema.safeParse(await response.json());
+  if (!result.success)
+    throw new Error("Máy chủ trả về thông tin người dùng không hợp lệ.");
+  return result.data;
 }
 export async function updateUserStatus(
   id: number,
