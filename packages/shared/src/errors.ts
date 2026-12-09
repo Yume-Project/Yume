@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const errorCodes = [
   "BAD_REQUEST",
+  "RATE_LIMITED",
   "UNAUTHORIZED",
   "FORBIDDEN",
   "NOT_FOUND",
