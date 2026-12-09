@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { createLoginSession } from "../lib/login-session.js";
 import { requireAuth } from "../middleware/auth.js";
 import { hash, compare } from "bcryptjs";
 import { createHash, randomBytes } from "node:crypto";
@@ -261,13 +262,16 @@ router.post("/login", validateBody(loginSchema), async (req, res, next) => {
 
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-    await prisma.session.create({
-      data: {
-        tokenHash,
-        userId: user.id,
-        expiresAt,
-      },
-    });
+    const accepted = await createLoginSession(
+      user.id,
+      user.passwordHash,
+      tokenHash,
+      expiresAt,
+    );
+    if (!accepted) {
+      res.status(401).json({ message: "Email hoặc mật khẩu không chính xác." });
+      return;
+    }
 
     // THÊM THÔNG BÁO VÀO ĐÂY (Khi đăng nhập thành công)
     await createNotification(user.id, "LOGIN", {
