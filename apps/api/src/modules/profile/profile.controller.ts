@@ -57,7 +57,7 @@ export const uploadAvatar: RequestHandler = async (req, res, next) => {
     if (!req.file) {
       return next(badRequest("Vui lòng chọn file ảnh"));
     }
-    const user = await updateAvatar(req.user!.id, req.file.filename);
+    const user = await updateAvatar(req.user!.id, req.file.buffer);
     res.status(200).json({ user });
   } catch (error) {
     next(error);

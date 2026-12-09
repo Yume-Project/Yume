@@ -2,8 +2,10 @@ import { prisma } from "../../lib/prisma.js";
 import { hash, compare } from "bcryptjs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
+import sharp from "sharp";
 
-import { unauthorized } from "../../errors.js";
+import { badRequest, unauthorized } from "../../errors.js";
 import { createNotification } from "../notifications/notifications.service.js";
 import type { UpdateProfileInput } from "@app/shared";
 
@@ -68,19 +70,54 @@ export async function changePassword(
   });
 }
 
-export async function updateAvatar(userId: number, filename: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user) throw new Error("Không tìm thấy user");
-
-  // Xóa ảnh cũ nếu có
-  if (user.avatarKey) {
-    const oldPath = path.join(process.cwd(), "uploads", user.avatarKey);
-    await fs.unlink(oldPath).catch(() => {}); // Bỏ qua lỗi nếu file không tồn tại
+export async function updateAvatar(userId: number, bytes: Buffer) {
+  let image: Buffer;
+  try {
+    const decoder = sharp(bytes, {
+      limitInputPixels: 16_000_000,
+      failOn: "error",
+    });
+    const metadata = await decoder.metadata();
+    if (
+      !metadata.format ||
+      !["jpeg", "png", "webp"].includes(metadata.format)
+    ) {
+      throw new Error("Unsupported image");
+    }
+    image = await decoder.rotate().webp().toBuffer();
+  } catch {
+    throw badRequest("File ảnh không hợp lệ (jpeg, png, webp)");
   }
 
-  return prisma.user.update({
-    where: { id: userId },
-    data: { avatarKey: filename },
-    select: { id: true, avatarKey: true },
-  });
+  const directory = path.join(process.cwd(), "uploads");
+  const filename = `${userId}-${randomUUID()}.webp`;
+  const destination = path.join(directory, filename);
+  await fs.mkdir(directory, { recursive: true });
+  let previous: string | null = null;
+  let user;
+  try {
+    await fs.writeFile(destination, image, { flag: "wx" });
+    user = await prisma.$transaction(async (tx) => {
+      // Serialize replacements so each successful upload cleans up its predecessor.
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+      const existing = await tx.user.findUniqueOrThrow({
+        where: { id: userId },
+      });
+      previous = existing.avatarKey;
+      return tx.user.update({
+        where: { id: userId },
+        data: { avatarKey: filename },
+        select: { id: true, avatarKey: true },
+      });
+    });
+  } catch (error) {
+    await fs.unlink(destination).catch(() => {});
+    throw error;
+  }
+  if (previous) {
+    await fs
+      .unlink(path.join(directory, path.basename(previous)))
+      .catch(() => {});
+  }
+  return user;
 }
