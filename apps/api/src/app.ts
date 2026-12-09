@@ -12,6 +12,10 @@ import grammarAdminRouter from "./modules/grammar/grammar-admin.routes.js";
 import flashcardsRouter from "./modules/flashcards/flashcards.routes.js";
 
 import express from "express";
+import {
+  createAuthRateLimits,
+  requireTrustedOrigin,
+} from "./middleware/request-protection.js";
 import helmet from "helmet";
 import { loadSession } from "./middleware/load-session.js";
 import path from "node:path";
@@ -28,6 +32,13 @@ import contentImportRouter from "./modules/content-import/content-import.routes.
 import dashboardRouter from "./modules/dashboard/dashboard.routes.js";
 export function createApp() {
   const app = express();
+  const proxyHops = Number(
+    process.env.TRUST_PROXY_HOPS ??
+      (process.env.NODE_ENV === "production" ? 1 : 0),
+  );
+  if (!Number.isInteger(proxyHops) || proxyHops < 0 || proxyHops > 5)
+    throw new Error("TRUST_PROXY_HOPS must be an integer from 0 to 5");
+  app.set("trust proxy", proxyHops);
   const webBaseUrl = process.env.WEB_BASE_URL;
   const webDistDir = process.env.WEB_DIST_DIR;
 
@@ -80,6 +91,10 @@ export function createApp() {
     res.json(healthResponseSchema.parse({ status: "ok" }));
   });
 
+  app.use(
+    requireTrustedOrigin(webBaseUrl ? new URL(webBaseUrl).origin : undefined),
+  );
+  app.use(createAuthRateLimits());
   app.use(express.json());
   app.use(cookieParser());
   app.use(loadSession);

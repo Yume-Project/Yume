@@ -1,3 +1,4 @@
+import { reserveVerificationToken } from "../lib/verification-tokens.js";
 import { Router } from "express";
 import { createLoginSession } from "../lib/login-session.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -119,14 +120,15 @@ router.post(
       const token = randomBytes(32).toString("hex");
       const tokenHash = createHash("sha256").update(token).digest("hex");
 
-      await prisma.verificationToken.create({
-        data: {
-          tokenHash,
-          type: "EMAIL_VERIFY",
-          userId: user.id,
-          expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-        },
-      });
+      const issued = await reserveVerificationToken(
+        user.id,
+        tokenHash,
+        new Date(Date.now() + 30 * 60 * 1000),
+      );
+      if (!issued) {
+        res.status(202).json(genericResponse);
+        return;
+      }
 
       await sendVerificationEmail(normalizedEmail, token);
 

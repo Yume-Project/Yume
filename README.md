@@ -348,3 +348,9 @@ languages, with displayed N1–N5 JLPT values. Deletion records include dependen
 and favorite counts. Existing single-item deletion still cascades favorites;
 this audit extension does not add bulk deletion's favorites protection. Audit
 failures roll back content and cascades. No migration is required.
+
+### Request protection
+
+Browser writes validate Origin and Fetch Metadata against `WEB_BASE_URL`; clients without these browser headers still require normal authentication. Configure `TRUST_PROXY_HOPS` for the exact number of trusted reverse proxies (default 1 in production for Render, 0 locally). Do not expose an origin through a shorter proxy path with a larger trust value.
+
+Authentication uses per-instance IP limits: 20 login attempts per 15 minutes, 5 registrations per hour, 10 verification requests per hour, and 10 password changes per 15 minutes. HTTP 429 includes rate-limit and retry headers. Verification email creation also has a database-coordinated 60-second account cooldown, returning the same generic 202 response. Move IP limiting to a shared store before scaling to multiple instances.

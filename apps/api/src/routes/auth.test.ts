@@ -153,6 +153,16 @@ describe("POST /api/auth/verification/request", () => {
       id: 10,
       emailVerifiedAt: null,
     });
+    transactionMock.mockImplementation((write) =>
+      write({
+        $queryRaw: vi.fn().mockResolvedValue([{ id: 10 }]),
+        verificationToken: {
+          deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
+          findFirst: vi.fn().mockResolvedValue(null),
+          create: verificationTokenCreateMock,
+        },
+      }),
+    );
     verificationTokenCreateMock.mockResolvedValue({ id: 1 });
     sendVerificationEmailMock.mockResolvedValue(undefined);
   });
@@ -175,6 +185,26 @@ describe("POST /api/auth/verification/request", () => {
     expect(sentEmail).toBe("test@example.com");
     expect(sentToken).toMatch(/^[a-f0-9]{64}$/);
     expect(tokenArgs.data.tokenHash).not.toBe(sentToken);
+  });
+
+  it("keeps the generic response without sending another token during cooldown", async () => {
+    transactionMock.mockImplementationOnce((write) =>
+      write({
+        $queryRaw: vi.fn().mockResolvedValue([{ id: 10 }]),
+        verificationToken: {
+          deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
+          findFirst: vi.fn().mockResolvedValue({ id: 99 }),
+          create: verificationTokenCreateMock,
+        },
+      }),
+    );
+    const response = await request(makeApp())
+      .post("/api/auth/verification/request")
+      .send({ email: "test@example.com" })
+      .expect(202);
+    expect(response.body.message).toContain("Nếu tài khoản tồn tại");
+    expect(verificationTokenCreateMock).not.toHaveBeenCalled();
+    expect(sendVerificationEmailMock).not.toHaveBeenCalled();
   });
 
   it("returns a generic response when the email does not exist", async () => {
