@@ -217,7 +217,8 @@ export async function updateGrammar(
   actorId: number,
 ) {
   return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`LOCK TABLE grammars, grammar_examples IN SHARE ROW EXCLUSIVE MODE`;
+    await tx.$executeRaw`LOCK TABLE grammars, grammar_examples IN ROW EXCLUSIVE MODE`;
+    await tx.$executeRaw`SELECT id FROM grammars WHERE id = ${id} FOR UPDATE`;
     const current = await tx.grammar.findUnique({
       where: { id },
       select: grammarAdminDetailSelect,
@@ -349,7 +350,8 @@ export async function getGrammarExamples(id: number) {
 
 export async function deleteGrammar(id: number, actorId: number) {
   return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`LOCK TABLE grammars, grammar_examples IN SHARE ROW EXCLUSIVE MODE`;
+    await tx.$executeRaw`LOCK TABLE grammars, grammar_examples IN ROW EXCLUSIVE MODE`;
+    await tx.$executeRaw`SELECT id FROM grammars WHERE id = ${id} FOR UPDATE`;
     const grammar = await tx.grammar.findUnique({
       where: { id },
       select: grammarAdminDetailSelect,
