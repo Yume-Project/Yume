@@ -11,6 +11,7 @@ import { badRequest } from "../../errors.js";
 import {
   bulkUpdateWordJlpt,
   getWordById,
+  getWordForEdit,
   listWords,
   listWordsByQuality,
   createWord,
@@ -112,4 +113,9 @@ export const bulkUpdateWordJlptHandler: RequestHandler = async (req, res) => {
 export const getWordQualityList: RequestHandler = async (req, res) => {
   const query = wordQualityQuerySchema.parse(req.query);
   res.json(await listWordsByQuality(query));
+};
+
+export const getWordEditHandler: RequestHandler = async (req, res) => {
+  const { id } = wordIdSchema.parse(req.params);
+  res.json({ word: await getWordForEdit(id) });
 };

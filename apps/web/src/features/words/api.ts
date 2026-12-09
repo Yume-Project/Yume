@@ -3,6 +3,7 @@ import type {
   WordQualityFilter,
   ErrorResponse,
   WordDetailResponse,
+  WordEditResponse,
   WordListResponse,
   CreateWordInput,
 } from "@app/shared";
@@ -150,5 +151,12 @@ export function applyWordDeletion(ids: number[], token: string) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids, token }),
     },
+  );
+}
+
+export function fetchWordForEdit(id: number): Promise<WordEditResponse> {
+  return requestJson<WordEditResponse>(
+    `/api/words/${id}/edit`,
+    "Không thể tải dữ liệu chỉnh sửa.",
   );
 }
