@@ -1,0 +1,168 @@
+import { randomUUID } from "node:crypto";
+import { hash, compare } from "bcryptjs";
+import { describe, expect, it } from "vitest";
+
+// These tests use a disposable database, just like the other PostgreSQL suites.
+describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
+  "session/password coordination on PostgreSQL",
+  () => {
+    it("rejects an in-flight login whose checked password was changed while it waited for the user lock", async () => {
+      const { prisma } = await import("../src/lib/prisma.js");
+      const { createLoginSession } =
+        await import("../src/lib/login-session.js");
+      const oldHash = await hash("OldPassword1", 4);
+      const newHash = await hash("NewPassword1", 4);
+      const user = await prisma.user.create({
+        data: {
+          email: `${randomUUID()}@example.test`,
+          displayName: "Race",
+          passwordHash: oldHash,
+          emailVerifiedAt: new Date(),
+        },
+      });
+      let release!: () => void;
+      let locked!: () => void;
+      const ready = new Promise<void>((resolve) => {
+        locked = resolve;
+      });
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const changing = prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR UPDATE`;
+        locked();
+        await gate;
+        await tx.user.update({
+          where: { id: user.id },
+          data: { passwordHash: newHash },
+        });
+        await tx.session.deleteMany({ where: { userId: user.id } });
+      });
+      try {
+        await ready;
+        const login = createLoginSession(
+          user.id,
+          oldHash,
+          randomUUID(),
+          new Date(Date.now() + 60_000),
+        );
+        // Both operations are started while the password transaction owns the row.
+        release();
+        await changing;
+        await expect(login).resolves.toBe(false);
+        expect(await prisma.session.count({ where: { userId: user.id } })).toBe(
+          0,
+        );
+        await expect(
+          createLoginSession(
+            user.id,
+            newHash,
+            randomUUID(),
+            new Date(Date.now() + 60_000),
+          ),
+        ).resolves.toBe(true);
+      } finally {
+        release();
+        await changing.catch(() => {});
+        await prisma.user.delete({ where: { id: user.id } });
+        await prisma.$disconnect();
+      }
+    });
+
+    it("revokes a login committed before a password change and rejects the previous password", async () => {
+      const { prisma } = await import("../src/lib/prisma.js");
+      const { createLoginSession } =
+        await import("../src/lib/login-session.js");
+      const { changePassword } =
+        await import("../src/modules/profile/profile.service.js");
+      const passwordHash = await hash("OldPassword1", 4);
+      const user = await prisma.user.create({
+        data: {
+          email: `${randomUUID()}@example.test`,
+          displayName: "Race",
+          passwordHash,
+          emailVerifiedAt: new Date(),
+        },
+      });
+      try {
+        await expect(
+          createLoginSession(
+            user.id,
+            passwordHash,
+            randomUUID(),
+            new Date(Date.now() + 60_000),
+          ),
+        ).resolves.toBe(true);
+        await changePassword(user.id, "OldPassword1", "NewPassword1");
+        expect(await prisma.session.count({ where: { userId: user.id } })).toBe(
+          0,
+        );
+        expect(
+          await compare(
+            "NewPassword1",
+            (await prisma.user.findUniqueOrThrow({ where: { id: user.id } }))
+              .passwordHash,
+          ),
+        ).toBe(true);
+        await expect(
+          changePassword(user.id, "OldPassword1", "OtherPassword1"),
+        ).rejects.toMatchObject({ status: 401 });
+        expect(
+          await prisma.notification.count({
+            where: { userId: user.id, type: "PASSWORD_CHANGED" },
+          }),
+        ).toBe(1);
+      } finally {
+        await prisma.user.delete({ where: { id: user.id } });
+        await prisma.$disconnect();
+      }
+    });
+    it("rolls back password and session revocation when the transactional notification fails", async () => {
+      const { prisma } = await import("../src/lib/prisma.js");
+      const { changePassword } =
+        await import("../src/modules/profile/profile.service.js");
+      const passwordHash = await hash("OldPassword1", 4);
+      const user = await prisma.user.create({
+        data: {
+          email: `${randomUUID()}@example.test`,
+          displayName: "Rollback",
+          passwordHash,
+          emailVerifiedAt: new Date(),
+        },
+      });
+      const name = `auth_failure_${randomUUID().replaceAll("-", "")}`;
+      try {
+        await prisma.session.create({
+          data: {
+            userId: user.id,
+            tokenHash: randomUUID(),
+            expiresAt: new Date(Date.now() + 60_000),
+          },
+        });
+        await prisma.$executeRawUnsafe(
+          `CREATE FUNCTION "${name}"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW."userId" = ${user.id} THEN RAISE EXCEPTION 'forced notification failure'; END IF; RETURN NEW; END $$`,
+        );
+        await prisma.$executeRawUnsafe(
+          `CREATE TRIGGER "${name}" BEFORE INSERT ON notifications FOR EACH ROW EXECUTE FUNCTION "${name}"()`,
+        );
+        await expect(
+          changePassword(user.id, "OldPassword1", "NewPassword1"),
+        ).rejects.toThrow();
+        expect(
+          (await prisma.user.findUniqueOrThrow({ where: { id: user.id } }))
+            .passwordHash,
+        ).toBe(passwordHash);
+        expect(await prisma.session.count({ where: { userId: user.id } })).toBe(
+          1,
+        );
+      } finally {
+        await prisma.$executeRawUnsafe(
+          `DROP TRIGGER IF EXISTS "${name}" ON notifications`,
+        );
+        await prisma.$executeRawUnsafe(`DROP FUNCTION IF EXISTS "${name}"()`);
+        await prisma.user.delete({ where: { id: user.id } });
+        await prisma.$disconnect();
+      }
+    });
+  },
+);

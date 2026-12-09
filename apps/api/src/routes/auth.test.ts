@@ -1,6 +1,6 @@
 import express from "express";
 import request from "supertest";
-import { compare } from "bcryptjs";
+import { compare, hash } from "bcryptjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -306,4 +306,67 @@ describe("POST /api/auth/verification/confirm", () => {
     expect(res.status).toBe(400);
     expect(verificationTokenFindFirstMock).not.toHaveBeenCalled();
   });
+});
+
+describe("POST /api/auth/login credential recheck", () => {
+  const sessionCreate = vi.fn();
+  let fixture: {
+    id: number;
+    email: string;
+    displayName: string;
+    passwordHash: string;
+    status: string;
+    role: string;
+    emailVerifiedAt: Date;
+  };
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    fixture = {
+      id: 10,
+      email: "login@example.test",
+      displayName: "Login",
+      passwordHash: await hash("Password123", 4),
+      status: "ACTIVE",
+      role: "USER",
+      emailVerifiedAt: new Date(),
+    };
+    findUniqueMock.mockResolvedValue(fixture);
+    sessionCreate.mockResolvedValue({ id: 1 });
+    transactionMock.mockImplementation((write) =>
+      write({
+        $queryRaw: vi.fn().mockResolvedValue([{ id: 10 }]),
+        user: { findUnique: findUniqueMock },
+        session: { create: sessionCreate },
+      }),
+    );
+  });
+  it("issues a session for a current verified credential", async () => {
+    const response = await request(makeApp())
+      .post("/api/auth/login")
+      .send({ email: fixture.email, password: "Password123" });
+    expect(response.status).toBe(200);
+    expect(response.headers["set-cookie"]?.[0]).toContain("yume_session=");
+    expect(sessionCreate).toHaveBeenCalledOnce();
+  });
+  it.each(["password", "locked", "deleted"])(
+    "does not issue a session after concurrent %s changes",
+    async (kind) => {
+      findUniqueMock.mockResolvedValueOnce(fixture).mockResolvedValueOnce(
+        kind === "deleted"
+          ? null
+          : {
+              ...fixture,
+              ...(kind === "password"
+                ? { passwordHash: "changed" }
+                : { status: "LOCKED" }),
+            },
+      );
+      const response = await request(makeApp())
+        .post("/api/auth/login")
+        .send({ email: fixture.email, password: "Password123" });
+      expect(response.status).toBe(401);
+      expect(response.headers["set-cookie"]).toBeUndefined();
+      expect(sessionCreate).not.toHaveBeenCalled();
+    },
+  );
 });

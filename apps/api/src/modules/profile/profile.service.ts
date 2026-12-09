@@ -6,7 +6,6 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 
 import { badRequest, unauthorized } from "../../errors.js";
-import { createNotification } from "../notifications/notifications.service.js";
 import type { UpdateProfileInput } from "@app/shared";
 
 const profileSelect = {
@@ -54,19 +53,24 @@ export async function changePassword(
 
   const newHash = await hash(newPass, 10);
 
-  await prisma.user.update({
-    where: { id: userId },
-    data: { passwordHash: newHash },
-  });
-
-  // Bảo mật: Xóa tất cả các phiên đăng nhập khác (buộc đăng nhập lại)
-  await prisma.session.deleteMany({
-    where: { userId },
-  });
-
-  // Gửi thông báo
-  await createNotification(userId, "PASSWORD_CHANGED", {
-    message: "Mật khẩu của bạn đã được thay đổi thành công.",
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+    const current = await tx.user.findUnique({ where: { id: userId } });
+    if (!current || current.passwordHash !== user.passwordHash) {
+      throw unauthorized("Mật khẩu cũ không chính xác");
+    }
+    await tx.user.update({
+      where: { id: userId },
+      data: { passwordHash: newHash },
+    });
+    await tx.session.deleteMany({ where: { userId } });
+    await tx.notification.create({
+      data: {
+        userId,
+        type: "PASSWORD_CHANGED",
+        payload: { message: "Mật khẩu của bạn đã được thay đổi thành công." },
+      },
+    });
   });
 }
 
