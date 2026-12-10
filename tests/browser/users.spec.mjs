@@ -67,7 +67,14 @@ test("an incompatible user-detail payload shows an error instead of trusting a c
     await route.fulfill({
       json:
         path === "/api/auth/me"
-          ? { user: { id: 9, role: "ADMIN", displayName: "Admin" } }
+          ? {
+              user: {
+                id: 9,
+                email: "admin@example.test",
+                role: "ADMIN",
+                displayName: "Admin",
+              },
+            }
           : path === "/api/admin/users/9"
             ? { user: { id: 9 } }
             : { notifications: [], unreadCount: 0 },

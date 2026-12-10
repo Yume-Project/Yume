@@ -54,3 +54,5 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export * from "./content-import.js";
 
 export * from "./admin-audit.js";
+
+export { authUserSchema, type AuthUser } from "./auth-user.js";

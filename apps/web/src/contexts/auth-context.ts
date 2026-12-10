@@ -1,16 +1,12 @@
 import { createContext, useContext } from "react";
 
-export type AuthUser = {
-  id: number;
-  displayName: string;
-  email: string;
-  role: "USER" | "ADMIN";
-  avatarKey?: string | null;
-};
+import type { AuthUser } from "@app/shared";
+export type { AuthUser } from "@app/shared";
 
 export type AuthContextType = {
   user: AuthUser | null;
   isLoading: boolean;
+  sessionError: string | null;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
 };
