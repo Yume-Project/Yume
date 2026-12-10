@@ -32,7 +32,7 @@ function FlashcardStudyPage() {
   }, [deckId]);
   const query = useQuery({
     queryKey: ["flashcardLearningDeck", user?.id, deckId],
-    queryFn: () => fetchFlashcardDeckForLearning(deckId),
+    queryFn: ({ signal }) => fetchFlashcardDeckForLearning(deckId, signal),
     enabled: user !== null && user.role === "USER" && isValidDeckId,
     retry: false,
   });
@@ -119,6 +119,9 @@ function FlashcardStudyPage() {
             {query.error instanceof Error
               ? query.error.message
               : "Không thể tải bộ flashcard."}
+            <button type="button" onClick={() => void query.refetch()}>
+              Thử tải lại
+            </button>
           </div>
         )}
         {deck && (

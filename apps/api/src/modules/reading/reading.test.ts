@@ -129,6 +129,18 @@ describe("admin Reading editor", () => {
   });
 });
 
+beforeEach(() => {
+  countMock.mockResolvedValue(2);
+  transactionMock.mockImplementation((work) =>
+    Array.isArray(work)
+      ? Promise.all(work)
+      : work({
+          readingPassage: { updateMany: updateMock },
+          adminAuditLog: { create: vi.fn() },
+        }),
+  );
+});
+
 describe("GET /api/reading", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -152,6 +164,9 @@ describe("GET /api/reading", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       passages: samplePassages,
+      total: 2,
+      page: 1,
+      pageSize: 20,
     });
   });
 
@@ -159,6 +174,9 @@ describe("GET /api/reading", () => {
     await request(makeApp(user)).get("/api/reading");
 
     expect(findManyMock).toHaveBeenCalledWith({
+      where: {},
+      skip: 0,
+      take: 20,
       select: {
         id: true,
         title: true,
@@ -195,11 +213,12 @@ describe("GET /api/reading", () => {
 
   it("returns an empty list when no reading passages exist", async () => {
     findManyMock.mockResolvedValue([]);
+    countMock.mockResolvedValue(0);
 
     const res = await request(makeApp(user)).get("/api/reading");
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ passages: [] });
+    expect(res.body).toEqual({ passages: [], total: 0, page: 1, pageSize: 20 });
   });
 
   it("returns 500 when the database is unreachable", async () => {
@@ -419,6 +438,9 @@ describe("Reading quality filters", () => {
       .get("/api/reading?quality=missing-questions")
       .expect(200, {
         passages: samplePassages,
+        total: 2,
+        page: 1,
+        pageSize: 20,
       });
     expect(queryRawMock).not.toHaveBeenCalled();
   });

@@ -2,7 +2,7 @@ import type {
   ErrorResponse,
   KanjiAdminListResponse,
   KanjiBulkMetadataInput,
-  KanjiDetailResponse,
+  KanjiDetailPageResponse,
   KanjiInput,
   KanjiListResponse,
   KanjiQualityFilter,
@@ -130,9 +130,12 @@ export function fetchKanji(id: number): Promise<KanjiResponse> {
   );
 }
 
-export function fetchKanjiDetail(id: number): Promise<KanjiDetailResponse> {
-  return requestJson<KanjiDetailResponse>(
-    `/api/kanji/${id}`,
+export function fetchKanjiDetail(
+  id: number,
+  page = 1,
+): Promise<KanjiDetailPageResponse> {
+  return requestJson<KanjiDetailPageResponse>(
+    `/api/kanji/${id}?page=${page}`,
     { method: "GET" },
     "Không thể tải chi tiết Kanji.",
   );

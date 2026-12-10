@@ -2,6 +2,7 @@ import { prisma } from "../../lib/prisma.js";
 import { badRequest, conflict, notFound } from "../../errors.js";
 import {
   BULK_JLPT_LIMIT,
+  CATALOG_PAGE_SIZE,
   type BulkJlptInput,
   type ReadingAdminListQuery,
   type ReadingInput,
@@ -22,16 +23,30 @@ function makeReadingExcerpt(content: string) {
   return excerpt.length < text.length ? `${excerpt.trimEnd()}…` : excerpt;
 }
 
-export async function listReadingPassages(includeExcerpt = false) {
-  const passages = await prisma.readingPassage.findMany({
-    select: {
-      ...readingListSelect,
-      ...(includeExcerpt && { content: true }),
-    },
-    orderBy: readingListOrder,
-  });
+export async function listReadingPassages(
+  includeExcerpt = false,
+  { page = 1, jlpt }: { page?: number; jlpt?: number } = {},
+) {
+  const pageSize = CATALOG_PAGE_SIZE;
+  const where = jlpt === undefined ? {} : { jlpt };
+  const [passages, total] = await prisma.$transaction([
+    prisma.readingPassage.findMany({
+      where,
+      select: {
+        ...readingListSelect,
+        ...(includeExcerpt && { content: true }),
+      },
+      orderBy: readingListOrder,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.readingPassage.count({ where }),
+  ]);
   return {
     passages: includeExcerpt ? passages.map(withExcerpt) : passages,
+    total,
+    page,
+    pageSize,
   };
 }
 

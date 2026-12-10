@@ -280,6 +280,7 @@ describe("GET /api/flashcards/decks/quality", () => {
           updatedAt: createdAt.toISOString(),
           cardCount: 4,
           qualityIssueCount: 2,
+          canBulkDelete: true,
         },
       ],
     });

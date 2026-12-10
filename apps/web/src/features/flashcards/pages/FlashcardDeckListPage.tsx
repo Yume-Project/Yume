@@ -1,3 +1,4 @@
+import CatalogPagination from "../../../components/CatalogPagination";
 import SharedDeckDeletionCatalog from "../components/SharedDeckDeletionCatalog";
 import {
   skipToken,
@@ -45,8 +46,9 @@ function FlashcardDeckListPage() {
   const isAdmin = user?.role === "ADMIN";
   const activeQuality = isAdmin ? quality : undefined;
   const catalogQuery = useQuery({
-    queryKey: ["flashcardDecks", user?.id],
-    queryFn: fetchFlashcardDecks,
+    queryKey: ["flashcardDecks", user?.id, page, keyword, isAdmin],
+    queryFn: () =>
+      fetchFlashcardDecks(page, keyword, isAdmin ? "PERSONAL" : undefined),
     enabled: user !== null && !activeQuality,
     retry: false,
   });
@@ -58,12 +60,12 @@ function FlashcardDeckListPage() {
     retry: false,
   });
   const query = activeQuality ? qualityQuery : catalogQuery;
-  const qualityPage = qualityQuery.data;
+  const qualityPage = query.data;
   const totalPages = qualityPage
     ? Math.max(1, Math.ceil(qualityPage.total / qualityPage.pageSize))
     : 1;
 
-  if (activeQuality && qualityPage && page > totalPages) {
+  if (qualityPage && page > totalPages) {
     setPage(totalPages);
   }
 
@@ -100,7 +102,7 @@ function FlashcardDeckListPage() {
           label="Tìm kiếm bộ flashcard"
           placeholder="Tìm theo tên hoặc mô tả bộ thẻ"
           value={searchText}
-          maxLength={isAdmin ? 120 : undefined}
+          maxLength={120}
           onChange={setSearchText}
           onClear={
             searchText || keyword
@@ -135,7 +137,6 @@ function FlashcardDeckListPage() {
             key={`${user.id}:${searchText}:${keyword}:${activeQuality ?? ""}`}
             keyword={keyword}
             quality={activeQuality}
-            decks={query.data?.decks ?? []}
           />
         )}
         <FlashcardDeckListView
@@ -143,8 +144,7 @@ function FlashcardDeckListPage() {
           decks={query.data?.decks ?? null}
           keyword={keyword}
           isLoading={
-            query.isPending ||
-            Boolean(activeQuality && page > totalPages && qualityPage)
+            query.isPending || Boolean(page > totalPages && qualityPage)
           }
           errorMessage={errorMessage}
           onRetry={() => void query.refetch()}
@@ -191,33 +191,19 @@ function FlashcardDeckListPage() {
             </form>
           }
         />
-        {!isAdmin &&
-          activeQuality &&
+        {!query.isPending &&
+          !query.isError &&
           qualityPage &&
-          page <= totalPages &&
-          totalPages > 1 && (
-            <nav
-              className="flashcard-quality-pagination"
-              aria-label="Phân trang bộ dùng chung"
-            >
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage(page - 1)}
-              >
-                ← Trang trước
-              </button>
-              <span>
-                Trang {page} / {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => setPage(page + 1)}
-              >
-                Trang sau →
-              </button>
-            </nav>
+          (!isAdmin || !activeQuality) && (
+            <CatalogPagination
+              page={page}
+              total={qualityPage.total}
+              pageSize={qualityPage.pageSize}
+              label={
+                isAdmin ? "Phân trang bộ cá nhân" : "Phân trang bộ flashcard"
+              }
+              onPage={setPage}
+            />
           )}
       </main>
     </div>

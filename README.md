@@ -370,3 +370,30 @@ failures roll back content and cascades. No migration is required.
 Browser writes validate Origin and Fetch Metadata against `WEB_BASE_URL`; clients without these browser headers still require normal authentication. Configure `TRUST_PROXY_HOPS` for the exact number of trusted reverse proxies (default 1 in production for Render, 0 locally). Do not expose an origin through a shorter proxy path with a larger trust value.
 
 Authentication uses per-instance IP limits: 20 login attempts per 15 minutes, 5 registrations per hour, 10 verification requests per hour, and 10 password changes per 15 minutes. HTTP 429 includes rate-limit and retry headers. Verification email creation also has a database-coordinated 60-second account cooldown, returning the same generic 202 response. Move IP limiting to a shared store before scaling to multiple instances.
+
+### Paginated learner catalogs
+
+Public `GET /api/reading` accepts `page` (default 1), `jlpt` (1–5), and
+`includeExcerpt=true`. Responses retain `passages` and add `total`, `page`,
+and `pageSize` (20). Filtering runs before paging.
+
+Authenticated `GET /api/flashcards/decks` accepts `page`, `keyword` (up to 120
+characters, literal case-insensitive substring), and optional `visibility`
+(`SHARED` or `PERSONAL`). Responses retain `decks` and add the same pagination
+metadata, with 20 decks per page. Ownership checks still restrict personal decks.
+`canBulkDelete` identifies ownerless shared decks; deletion still requires an
+administrator and its signed preview/apply flow.
+
+Deck detail and learner-only `/api/flashcards/decks/:id/learning` accept `page`
+and return at most 50 cards, with `total`, `page`, and `pageSize` alongside
+`deck`. Study mode explicitly fetches all pages before starting and offers retry
+when a page fails or counts/IDs reveal a changed deck. Study still holds the
+complete card set in browser memory. Separate page requests do not form one
+database snapshot during concurrent editing.
+
+`GET /api/kanji/:id?page=1` retains `kanji.words`, pages distinct related Words
+in text/ID order (20 per page), and adds pagination metadata alongside `kanji`.
+A word with repeated Kanji links appears once. The learner pages provide
+navigation and recover if deletion removes the final page. Invalid page values
+return 400. Run the PostgreSQL boundary checks against a disposable database:
+`BOUNDED_READ_DB_TEST=1 pnpm --filter api test tests/bounded-reads-postgres.test.ts`.

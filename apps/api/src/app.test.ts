@@ -5,18 +5,22 @@ const {
   sessionFindFirstMock,
   flashcardDeckFindManyMock,
   flashcardDeckFindFirstMock,
+  flashcardDeckCountMock,
 } = vi.hoisted(() => ({
   sessionFindFirstMock: vi.fn(),
   flashcardDeckFindManyMock: vi.fn(),
   flashcardDeckFindFirstMock: vi.fn(),
+  flashcardDeckCountMock: vi.fn(),
 }));
 
 vi.mock("./lib/prisma.js", () => ({
   prisma: {
     session: { findFirst: sessionFindFirstMock },
+    $transaction: vi.fn((queries: Promise<unknown>[]) => Promise.all(queries)),
     flashcardDeck: {
       findMany: flashcardDeckFindManyMock,
       findFirst: flashcardDeckFindFirstMock,
+      count: flashcardDeckCountMock,
     },
   },
 }));
@@ -25,6 +29,7 @@ import { createApp } from "./app.js";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  flashcardDeckCountMock.mockResolvedValue(0);
   sessionFindFirstMock.mockResolvedValue({
     user: { id: 42, role: "USER" },
   });
@@ -81,6 +86,7 @@ describe("GET /api/flashcards/decks", () => {
         name: "Từ vựng tiếng Nhật N5",
         description: "Từ vựng N5",
         visibility: "SHARED",
+        userId: null,
         createdAt: new Date("2026-10-01T00:00:00.000Z"),
         updatedAt: new Date("2026-10-02T00:00:00.000Z"),
         _count: { cards: 30 },
@@ -90,6 +96,7 @@ describe("GET /api/flashcards/decks", () => {
         name: "Từ vựng tiếng Nhật N4",
         description: "Từ vựng N4",
         visibility: "SHARED",
+        userId: null,
         createdAt: new Date("2026-10-01T00:00:00.000Z"),
         updatedAt: new Date("2026-10-02T00:00:00.000Z"),
         _count: { cards: 30 },
@@ -99,6 +106,7 @@ describe("GET /api/flashcards/decks", () => {
         name: "Ngữ pháp tiếng Nhật N5",
         description: "Ngữ pháp N5",
         visibility: "SHARED",
+        userId: null,
         createdAt: new Date("2026-10-01T00:00:00.000Z"),
         updatedAt: new Date("2026-10-02T00:00:00.000Z"),
         _count: { cards: 20 },
@@ -112,6 +120,7 @@ describe("GET /api/flashcards/decks", () => {
       sessionFindFirstMock.mockResolvedValueOnce({
         user: { id: userId, role: "USER" },
       });
+      flashcardDeckCountMock.mockResolvedValueOnce(4);
       flashcardDeckFindManyMock.mockResolvedValueOnce([
         ...sharedDecks,
         {
@@ -119,6 +128,7 @@ describe("GET /api/flashcards/decks", () => {
           name: `Deck của user ${userId}`,
           description: null,
           visibility: "PERSONAL",
+          userId,
           createdAt: new Date("2026-10-03T00:00:00.000Z"),
           updatedAt: new Date("2026-10-04T00:00:00.000Z"),
           _count: { cards: 2 },
@@ -145,9 +155,19 @@ describe("GET /api/flashcards/decks", () => {
         userId === 42 ? 1 : 2,
         {
           where: {
-            OR: [{ visibility: "SHARED" }, { visibility: "PERSONAL", userId }],
+            AND: [
+              {
+                OR: [
+                  { visibility: "SHARED" },
+                  { visibility: "PERSONAL", userId },
+                ],
+              },
+            ],
           },
+          skip: 0,
+          take: 20,
           select: {
+            userId: true,
             id: true,
             name: true,
             description: true,
@@ -174,13 +194,17 @@ describe("GET /api/flashcards/decks", () => {
       .set("Cookie", "yume_session=valid-token");
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ decks: [] });
+    expect(res.body).toEqual({ decks: [], total: 0, page: 1, pageSize: 20 });
     expect(flashcardDeckFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          OR: [
-            { visibility: "SHARED" },
-            { visibility: "PERSONAL", userId: 42 },
+          AND: [
+            {
+              OR: [
+                { visibility: "SHARED" },
+                { visibility: "PERSONAL", userId: 42 },
+              ],
+            },
           ],
         },
       }),

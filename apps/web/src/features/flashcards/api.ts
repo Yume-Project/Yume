@@ -5,6 +5,8 @@ import type {
   FlashcardDeckCreateInput,
   FlashcardDeckDetailResponse,
   FlashcardDeckListResponse,
+  FlashcardDeckListPageResponse,
+  FlashcardDeckPageResponse,
   FlashcardItem,
   FlashcardQualityFilter,
   FlashcardQualityListResponse,
@@ -12,11 +14,17 @@ import type {
 
 export const CONNECTION_ERROR = "Lỗi kết nối!";
 
-export async function fetchFlashcardDecks(): Promise<FlashcardDeckListResponse> {
+export async function fetchFlashcardDecks(
+  page = 1,
+  keyword = "",
+  visibility?: "SHARED" | "PERSONAL",
+): Promise<FlashcardDeckListPageResponse> {
+  const params = new URLSearchParams({ page: String(page), keyword });
+  if (visibility) params.set("visibility", visibility);
   let response: Response;
 
   try {
-    response = await fetch("/api/flashcards/decks", {
+    response = await fetch(`/api/flashcards/decks?${params}`, {
       credentials: "include",
     });
   } catch {
@@ -40,7 +48,7 @@ export async function fetchFlashcardDecks(): Promise<FlashcardDeckListResponse> 
     );
   }
 
-  return (await response.json()) as FlashcardDeckListResponse;
+  return (await response.json()) as FlashcardDeckListPageResponse;
 }
 
 async function flashcardRequest<T>(
@@ -101,22 +109,42 @@ export function fetchSharedDeckQuality(
 
 export function fetchFlashcardDeck(
   deckId: number,
-): Promise<FlashcardDeckDetailResponse> {
+  page = 1,
+): Promise<FlashcardDeckPageResponse> {
   return flashcardRequest(
-    `/api/flashcards/decks/${deckId}`,
+    `/api/flashcards/decks/${deckId}?page=${page}`,
     { method: "GET" },
     "Không thể tải bộ flashcard.",
   );
 }
 
-export function fetchFlashcardDeckForLearning(
+export async function fetchFlashcardDeckForLearning(
   deckId: number,
+  signal?: AbortSignal,
 ): Promise<FlashcardDeckDetailResponse> {
-  return flashcardRequest(
-    `/api/flashcards/decks/${deckId}/learning`,
-    { method: "GET" },
-    "Không thể tải bộ flashcard.",
-  );
+  const load = (page: number) =>
+    flashcardRequest<FlashcardDeckPageResponse>(
+      `/api/flashcards/decks/${deckId}/learning?page=${page}`,
+      { method: "GET", signal },
+      "Không thể tải bộ flashcard.",
+    );
+  const first = await load(1);
+  const cards = [...first.deck.cards];
+  const pages = Math.ceil(first.total / first.pageSize);
+  for (let page = 2; page <= pages; page++) {
+    const next = await load(page);
+    if (next.total !== first.total || next.pageSize !== first.pageSize) {
+      throw new Error("Bộ thẻ đã thay đổi. Vui lòng tải lại để học đầy đủ.");
+    }
+    cards.push(...next.deck.cards);
+  }
+  if (
+    cards.length !== first.total ||
+    new Set(cards.map((card) => card.id)).size !== cards.length
+  ) {
+    throw new Error("Bộ thẻ đã thay đổi. Vui lòng tải lại để học đầy đủ.");
+  }
+  return { deck: { ...first.deck, cards } };
 }
 
 export function createFlashcardDeck(

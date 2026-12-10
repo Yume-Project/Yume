@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pageQuerySchema } from "./pagination.js";
 import { BULK_JLPT_LIMIT } from "./bulk-jlpt.js";
 
 export const readingQualityFilterSchema = z.enum([
@@ -85,3 +86,11 @@ export type ReadingBulkDeletePreview = {
   }[];
   resultCount: number;
 };
+
+export const readingListQuerySchema = pageQuerySchema.extend({
+  jlpt: z.coerce.number().int().min(1).max(5).optional(),
+  includeExcerpt: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+});
