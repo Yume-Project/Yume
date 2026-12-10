@@ -29,6 +29,11 @@ const health = await get("/api/health");
 assert.equal(health.status, 200);
 assert.deepEqual(await health.json(), { status: "ok" });
 
+const readiness = await get("/api/ready");
+assert.equal(readiness.status, 503);
+assert.deepEqual(await readiness.json(), { status: "unavailable" });
+assert.equal((await get("/api/health")).status, 200);
+
 const home = await get("/");
 assert.equal(home.status, 200);
 const html = await home.text();

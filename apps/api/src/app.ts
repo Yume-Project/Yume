@@ -30,7 +30,14 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import contentImportRouter from "./modules/content-import/content-import.routes.js";
 import dashboardRouter from "./modules/dashboard/dashboard.routes.js";
-export function createApp() {
+import { checkDatabaseReady } from "./lib/readiness.js";
+export function createApp({
+  isDraining = () => false,
+  checkReady = checkDatabaseReady,
+}: {
+  isDraining?: () => boolean;
+  checkReady?: () => Promise<void>;
+} = {}) {
   const app = express();
   const proxyHops = Number(
     process.env.TRUST_PROXY_HOPS ??
@@ -91,6 +98,30 @@ export function createApp() {
     res.json(healthResponseSchema.parse({ status: "ok" }));
   });
 
+  app.get("/api/ready", async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (isDraining()) {
+      res.status(503).json({ status: "draining" });
+      return;
+    }
+    try {
+      await checkReady();
+      // Shutdown may have started while the probe was awaiting the database.
+      const draining = isDraining();
+      res
+        .status(draining ? 503 : 200)
+        .json({ status: draining ? "draining" : "ready" });
+    } catch {
+      res.status(503).json({ status: "unavailable" });
+    }
+  });
+  app.use((_req, res, next) => {
+    if (isDraining()) {
+      res.set("Connection", "close").status(503).json({ status: "draining" });
+      return;
+    }
+    next();
+  });
   app.use(
     requireTrustedOrigin(webBaseUrl ? new URL(webBaseUrl).origin : undefined),
   );

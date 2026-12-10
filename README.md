@@ -101,6 +101,22 @@ Web dùng đường dẫn tương đối `/api` và `/uploads`. Khi chạy Vite,
 kiểm tra. Log khởi động ghi cổng lắng nghe và mã commit nếu có
 `RENDER_GIT_COMMIT` hoặc `GIT_COMMIT_SHA`.
 
+`/api/ready` kiểm tra PostgreSQL, trả `200 {"status":"ready"}` hoặc
+`503` với trạng thái `unavailable` / `draining`. Probe dùng pool riêng tối đa
+một kết nối, chia sẻ probe đang chạy giữa các yêu cầu đồng thời, giới hạn kết
+nối và truy vấn mỗi bước 2 giây. Dự trù thêm một kết nối database cho mỗi
+instance. Health và readiness đều chạy trước middleware phiên đăng nhập.
+
+SIGTERM/SIGINT dừng nhận kết nối mới, từ chối yêu cầu mới trên kết nối đang có,
+chờ yêu cầu đang xử lý kết thúc rồi ngắt Prisma và pool readiness.
+`SHUTDOWN_TIMEOUT_MS` mặc định 10000 (cho phép 100–30000); quá hạn sẽ đóng kết
+nối và thoát với mã 1. Đặt thời gian này thấp hơn thời hạn dừng của nền tảng.
+Import bị ngắt vẫn có thể tiếp tục bằng receipt và tải lại tệp như mô tả bên dưới.
+Pool ứng dụng giới hạn chờ kết nối 5 giây; transaction chờ bắt đầu tối đa 5 giây.
+Các giới hạn này giúp tránh chờ vô hạn và tăng thời gian cho kết nối lạnh,
+nhưng không bảo đảm database luôn sẵn sàng. Giữ health check Render hiện tại;
+chỉ chuyển sang readiness sau khi kiểm chứng hành vi khởi động lạnh của môi trường.
+
 _Lưu ý: Nếu bạn có thay đổi cấu trúc Database (sửa file `schema.prisma`), hãy nhớ chạy `pnpm db:migrate` lại._
 
 ---
