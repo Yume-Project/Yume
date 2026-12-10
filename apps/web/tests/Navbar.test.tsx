@@ -20,6 +20,7 @@ function renderNavbar(role: "ADMIN" | "USER" | null, pathname = "/") {
               }
             : null,
           isLoading: false,
+          sessionError: null,
           refreshUser: async () => {},
           logout: async () => {},
         },

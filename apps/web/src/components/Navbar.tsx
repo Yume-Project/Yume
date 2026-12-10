@@ -86,8 +86,8 @@ export default function Navbar() {
             {!isLoading &&
               (user ? (
                 <>
-                  <NavbarNotifications key={user.id} />
-                  <details className="nav-popover" key={user.id}>
+                  <NavbarNotifications key={`notifications-${user.id}`} />
+                  <details className="nav-popover" key={`profile-${user.id}`}>
                     <summary className="nav-button nav-button--outline">
                       {user.avatarKey && (
                         <img

@@ -29,7 +29,14 @@ test("editing spelling preserves every reading and gloss language/source", async
     const path = new URL(request.url()).pathname;
     let body = {};
     if (path === "/api/auth/me")
-      body = { user: { id: 9, displayName: "Admin", role: "ADMIN" } };
+      body = {
+        user: {
+          id: 9,
+          email: "admin@example.test",
+          displayName: "Admin",
+          role: "ADMIN",
+        },
+      };
     else if (path === "/api/notifications")
       body = { notifications: [], unreadCount: 0 };
     else if (path === "/api/words/1/edit") body = { word };
@@ -74,7 +81,14 @@ test("a failed editor lookup cannot submit an empty replacement", async ({
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/auth/me")
       return route.fulfill({
-        json: { user: { id: 9, role: "ADMIN", displayName: "Admin" } },
+        json: {
+          user: {
+            id: 9,
+            email: "admin@example.test",
+            role: "ADMIN",
+            displayName: "Admin",
+          },
+        },
       });
     if (path.endsWith("/edit"))
       return route.fulfill({
