@@ -147,6 +147,19 @@ function FlashcardDeckListView({
             </button>
           </header>
           <div id="flashcard-deck-form">{createForm}</div>
+          {!showSharedDecks &&
+            (isLoading ? (
+              <p className="flashcard-note" role="status">
+                Đang tải danh sách bộ flashcard...
+              </p>
+            ) : errorMessage ? (
+              <div className="flashcard-error" role="alert">
+                <p>{errorMessage}</p>
+                <button type="button" onClick={onRetry}>
+                  Thử tải lại
+                </button>
+              </div>
+            ) : null)}
           {!isLoading &&
             !errorMessage &&
             (personalDecks.length > 0 ? (

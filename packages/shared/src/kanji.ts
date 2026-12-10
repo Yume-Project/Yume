@@ -1,3 +1,4 @@
+import type { PageMetadata } from "./pagination.js";
 import { z } from "zod";
 import { BULK_JLPT_LIMIT, bulkJlptSchema } from "./bulk-jlpt.js";
 
@@ -184,3 +185,5 @@ export type KanjiBulkDeletePreview = {
   items: { id: number; character: string; linkCount: number }[];
   linkCount: number;
 };
+
+export type KanjiDetailPageResponse = KanjiDetailResponse & PageMetadata;

@@ -1,3 +1,4 @@
+import CatalogPagination from "../../../components/CatalogPagination";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
@@ -18,6 +19,13 @@ function FlashcardDeckPage() {
   const deckId = Number(deckIdParam);
   const isValidDeckId = Number.isInteger(deckId) && deckId > 0;
   const queryClient = useQueryClient();
+  const [pagination, setPagination] = useState({ deckId, page: 1 });
+  const page = pagination.deckId === deckId ? pagination.page : 1;
+  const setPage = (next: number) => {
+    setEditingCardId(null);
+    setFormError("");
+    setPagination({ deckId, page: next });
+  };
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
   const [editingCardId, setEditingCardId] = useState<number | null>(null);
@@ -26,8 +34,8 @@ function FlashcardDeckPage() {
   const [formError, setFormError] = useState("");
 
   const query = useQuery({
-    queryKey: ["flashcardDeck", user?.id, deckId],
-    queryFn: () => fetchFlashcardDeck(deckId),
+    queryKey: ["flashcardDeck", user?.id, deckId, page],
+    queryFn: () => fetchFlashcardDeck(deckId, page),
     enabled: user !== null && isValidDeckId,
     retry: false,
   });
@@ -70,6 +78,11 @@ function FlashcardDeckPage() {
     onError: (error: Error) => setFormError(error.message),
   });
 
+  const lastPage = Math.max(
+    1,
+    Math.ceil((query.data?.total ?? 0) / (query.data?.pageSize ?? 50)),
+  );
+  if (query.data && page > lastPage) setPage(lastPage);
   const deck = query.data?.deck;
   const canEdit = deck?.visibility === "PERSONAL";
 
@@ -165,7 +178,7 @@ function FlashcardDeckPage() {
             )}
             <section className="flashcard-cards-section">
               <h2>
-                Danh sách thẻ <span>{deck.cards.length} thẻ</span>
+                Danh sách thẻ <span>{deck.cardCount} thẻ</span>
               </h2>
               {deck.cards.length === 0 ? (
                 <p className="flashcard-note">Chưa có flashcard nào.</p>
@@ -272,6 +285,15 @@ function FlashcardDeckPage() {
                     </li>
                   ))}
                 </ol>
+              )}
+              {query.data && (
+                <CatalogPagination
+                  page={page}
+                  total={query.data.total}
+                  pageSize={query.data.pageSize}
+                  label="Phân trang thẻ"
+                  onPage={setPage}
+                />
               )}
             </section>
           </>

@@ -1,3 +1,4 @@
+import CatalogPagination from "../../../components/CatalogPagination";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import type { KanjiDetail } from "@app/shared";
@@ -120,7 +121,10 @@ function KanjiDetailPage() {
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [retryCount, setRetryCount] = useState(0);
-  const requestKey = `${id}:${retryCount}`;
+  const [pagination, setPagination] = useState({ id, page: 1 });
+  const page = pagination.id === id ? pagination.page : 1;
+  const [metadata, setMetadata] = useState({ total: 0, pageSize: 20 });
+  const requestKey = `${id}:${page}:${retryCount}`;
   const isLoading = isValidId && loadedKey !== requestKey;
   const isNotFound = !isValidId || errorMessage === KANJI_NOT_FOUND;
 
@@ -129,9 +133,15 @@ function KanjiDetailPage() {
 
     let cancelled = false;
 
-    fetchKanjiDetail(id)
-      .then(({ kanji: result }) => {
+    fetchKanjiDetail(id, page)
+      .then(({ kanji: result, total, pageSize }) => {
         if (cancelled) return;
+        const lastPage = Math.max(1, Math.ceil(total / pageSize));
+        if (page > lastPage) {
+          setPagination({ id, page: lastPage });
+          return;
+        }
+        setMetadata({ total, pageSize });
         setKanji(result);
         setErrorMessage("");
         setLoadedKey(requestKey);
@@ -150,7 +160,7 @@ function KanjiDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [id, isValidId, requestKey]);
+  }, [id, isValidId, page, requestKey]);
 
   return (
     <div className="kanji-detail-layout">
@@ -234,6 +244,13 @@ function KanjiDetailPage() {
                   ))}
                 </ul>
               )}
+              <CatalogPagination
+                page={page}
+                total={metadata.total}
+                pageSize={metadata.pageSize}
+                label="Phân trang từ vựng liên quan"
+                onPage={(next) => setPagination({ id, page: next })}
+              />
             </section>
           </>
         ) : null}

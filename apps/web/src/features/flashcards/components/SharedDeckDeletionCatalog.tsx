@@ -1,21 +1,17 @@
+import CatalogPagination from "../../../components/CatalogPagination";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import type {
-  FlashcardDeckListItem,
-  FlashcardQualityFilter,
-} from "@app/shared";
-import { fetchSharedDeckDeletionCatalog } from "../api";
+import type { FlashcardQualityFilter } from "@app/shared";
+import { fetchFlashcardDecks, fetchSharedDeckQuality } from "../api";
 import SharedDeckBulkDelete from "./SharedDeckBulkDelete";
 
 export default function SharedDeckDeletionCatalog({
   keyword,
   quality,
-  decks,
 }: {
   keyword: string;
   quality?: FlashcardQualityFilter;
-  decks: FlashcardDeckListItem[];
 }) {
   const [page, setPage] = useState(1);
   const [ids, setIds] = useState<number[]>([]);
@@ -23,7 +19,10 @@ export default function SharedDeckDeletionCatalog({
   const client = useQueryClient();
   const query = useQuery({
     queryKey: ["sharedDeckDeletionCatalog", keyword, quality, page],
-    queryFn: () => fetchSharedDeckDeletionCatalog(keyword, page, quality),
+    queryFn: () =>
+      quality
+        ? fetchSharedDeckQuality(quality, keyword, page)
+        : fetchFlashcardDecks(page, keyword, "SHARED"),
     retry: false,
   });
   const totalPages = Math.max(1, Math.ceil((query.data?.total ?? 0) / 20));
@@ -32,16 +31,10 @@ export default function SharedDeckDeletionCatalog({
     setIds([]);
   }
   const rows = query.data?.decks ?? [];
-  const eligibleIds = new Set(rows.map((row) => row.id));
-  const search = keyword.toLocaleLowerCase("vi-VN");
-  const displayRows = quality
-    ? decks
-    : decks.filter(
-        (deck) =>
-          deck.visibility === "SHARED" &&
-          (deck.name.toLocaleLowerCase("vi-VN").includes(search) ||
-            deck.description?.toLocaleLowerCase("vi-VN").includes(search)),
-      );
+  const eligibleIds = new Set(
+    rows.filter((row) => quality || row.canBulkDelete).map((row) => row.id),
+  );
+  const displayRows = rows;
   return (
     <section className="flashcard-deck-section" aria-label="Bộ dùng chung">
       <header className="flashcard-deck-section-heading">
@@ -72,12 +65,13 @@ export default function SharedDeckDeletionCatalog({
             <label className="flashcard-select-page">
               <input
                 type="checkbox"
-                disabled={rows.length === 0}
+                disabled={eligibleIds.size === 0}
                 checked={
-                  rows.length > 0 && rows.every((row) => ids.includes(row.id))
+                  eligibleIds.size > 0 &&
+                  [...eligibleIds].every((id) => ids.includes(id))
                 }
                 onChange={(event) =>
-                  setIds(event.target.checked ? rows.map((row) => row.id) : [])
+                  setIds(event.target.checked ? [...eligibleIds] : [])
                 }
               />
               Chọn trang này
@@ -145,35 +139,17 @@ export default function SharedDeckDeletionCatalog({
               Không tìm thấy bộ dùng chung phù hợp.
             </p>
           )}
-          {totalPages > 1 && (
-            <nav
-              className="flashcard-pagination"
-              aria-label="Phân trang bộ dùng chung"
-            >
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => {
-                  setIds([]);
-                  setPage(page - 1);
-                }}
-              >
-                Trang trước
-              </button>
-              <span className="flashcard-pagination-status">
-                Trang {page} / {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => {
-                  setIds([]);
-                  setPage(page + 1);
-                }}
-              >
-                Trang sau
-              </button>
-            </nav>
+          {query.data && (
+            <CatalogPagination
+              page={page}
+              total={query.data.total}
+              pageSize={query.data.pageSize}
+              label="Phân trang bộ dùng chung"
+              onPage={(next) => {
+                setIds([]);
+                setPage(next);
+              }}
+            />
           )}
         </>
       )}

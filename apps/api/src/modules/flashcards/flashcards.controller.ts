@@ -6,6 +6,8 @@ import {
   flashcardDeckCreateInputSchema,
   flashcardDeckIdParamSchema,
   flashcardQualityQuerySchema,
+  flashcardListQuerySchema,
+  pageQuerySchema,
 } from "@app/shared";
 import { badRequest, unauthorized } from "../../errors.js";
 import {
@@ -35,7 +37,14 @@ function validationMessage(result: {
 
 export const getFlashcardDeckList: RequestHandler = async (req, res, next) => {
   try {
-    res.status(200).json(await listFlashcardDecks(getUserId(req)));
+    res
+      .status(200)
+      .json(
+        await listFlashcardDecks(
+          getUserId(req),
+          flashcardListQuerySchema.parse(req.query),
+        ),
+      );
   } catch (error) {
     next(error);
   }
@@ -61,7 +70,13 @@ export const getFlashcardDeckDetail: RequestHandler = async (
 
     res
       .status(200)
-      .json(await getFlashcardDeck(getUserId(req), params.data.deckId));
+      .json(
+        await getFlashcardDeck(
+          getUserId(req),
+          params.data.deckId,
+          pageQuerySchema.parse(req.query).page,
+        ),
+      );
   } catch (error) {
     next(error);
   }
@@ -82,7 +97,11 @@ export const getFlashcardDeckForLearning: RequestHandler = async (
     res
       .status(200)
       .json(
-        await loadFlashcardDeckForLearning(getUserId(req), params.data.deckId),
+        await loadFlashcardDeckForLearning(
+          getUserId(req),
+          params.data.deckId,
+          pageQuerySchema.parse(req.query).page,
+        ),
       );
   } catch (error) {
     next(error);

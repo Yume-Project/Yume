@@ -11,6 +11,9 @@ export interface ReadingPassage {
 }
 
 export interface ReadingListResponse {
+  total: number;
+  page: number;
+  pageSize: number;
   passages: (ReadingPassage & {
     excerpt?: string;
     qualityIssueCount?: number;
@@ -111,9 +114,17 @@ async function getApiErrorMessage(
  * Lấy danh sách bài đọc.
  * GET /api/reading?includeExcerpt=true
  */
-export function fetchReadingList(): Promise<ReadingListResponse> {
+export function fetchReadingList(
+  page = 1,
+  jlpt: number | null = null,
+): Promise<ReadingListResponse> {
+  const params = new URLSearchParams({
+    includeExcerpt: "true",
+    page: String(page),
+  });
+  if (jlpt !== null) params.set("jlpt", String(jlpt));
   return requestReadingCatalog(
-    "/api/reading?includeExcerpt=true",
+    `/api/reading?${params}`,
     "Không thể tải danh sách bài đọc.",
   );
 }

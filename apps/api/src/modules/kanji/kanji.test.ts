@@ -11,6 +11,8 @@ const {
   updateMock,
   deleteMock,
   transactionMock,
+  wordFindManyMock,
+  wordCountMock,
 } = vi.hoisted(() => ({
   findManyMock: vi.fn(),
   findUniqueMock: vi.fn(),
@@ -19,6 +21,8 @@ const {
   updateMock: vi.fn(),
   deleteMock: vi.fn(),
   transactionMock: vi.fn(),
+  wordFindManyMock: vi.fn(),
+  wordCountMock: vi.fn(),
 }));
 
 vi.mock("../../lib/prisma.js", () => ({
@@ -32,6 +36,7 @@ vi.mock("../../lib/prisma.js", () => ({
       delete: deleteMock,
     },
     $transaction: transactionMock,
+    word: { findMany: wordFindManyMock, count: wordCountMock },
   },
 }));
 
@@ -53,6 +58,8 @@ function makeApp(user?: AuthUser) {
 }
 
 beforeEach(() => {
+  wordFindManyMock.mockResolvedValue([]);
+  wordCountMock.mockResolvedValue(0);
   findUniqueMock.mockResolvedValue({
     id: 1,
     character: "試",
@@ -434,7 +441,12 @@ describe("POST /api/kanji", () => {
 describe("GET /api/kanji/:id", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    findUniqueMock.mockResolvedValue(sampleKanjiDetail);
+    const { wordKanjis, ...kanji } = sampleKanjiDetail;
+    findUniqueMock.mockResolvedValue(kanji);
+    wordFindManyMock.mockResolvedValue(
+      wordKanjis.slice(0, 2).map((link) => link.word),
+    );
+    wordCountMock.mockResolvedValue(2);
   });
 
   it("is public and returns kanji details and related words", async () => {
@@ -442,6 +454,9 @@ describe("GET /api/kanji/:id", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
+      total: 2,
+      page: 1,
+      pageSize: 20,
       kanji: {
         id: 1,
         character: "日",
@@ -473,23 +488,14 @@ describe("GET /api/kanji/:id", () => {
         where: { id: 1 },
         select: expect.objectContaining({
           grade: true,
-          wordKanjis: expect.objectContaining({
-            orderBy: [
-              { word: { text: "asc" } },
-              { wordId: "asc" },
-              { position: "asc" },
-            ],
-          }),
         }),
       }),
     );
   });
 
   it("returns an empty related word list when the kanji has no links", async () => {
-    findUniqueMock.mockResolvedValue({
-      ...sampleKanjiDetail,
-      wordKanjis: [],
-    });
+    wordFindManyMock.mockResolvedValue([]);
+    wordCountMock.mockResolvedValue(0);
 
     const res = await request(makeApp()).get("/api/kanji/1");
 
@@ -498,17 +504,9 @@ describe("GET /api/kanji/:id", () => {
   });
 
   it("returns an empty meanings list when words have no Vietnamese glosses", async () => {
-    findUniqueMock.mockResolvedValue({
-      ...sampleKanjiDetail,
-      wordKanjis: [
-        {
-          word: {
-            ...sampleKanjiDetail.wordKanjis[0].word,
-            senses: [{ glosses: [] }],
-          },
-        },
-      ],
-    });
+    wordFindManyMock.mockResolvedValue([
+      { ...sampleKanjiDetail.wordKanjis[0].word, senses: [{ glosses: [] }] },
+    ]);
 
     const res = await request(makeApp()).get("/api/kanji/1");
 

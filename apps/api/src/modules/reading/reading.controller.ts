@@ -3,6 +3,7 @@ import { badRequest, notFound } from "../../errors.js";
 import {
   bulkJlptInputSchema,
   readingAdminListQuerySchema,
+  readingListQuerySchema,
   readingInputSchema,
 } from "@app/shared";
 import {
@@ -21,9 +22,10 @@ import {
 
 export const getReadingPassageList: RequestHandler = async (req, res, next) => {
   try {
-    const result = await listReadingPassages(
-      req.query.includeExcerpt === "true",
+    const { includeExcerpt, ...query } = readingListQuerySchema.parse(
+      req.query,
     );
+    const result = await listReadingPassages(includeExcerpt, query);
     res.status(200).json(result);
   } catch (error) {
     next(error);

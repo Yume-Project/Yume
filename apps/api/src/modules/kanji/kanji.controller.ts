@@ -4,6 +4,7 @@ import {
   kanjiAdminListQuerySchema,
   kanjiBulkMetadataSchema,
   kanjiIdParamSchema,
+  pageQuerySchema,
   kanjiInputSchema,
   kanjiListQuerySchema,
 } from "@app/shared";
@@ -46,7 +47,14 @@ export const getKanjiByIdHandler: RequestHandler = async (req, res, next) => {
       return;
     }
 
-    res.status(200).json({ kanji: await getKanjiById(params.data.id) });
+    res
+      .status(200)
+      .json(
+        await getKanjiById(
+          params.data.id,
+          pageQuerySchema.parse(req.query).page,
+        ),
+      );
   } catch (error) {
     next(error);
   }

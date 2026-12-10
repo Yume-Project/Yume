@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pageQuerySchema, type PageMetadata } from "./pagination.js";
 
 export const FLASHCARD_QUALITY_PAGE_SIZE = 20;
 export const flashcardQualityFilterSchema = z.enum([
@@ -30,6 +31,7 @@ export type FlashcardDeckListItem = {
   visibility: "PERSONAL" | "SHARED";
   cardCount: number;
   qualityIssueCount?: number;
+  canBulkDelete?: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -128,3 +130,13 @@ export type SharedDeckDeletePreview = {
   items: { id: number; name: string; cardCount: number }[];
   cardCount: number;
 };
+
+export const flashcardListQuerySchema = pageQuerySchema.extend({
+  keyword: z.string().trim().max(120).default(""),
+  visibility: z.enum(["SHARED", "PERSONAL"]).optional(),
+});
+export type FlashcardListQuery = z.infer<typeof flashcardListQuerySchema>;
+export type FlashcardDeckPageResponse = FlashcardDeckDetailResponse &
+  PageMetadata;
+export type FlashcardDeckListPageResponse = FlashcardDeckListResponse &
+  PageMetadata;

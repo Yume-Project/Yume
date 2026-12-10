@@ -1,5 +1,6 @@
 import {
   KANJI_GRADE_OPTIONS,
+  CATALOG_PAGE_SIZE,
   KANJI_IMPORT_MAX_STROKES,
   type KanjiAdminListQuery,
   type KanjiBulkMetadataInput,
@@ -37,41 +38,7 @@ const kanjiDetailSelect = {
   jlpt: true,
   grade: true,
   createdAt: true,
-  wordKanjis: {
-    select: {
-      word: {
-        select: {
-          id: true,
-          text: true,
-          jlpt: true,
-          readings: {
-            select: { kana: true, isPrimary: true },
-            orderBy: [{ isPrimary: "desc" }, { id: "asc" }],
-          },
-          senses: {
-            select: {
-              glosses: {
-                where: { lang: "vi" },
-                select: { text: true },
-                orderBy: { id: "asc" },
-              },
-            },
-            orderBy: [{ position: "asc" }, { id: "asc" }],
-          },
-        },
-      },
-    },
-    orderBy: [
-      { word: { text: "asc" } },
-      { wordId: "asc" },
-      { position: "asc" },
-    ],
-  },
 } satisfies Prisma.KanjiSelect;
-
-type KanjiDetailRecord = Prisma.KanjiGetPayload<{
-  select: typeof kanjiDetailSelect;
-}>;
 
 function isPrismaError(error: unknown, code: string) {
   return (
@@ -153,49 +120,56 @@ async function listKanjiRows<Select extends Prisma.KanjiSelect>(
   return { kanji, total, page, pageSize };
 }
 
-export async function getKanjiById(id: number) {
-  const kanji = await prisma.kanji.findUnique({
-    where: { id },
-    select: kanjiDetailSelect,
-  });
-
-  if (!kanji) {
-    throw notFound(KANJI_NOT_FOUND_MESSAGE);
-  }
-
-  return toKanjiDetail(kanji);
-}
-
-function toKanjiDetail(kanji: KanjiDetailRecord) {
-  const wordsById = new Map<
-    number,
-    {
-      id: number;
-      text: string;
-      jlpt: number | null;
-      readings: string[];
-      meanings: string[];
-    }
-  >();
-
-  for (const { word } of kanji.wordKanjis) {
-    if (wordsById.has(word.id)) continue;
-
-    wordsById.set(word.id, {
-      id: word.id,
-      text: word.text,
-      jlpt: word.jlpt,
-      readings: word.readings.map((reading) => reading.kana),
-      meanings: word.senses.flatMap((sense) =>
-        sense.glosses.map((gloss) => gloss.text),
-      ),
-    });
-  }
-
-  const { wordKanjis: _wordKanjis, ...detail } = kanji;
+export async function getKanjiById(id: number, page = 1) {
+  const pageSize = CATALOG_PAGE_SIZE;
+  const where = { wordKanjis: { some: { kanjiId: id } } };
+  const [kanji, words, total] = await prisma.$transaction([
+    prisma.kanji.findUnique({ where: { id }, select: kanjiDetailSelect }),
+    // Page distinct Word rows, not links: a repeated character can link a word twice.
+    prisma.word.findMany({
+      where,
+      select: {
+        id: true,
+        text: true,
+        jlpt: true,
+        readings: {
+          select: { kana: true },
+          orderBy: [{ isPrimary: "desc" }, { id: "asc" }],
+        },
+        senses: {
+          select: {
+            glosses: {
+              where: { lang: "vi" },
+              select: { text: true },
+              orderBy: { id: "asc" },
+            },
+          },
+          orderBy: [{ position: "asc" }, { id: "asc" }],
+        },
+      },
+      orderBy: [{ text: "asc" }, { id: "asc" }],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.word.count({ where }),
+  ]);
+  if (!kanji) throw notFound(KANJI_NOT_FOUND_MESSAGE);
   return {
-    ...detail,
-    words: [...wordsById.values()],
+    kanji: {
+      ...kanji,
+      words: words.map((word) => ({
+        id: word.id,
+        text: word.text,
+        jlpt: word.jlpt,
+        readings: word.readings.map((reading) => reading.kana),
+        meanings: word.senses.flatMap((sense) =>
+          sense.glosses.map((gloss) => gloss.text),
+        ),
+      })),
+    },
+    total,
+    page,
+    pageSize,
   };
 }
 

@@ -1,11 +1,14 @@
 import { forbidden, notFound } from "../../errors.js";
 import {
   FLASHCARD_QUALITY_PAGE_SIZE,
+  CATALOG_PAGE_SIZE,
+  CARD_PAGE_SIZE,
+  type FlashcardListQuery,
+  type FlashcardDeckPageResponse,
+  type FlashcardDeckListPageResponse,
   type FlashcardCardCreateInput,
   type FlashcardCardUpdateInput,
   type FlashcardDeckCreateInput,
-  type FlashcardDeckDetailResponse,
-  type FlashcardDeckListResponse,
   type FlashcardQualityFilter,
   type FlashcardQualityListResponse,
   type FlashcardQualityQuery,
@@ -81,20 +84,50 @@ function mapCard(card: {
 
 export async function listFlashcardDecks(
   userId: number,
-): Promise<FlashcardDeckListResponse> {
-  const decks = await prisma.flashcardDeck.findMany({
-    where: {
-      OR: [{ visibility: "SHARED" }, { visibility: "PERSONAL", userId }],
-    },
-    select: flashcardDeckListSelect,
-    orderBy: [{ visibility: "desc" }, { updatedAt: "desc" }, { id: "desc" }],
-  });
-
+  { page = 1, keyword = "", visibility }: Partial<FlashcardListQuery> = {},
+): Promise<FlashcardDeckListPageResponse> {
+  const pageSize = CATALOG_PAGE_SIZE;
+  const search = keyword.replace(/[\\%_]/g, "\\$&");
+  const where: Prisma.FlashcardDeckWhereInput = {
+    AND: [
+      { OR: [{ visibility: "SHARED" }, { visibility: "PERSONAL", userId }] },
+      ...(visibility ? [{ visibility }] : []),
+      ...(keyword
+        ? [
+            {
+              OR: [
+                { name: { contains: search, mode: "insensitive" as const } },
+                {
+                  description: {
+                    contains: search,
+                    mode: "insensitive" as const,
+                  },
+                },
+              ],
+            },
+          ]
+        : []),
+    ],
+  };
+  const [decks, total] = await prisma.$transaction([
+    prisma.flashcardDeck.findMany({
+      where,
+      select: { ...flashcardDeckListSelect, userId: true },
+      orderBy: [{ visibility: "desc" }, { updatedAt: "desc" }, { id: "desc" }],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.flashcardDeck.count({ where }),
+  ]);
   return {
-    decks: decks.map(({ _count, ...deck }) => ({
+    decks: decks.map(({ _count, userId: ownerId, ...deck }) => ({
       cardCount: _count.cards,
+      canBulkDelete: deck.visibility === "SHARED" && ownerId === null,
       ...mapDeck(deck),
     })),
+    total,
+    page,
+    pageSize,
   };
 }
 
@@ -175,6 +208,7 @@ export async function listSharedDeckQuality({
           cardCount: _count.cards,
           ...mapDeck(deck),
           qualityIssueCount: issueCounts.get(deck.id),
+          canBulkDelete: true,
         })),
         total: result.total,
         page,
@@ -188,13 +222,21 @@ export async function listSharedDeckQuality({
 export async function getFlashcardDeck(
   userId: number,
   deckId: number,
-): Promise<FlashcardDeckDetailResponse> {
+  page = 1,
+): Promise<FlashcardDeckPageResponse> {
   const deck = await prisma.flashcardDeck.findFirst({
     where: {
       id: deckId,
       OR: [{ visibility: "SHARED" }, { visibility: "PERSONAL", userId }],
     },
-    select: flashcardDeckDetailSelect,
+    select: {
+      ...flashcardDeckDetailSelect,
+      cards: {
+        ...flashcardDeckDetailSelect.cards,
+        skip: (page - 1) * CARD_PAGE_SIZE,
+        take: CARD_PAGE_SIZE,
+      },
+    },
   });
 
   if (!deck) {
@@ -204,6 +246,9 @@ export async function getFlashcardDeck(
   const { _count, ...deckWithoutCount } = deck;
 
   return {
+    total: _count.cards,
+    page,
+    pageSize: CARD_PAGE_SIZE,
     deck: {
       ...mapDeck(deckWithoutCount),
       cardCount: _count.cards,
@@ -215,13 +260,21 @@ export async function getFlashcardDeck(
 export async function getFlashcardDeckForLearning(
   userId: number,
   deckId: number,
-): Promise<FlashcardDeckDetailResponse> {
+  page = 1,
+): Promise<FlashcardDeckPageResponse> {
   const deck = await prisma.flashcardDeck.findFirst({
     where: {
       id: deckId,
       OR: [{ visibility: "SHARED" }, { visibility: "PERSONAL", userId }],
     },
-    select: flashcardDeckDetailSelect,
+    select: {
+      ...flashcardDeckDetailSelect,
+      cards: {
+        ...flashcardDeckDetailSelect.cards,
+        skip: (page - 1) * CARD_PAGE_SIZE,
+        take: CARD_PAGE_SIZE,
+      },
+    },
   });
 
   if (!deck) {
@@ -230,6 +283,9 @@ export async function getFlashcardDeckForLearning(
 
   const { _count, ...deckWithoutCount } = deck;
   return {
+    total: _count.cards,
+    page,
+    pageSize: CARD_PAGE_SIZE,
     deck: {
       ...mapDeck(deckWithoutCount),
       cardCount: _count.cards,

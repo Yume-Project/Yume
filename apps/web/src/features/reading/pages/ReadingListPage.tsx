@@ -58,7 +58,7 @@ export default function ReadingListPage() {
   const [success, setSuccess] = useState("");
   const submitting = useRef(false);
 
-  const adminLevel = isAdmin ? level : null;
+  const adminLevel = level;
   const activeQuality = isAdmin ? quality : undefined;
   const requestKey = `${isAdmin}:${page}:${adminLevel ?? ""}:${refresh}:${activeQuality ?? ""}`;
   const loading = authLoading || loadedKey !== requestKey;
@@ -69,25 +69,17 @@ export default function ReadingListPage() {
 
     async function load() {
       try {
-        if (isAdmin) {
-          const data = await fetchAdminReadingList(
-            page,
-            adminLevel,
-            activeQuality,
-          );
-          if (!active) return;
-          const lastPage = Math.max(1, Math.ceil(data.total / data.pageSize));
-          if (page > lastPage) {
-            setPage(lastPage);
-            return;
-          }
-          setTotalPages(lastPage);
-          setPassages(data.passages);
-        } else {
-          const data = await fetchReadingList();
-          if (!active) return;
-          setPassages(data.passages);
+        const data = isAdmin
+          ? await fetchAdminReadingList(page, adminLevel, activeQuality)
+          : await fetchReadingList(page, level);
+        if (!active) return;
+        const lastPage = Math.max(1, Math.ceil(data.total / data.pageSize));
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
         }
+        setTotalPages(lastPage);
+        setPassages(data.passages);
         setError("");
         setLoadedKey(requestKey);
       } catch (err) {
@@ -105,7 +97,15 @@ export default function ReadingListPage() {
     return () => {
       active = false;
     };
-  }, [activeQuality, adminLevel, authLoading, isAdmin, page, requestKey]);
+  }, [
+    activeQuality,
+    adminLevel,
+    authLoading,
+    isAdmin,
+    level,
+    page,
+    requestKey,
+  ]);
 
   function clearSelection() {
     setSelectedIds(new Set());
@@ -159,10 +159,7 @@ export default function ReadingListPage() {
     }
   }
 
-  const visiblePassages =
-    isAdmin || level === null
-      ? passages
-      : passages.filter((passage) => passage.jlpt === level);
+  const visiblePassages = passages;
   const selectedItems = visiblePassages.filter(({ id }) => selectedIds.has(id));
   const canSelect = isAdmin && !loading && !error && visiblePassages.length > 0;
 
@@ -302,7 +299,7 @@ export default function ReadingListPage() {
             </div>
           )}
         </section>
-        {isAdmin && !loading && !error && totalPages > 1 && (
+        {!loading && !error && totalPages > 1 && (
           <nav
             className="reading-admin-pagination"
             aria-label="Phân trang bài đọc"
