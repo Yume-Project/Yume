@@ -7,7 +7,9 @@ import {
   previewGrammarDeletion,
   applyGrammarDeletion,
 } from "./grammar-bulk-delete.js";
-import { Router } from "express";
+import { Router, type ErrorRequestHandler } from "express";
+import { AppError } from "../../errors.js";
+import { isDatabaseConnectionError } from "../../lib/database-errors.js";
 import { requireRole } from "../../middleware/auth.js";
 import {
   bulkUpdateGrammarJlptHandler,
@@ -38,4 +40,13 @@ router.patch("/bulk-jlpt", requireRole("ADMIN"), bulkUpdateGrammarJlptHandler);
 router.patch("/:id", requireRole("ADMIN"), updateGrammarHandler);
 router.delete("/:id", requireRole("ADMIN"), deleteGrammarHandler);
 
+// Preserve this legacy route's localized failure contract at its boundary.
+const databaseErrors: ErrorRequestHandler = (error, _req, _res, next) => {
+  next(
+    isDatabaseConnectionError(error)
+      ? new AppError(500, "INTERNAL", "Lỗi kết nối!")
+      : error,
+  );
+};
+router.use(databaseErrors);
 export default router;

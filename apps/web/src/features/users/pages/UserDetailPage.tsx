@@ -29,7 +29,7 @@ function UserDetailPage() {
     fetchUser(Number(id))
       .then((result) => {
         if (cancelled) return;
-        setDetail(result as unknown as UserDetail);
+        setDetail(result);
         setErrorMessage("");
         setLoadedId(id);
       })

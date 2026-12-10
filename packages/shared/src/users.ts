@@ -53,6 +53,14 @@ export type UserDetail = UserListItem & {
   updatedAt: string;
 };
 
-export type UserDetailResponse = {
-  user: UserDetail;
-};
+export const userDetailSchema = z.object({
+  id: z.number().int().positive(),
+  email: z.email(),
+  displayName: z.string(),
+  role: z.enum(["USER", "ADMIN"]),
+  status: z.enum(["ACTIVE", "LOCKED"]),
+  emailVerifiedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type UserDetailResponse = z.infer<typeof userDetailSchema>;

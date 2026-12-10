@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, RequestHandler } from "express";
 import multer from "multer";
 import { ZodError } from "zod";
 import { errorResponseSchema } from "@app/shared";
+import { isDatabaseConnectionError } from "../lib/database-errors.js";
 import { AppError, databaseUnavailable } from "../errors.js";
 
 export const notFoundHandler: RequestHandler = (_req, res) => {
@@ -12,35 +13,8 @@ export const notFoundHandler: RequestHandler = (_req, res) => {
   );
 };
 
-const DATABASE_CONNECTION_ERROR_CODES = new Set([
-  "ECONNREFUSED",
-  "ECONNRESET",
-  "ETIMEDOUT",
-  "EHOSTUNREACH",
-  "ENETUNREACH",
-  "ENOTFOUND",
-  "P1001",
-  "P1002",
-  "P1017",
-]);
-
-function isDatabaseConnectionError(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-
-  const candidate = error as { code?: unknown; cause?: unknown };
-  if (
-    typeof candidate.code === "string" &&
-    DATABASE_CONNECTION_ERROR_CODES.has(candidate.code)
-  ) {
-    return true;
-  }
-
-  return (
-    candidate.cause !== error && isDatabaseConnectionError(candidate.cause)
-  );
-}
-
-export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
+export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
+  if (res.headersSent) return next(err);
   if (err instanceof AppError) {
     res.status(err.status).json(
       errorResponseSchema.parse({
@@ -73,29 +47,23 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     return;
   }
 
-  if (
-    req.method === "POST" &&
-    req.path === "/api/grammar" &&
-    isDatabaseConnectionError(err)
-  ) {
-    const error = databaseUnavailable();
-    res.status(error.status).json(
-      errorResponseSchema.parse({
-        error: { code: error.code, message: error.message },
-      }),
-    );
+  if (err?.type === "entity.parse.failed" || err?.type === "entity.too.large") {
+    res.status(err.type === "entity.too.large" ? 413 : 400).json({
+      error: {
+        code: "BAD_REQUEST",
+        message:
+          err.type === "entity.too.large"
+            ? "Yêu cầu vượt quá giới hạn kích thước."
+            : "JSON không hợp lệ.",
+      },
+    });
     return;
   }
-
-  if (
-    req.originalUrl.startsWith("/api/admin/grammar") &&
-    isDatabaseConnectionError(err)
-  ) {
-    res.status(500).json(
-      errorResponseSchema.parse({
-        error: { code: "INTERNAL", message: "Lỗi kết nối!" },
-      }),
-    );
+  if (isDatabaseConnectionError(err)) {
+    const error = databaseUnavailable();
+    res
+      .status(error.status)
+      .json({ error: { code: error.code, message: error.message } });
     return;
   }
 
