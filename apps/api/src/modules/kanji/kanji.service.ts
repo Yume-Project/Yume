@@ -262,7 +262,8 @@ export async function updateKanji(
 ) {
   try {
     return await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`LOCK TABLE kanji, word_kanji IN SHARE ROW EXCLUSIVE MODE`;
+      await tx.$executeRaw`LOCK TABLE kanji, word_kanji IN ROW EXCLUSIVE MODE`;
+      await tx.$executeRaw`SELECT id FROM kanji WHERE id = ${id} FOR UPDATE`;
       const before = await tx.kanji.findUnique({
         where: { id },
         select: kanjiAuditSelect,
@@ -308,7 +309,9 @@ export async function updateKanji(
 export async function deleteKanji(id: number, actorId: number) {
   try {
     await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`LOCK TABLE kanji, word_kanji IN SHARE ROW EXCLUSIVE MODE`;
+      await tx.$executeRaw`LOCK TABLE kanji, word_kanji IN ROW EXCLUSIVE MODE`;
+      await tx.$executeRaw`SELECT id FROM kanji WHERE id = ${id} FOR UPDATE`;
+      await tx.$executeRaw`SELECT "wordId" FROM word_kanji WHERE "kanjiId" = ${id} ORDER BY "wordId", position FOR UPDATE`;
       const before = await tx.kanji.findUnique({
         where: { id },
         select: {

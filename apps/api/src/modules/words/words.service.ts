@@ -276,10 +276,12 @@ async function wordKanjiLinks(tx: Prisma.TransactionClient, text: string) {
     new Intl.Segmenter("ja", { granularity: "grapheme" }).segment(text),
     (item) => item.segment,
   );
-  const kanji = await tx.kanji.findMany({
-    where: { character: { in: [...new Set(characters)] } },
-    select: { id: true, character: true },
-  });
+  if (!characters.length) return [];
+  // Lock referenced Kanji before touching existing links, so a concurrent Kanji
+  // deletion cannot race a new FK insertion or invert parent/child lock order.
+  const kanji = await tx.$queryRaw<{ id: number; character: string }[]>`
+    SELECT id, character FROM kanji WHERE character IN (${Prisma.join([...new Set(characters)])})
+    ORDER BY id FOR KEY SHARE`;
   const ids = new Map(kanji.map((item) => [item.character, item.id]));
   return characters.flatMap((character, index) => {
     const kanjiId = ids.get(character);
@@ -335,7 +337,8 @@ export async function updateWord(
   actorId: number,
 ) {
   return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`LOCK TABLE words, readings, senses, glosses, word_kanji, favorite_words IN SHARE ROW EXCLUSIVE MODE`;
+    await tx.$executeRaw`LOCK TABLE words, readings, senses, glosses, word_kanji, favorite_words IN ROW EXCLUSIVE MODE`;
+    await tx.$executeRaw`SELECT id FROM words WHERE id = ${id} FOR UPDATE`;
     const existing = await tx.word.findUnique({
       where: { id },
       select: wordAuditSelect,
@@ -400,7 +403,10 @@ export async function updateWord(
 export async function deleteWord(id: number, actorId: number) {
   try {
     await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`LOCK TABLE words, readings, senses, glosses, word_kanji, favorite_words IN SHARE ROW EXCLUSIVE MODE`;
+      await tx.$executeRaw`LOCK TABLE words, readings, senses, glosses, word_kanji, favorite_words IN ROW EXCLUSIVE MODE`;
+      await tx.$executeRaw`SELECT id FROM words WHERE id = ${id} FOR UPDATE`;
+      await tx.$executeRaw`SELECT "wordId" FROM word_kanji WHERE "wordId" = ${id} ORDER BY position FOR UPDATE`;
+      await tx.$executeRaw`SELECT id FROM favorite_words WHERE "wordId" = ${id} ORDER BY id FOR UPDATE`;
       const before = await tx.word.findUnique({
         where: { id },
         select: {
