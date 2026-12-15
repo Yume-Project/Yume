@@ -94,7 +94,20 @@ Web dùng đường dẫn tương đối `/api` và `/uploads`. Khi chạy Vite,
 `API_PROXY_TARGET` trong `apps/web/.env` là địa chỉ backend. Đặt
 `WEB_BASE_URL` trong `apps/api/.env` theo URL người dùng mở trên trình duyệt
 để cấu hình CORS và tạo liên kết xác minh. Email xác minh cần thêm
-`SMTP_HOST`, `SMTP_PORT` và `SMTP_FROM`.
+`SMTP_HOST`, `SMTP_PORT` và `SMTP_FROM` khi dùng SMTP/Mailpit cục bộ.
+
+Email mặc định dùng SMTP ở môi trường phát triển và Mailjet HTTPS API khi
+`NODE_ENV=production`. Có thể chọn rõ bằng `EMAIL_PROVIDER=smtp` hoặc
+`EMAIL_PROVIDER=mailjet`; cấu hình sai hoặc lỗi gửi không tự chuyển nhà cung cấp.
+Với Mailjet, đặt `MAILJET_API_KEY`, `MAILJET_API_SECRET`,
+`MAILJET_SENDER_EMAIL` trong hosting secrets và `WEB_BASE_URL` là URL HTTPS
+công khai của Yume. Địa chỉ gửi phải được Mailjet xác minh; tên hiển thị là
+**Yume**. SMTP chỉ cần cho phát triển cục bộ khi dùng Mailjet trên production.
+
+Có thể dùng chung tài khoản Mailjet và địa chỉ gửi đã xác minh với ứng dụng
+khác; các ứng dụng dùng chung hạn mức gửi. Khóa và secret không được đặt trong
+biến frontend hoặc commit vào Git. Mailjet không được thử gửi lại tự động;
+người dùng vẫn áp dụng thời hạn liên kết 30 phút và cooldown xác minh hiện có.
 
 `/api/health` kiểm tra API có phản hồi và không truy vấn cơ sở dữ liệu. Đặt
 `HEALTH_LOG_ENABLED=true` để ghi trạng thái HTTP và thời gian xử lý mỗi lần
