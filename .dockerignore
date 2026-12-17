@@ -6,3 +6,5 @@
 **/uploads
 apps/api/generated
 apps/api/jmdict-eng.json
+deploy/azure/*.env
+deploy/azure/*.token

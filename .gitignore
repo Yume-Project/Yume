@@ -17,3 +17,5 @@ uploads/
 apps/api/jmdict-eng.json
 
 /test-results/
+deploy/azure/*.env
+deploy/azure/*.token
