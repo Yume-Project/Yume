@@ -1,0 +1,81 @@
+name: One-time private image inspection
+on:
+  pull_request:
+    types: [opened, synchronize]
+permissions:
+  packages: read
+jobs:
+  inspect:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ops/azure-image-audit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REVISION: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: Inspect private image configs, history and every filesystem layer
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -f /tmp/yume-inspection.tar' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          python3 - <<'PY'
+          import collections, io, json, os, pathlib, re, subprocess, tarfile, time
+          revisions=['ace150db219f26ab207399038fc74329bc14e7cc',os.environ['REVISION']]
+          assert all(re.fullmatch('[a-f0-9]{40}',r) for r in revisions)
+          images=[]
+          for revision in dict.fromkeys(revisions):
+              for kind in ['api','web']:
+                  image=f'ghcr.io/yume-project/yume-{kind}:{revision}'
+                  for attempt in range(30):
+                      p=subprocess.run(['docker','pull',image],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                      if p.returncode==0: break
+                      time.sleep(5)
+                  else: raise SystemExit('Reviewed image is not yet available; no visibility change was made.')
+                  images.append(image)
+          findings=collections.Counter()
+          rules=[re.compile(rb'-----BEGIN[^\n-]{0,48}PRIVATE KEY-----'),re.compile(rb'AKIA[0-9A-Z]{16}'),re.compile(rb'gh[pousr]_[A-Za-z0-9]{30,}'),re.compile(rb'github_pat_[A-Za-z0-9_]{40,}')]
+          def scan(data):
+              for i,rule in enumerate(rules):
+                  if rule.search(data): findings['credential-pattern-'+str(i)]+=1
+          refs=[]
+          for image in images:
+              config=json.loads(subprocess.check_output(['docker','image','inspect',image],text=True))[0]
+              for value in config['Config'].get('Env') or []:
+                  name,_,val=value.partition('=')
+                  if val and re.search('PASSWORD|SECRET|TOKEN|CREDENTIAL|DATABASE_URL',name,re.I): findings['credential-environment']+=1
+              labels=config['Config'].get('Labels') or {}
+              assert labels.get('org.opencontainers.image.source')=='https://github.com/Yume-Project/Yume'
+              assert labels.get('org.opencontainers.image.revision') in revisions
+              history=subprocess.check_output(['docker','history','--no-trunc','--format','{{.CreatedBy}}',image])
+              scan(history)
+              refs.append(config['RepoDigests'][0])
+          subprocess.run(['docker','image','save','-o','/tmp/yume-inspection.tar',*images],check=True,stdout=subprocess.DEVNULL)
+          files=0; layers=set()
+          with tarfile.open('/tmp/yume-inspection.tar') as outer:
+              manifests=json.load(outer.extractfile('manifest.json'))
+              for manifest in manifests:
+                  scan(outer.extractfile(manifest['Config']).read())
+                  for layer in manifest['Layers']:
+                      if layer in layers: continue
+                      layers.add(layer)
+                      with tarfile.open(fileobj=outer.extractfile(layer),mode='r|*') as inner:
+                          for item in inner:
+                              if not item.isfile(): continue
+                              files+=1; name=pathlib.PurePosixPath(item.name).name
+                              if name=='.env' or (name.startswith('.env.') and not name.endswith('example')) or name in ['api.env','tunnel.token','.pgpass','id_rsa','id_ed25519'] or name.endswith(('.dump','.backup','.p12','.pfx')): findings['sensitive-file']+=1
+                              if item.name.lstrip('./').startswith('app/apps/api/uploads/'): findings['uploaded-user-file']+=1
+                              stream=inner.extractfile(item); tail=b''
+                              while True:
+                                  block=stream.read(1024*1024)
+                                  if not block: break
+                                  scan(tail+block);tail=block[-4096:]
+          print('INSPECTED_IMAGES='+str(len(images)))
+          print('INSPECTED_LAYERS='+str(len(layers)))
+          print('INSPECTED_FILES='+str(files))
+          print('REDACTED_FINDING_COUNTS='+json.dumps(findings))
+          assert not findings,'Sensitive artifact indicators found; contents were not logged and packages must stay private.'
+          for ref in refs: print('AUDITED_DIGEST='+ref)
+          print('Image environment, complete build history, all saved layers and upload paths passed inspection. No image contents or credentials were printed.')
+          PY
