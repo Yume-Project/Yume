@@ -1,7 +1,8 @@
 # Verification record
 
 Repository preparation, December 17, 2026. This record distinguishes workstation
-checks from acceptance on a provisioned Azure VM. No Azure VM has been provisioned.
+checks from acceptance on Azure. The approved initial VM is now running; application
+cutover has not yet occurred.
 
 ## Completed local checks
 
@@ -75,3 +76,41 @@ P6/no-IP trial. Paid alternatives and additional recurring resources remain
 unapproved. Budget alerts at $1/$5/$10 were configured with spending limit On.
 Northflank automatic rebuilds were disabled while retaining its deployed commit.
 These changes do not establish VM/Tunnel readiness or free-meter coverage.
+
+## Approved infrastructure trial
+
+- One Standard_B2ats_v2 x64 VM in Indonesia Central, Ubuntu 24.04 LTS, actual
+  64 GiB Premium_LRS P6 OS disk, no dedicated Public IP. No paid backup, NAT,
+  Bastion, extra VM or log workspace was created.
+- Explicit nonprivate subnet egress reached GHCR, Docker's package feed, Neon,
+  Mailjet and Cloudflare TCP/UDP tunnel endpoints. Serial Console login and sudo
+  succeeded independently of guest network access; SSH password login is disabled.
+- Docker bootstrap completed; runtime settings were transferred using CMS
+  authenticated encryption, without plaintext credentials in Run Command. The
+  transient transfer private key was removed. Backups remain disabled.
+- A health-only Nginx/connector probe is publicly reachable over HTTPS. It has no
+  application container or published host port. Cloudflare CLI login created the
+  approved remotely managed tunnel and DNS route; the account certificate remains
+  on the workstation and only a connector token is on the VM.
+- Live HTTP testing found missing HTTPS redirection. The follow-up uses the
+  connector's transport address and original protocol to redirect public HTTP,
+  with tests proving untrusted protocol headers cannot force a redirect. The CLI
+  account credential cannot edit zone settings; no other hostname was changed.
+- Owner-approved GitHub production protection requires main plus owner review,
+  permitting owner self-review for the initial deployment. A nonbillable
+  user-assigned identity has only VM read and Run Command rights on this VM;
+  federation is restricted to this repository's production environment. No client
+  secret or subscription Contributor grant was created.
+- $1/$5/$10 monthly budget alerts are configured to the signed-in owner; spending
+  limit is On. The first authenticated post-allocation check still reports USD 100
+  current/estimated credit, zero pending eligible charges and zero cost rows.
+  Reporting delay means this does not establish P6 benefit coverage or a $0 bill.
+- Northflank automatic rebuilds are disabled while retaining its previous deployed
+  commit. Its current upload inventory is empty, matching the recorded baseline.
+  The pre-existing database avatar reference remains unchanged.
+
+Still pending: anonymous pulls of Yume's published GHCR packages, production
+OIDC deployment execution, actual app functionality/email/uploads, one-writer
+cutover, host reboot/restart and real deployment rollback. A requested full local
+Neon backup/restore drill is awaiting explicit data/destination approval. Billing
+meters and credit consumption must be rechecked after reporting catches up.

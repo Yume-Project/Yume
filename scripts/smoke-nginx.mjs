@@ -72,6 +72,15 @@ async function request(
 }
 
 if (process.argv[2] === "untrusted") {
+  const spoofedProtocol = await request("/grammar", {
+    headers: { "X-Forwarded-Proto": "http" },
+  });
+  assert.equal(
+    spoofedProtocol.status,
+    200,
+    "An untrusted peer cannot force a redirect.",
+  );
+  await spoofedProtocol.body?.cancel();
   // This container's address is NOT the connector's trusted 172.30.10.2.
   for (let index = 0; index < 21; index++) {
     const response = await request("/api/auth/login", {
@@ -110,6 +119,20 @@ assert.match(
 assert.equal(home.headers.get("x-content-type-options"), "nosniff");
 assert.match(home.headers.get("cache-control"), /no-cache/);
 assert.equal(await (await request("/grammar")).text(), html);
+const publicHttp = await request("/grammar?probe=redirect", {
+  headers: { "X-Forwarded-Proto": "http" },
+});
+assert.equal(publicHttp.status, 308);
+assert.equal(
+  publicHttp.headers.get("location"),
+  "https://localhost/grammar?probe=redirect",
+);
+await publicHttp.body?.cancel();
+const publicHttps = await request("/grammar", {
+  headers: { "X-Forwarded-Proto": "https" },
+});
+assert.equal(publicHttps.status, 200);
+await publicHttps.body?.cancel();
 const bundlePath = html.match(/<script[^>]+src="(\/assets\/[^"]+\.js)"/)?.[1];
 assert.ok(bundlePath);
 const bundle = await request(bundlePath);

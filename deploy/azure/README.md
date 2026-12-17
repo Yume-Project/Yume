@@ -83,7 +83,8 @@ Configure the published hostname `yume.quangdung.dev` with service
 `http://nginx:8080` and a final unmatched-host HTTP 404 rule. Preserve the public
 Host header; if Cloudflare overrides it, use `yume.quangdung.dev`. The DNS record is
 the tunnel's proxied CNAME to `<tunnel-id>.cfargotunnel.com`, not an A record to the
-VM. Enable HTTPS redirection at Cloudflare. Avoid Cache Everything rules: bypass
+VM. Nginx redirects public HTTP requests to HTTPS using the original protocol supplied
+by the trusted connector; this does not change other hostnames in the zone. Avoid Cache Everything rules: bypass
 cache for `/api/*` and `/uploads/*`, and honor the origin's cache headers.
 
 Store the tunnel token privately; never pass it as a workflow input or commit it.
@@ -101,6 +102,7 @@ Public Yume pages remain public; do not put a login wall over the application.
 | `server_name`, default server `444`            | Reject unexpected Host values; health remains available locally                          |
 | `set_real_ip_from 172.30.10.2`                 | Only the connector may supply `CF-Connecting-IP`                                         |
 | replacement `X-Forwarded-For`                  | Discard caller-supplied proxy chains; Express trusts one hop                             |
+| trusted-peer protocol map / HTTP 308           | Redirect public HTTP to HTTPS; untrusted protocol headers cannot force a redirect        |
 | replacement `X-Forwarded-Proto https`          | Public edge is HTTPS; never publish this listener directly                               |
 | `resolver 127.0.0.11`, variable upstream       | Follow API container IP changes through Docker DNS                                       |
 | `try_files`                                    | Serve files, fall back to React for pages, keep asset failures as JSON 404               |
@@ -134,10 +136,13 @@ VM's private Docker network.
    completion alone is insufficient. Public contract failure requests rollback.
 
 Configure the GitHub `production` environment with required reviewers, main-only
-branch access and no self-approval where the account plan supports these controls.
+branch access. The owner approved initial self-review because the triggering and
+reviewing account is the owner; the configured environment requires owner review
+and permits that self-review. Add an independent reviewer and disable self-review
+if the operating model later requires separation.
 Confirm protection is enforced before enabling deployment. Add environment secrets
 `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, and variables
-`AZURE_RESOURCE_GROUP`, `AZURE_VM_NAME`. Use an Entra application/service principal
+`AZURE_RESOURCE_GROUP`, `AZURE_VM_NAME`. The approved deployment uses the nonbillable user-assigned identity `id-yume-github`
 with federated subject `repo:Yume-Project/Yume:environment:production`, audience
 `api://AzureADTokenExchange`. Scope its custom deployment role to the one VM, with
 `Microsoft.Compute/virtualMachines/read` and
