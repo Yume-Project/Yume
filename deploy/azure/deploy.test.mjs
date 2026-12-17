@@ -29,6 +29,7 @@ function fixture(run) {
 printf '%s\\n' "$*" >> "$YUME_DEPLOY_ROOT/calls"
 case "$1" in
   pull) [ "$FAIL_PULL" != 1 ] ;;
+  image) [ "$MISSING_LOCAL_IMAGE" != 1 ] ;;
   compose)
     case "$*" in
       *" up "*) ! grep -q 'cccccccccccc' "$YUME_DEPLOY_ROOT/release.env" ;;
@@ -157,4 +158,26 @@ await test("public rejection of the first release closes traffic without deletin
     assert.equal(existsSync(join(root, "release.env")), false);
     assert.equal(readFileSync(join(root, "uploads-sentinel"), "utf8"), "keep");
     assert.match(readFileSync(join(root, "calls"), "utf8"), /stop nginx api/);
+  }));
+
+await test("rollback uses cached digest images when the registry is unavailable", () =>
+  fixture(({ root, execute }) => {
+    writeFileSync(join(root, "release.env"), refs("b"));
+    writeFileSync(join(root, "previous.env"), refs("a"));
+    assert.equal(execute(["--rollback"], { FAIL_PULL: "1" }).status, 0);
+    assert.equal(readFileSync(join(root, "release.env"), "utf8"), refs("a"));
+    assert.doesNotMatch(readFileSync(join(root, "calls"), "utf8"), /^pull /m);
+  }));
+
+await test("rollback with missing local images and a failed pull preserves current state", () =>
+  fixture(({ root, execute }) => {
+    writeFileSync(join(root, "release.env"), refs("b"));
+    writeFileSync(join(root, "previous.env"), refs("a"));
+    assert.notEqual(
+      execute(["--rollback"], { FAIL_PULL: "1", MISSING_LOCAL_IMAGE: "1" })
+        .status,
+      0,
+    );
+    assert.equal(readFileSync(join(root, "release.env"), "utf8"), refs("b"));
+    assert.equal(readFileSync(join(root, "previous.env"), "utf8"), refs("a"));
   }));

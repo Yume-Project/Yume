@@ -1,7 +1,9 @@
 # Yume on Azure: Nginx, Compose and Cloudflare Tunnel
 
-This is repository preparation for **one Yume VM**. Nothing in this directory
-provisions Azure infrastructure. Provisioning and merging require owner approval.
+The owner approved an initial trial for **one Yume VM**, targeting $0/month, and
+merge after security review and passing CI. Nothing in this directory provisions
+Azure infrastructure automatically. Paid fallbacks and recurring backup services
+remain unapproved.
 Read [COSTS.md](COSTS.md) before choosing a disk or outbound network configuration.
 DevMind, ARM images and a second VM are outside this release.
 
@@ -187,11 +189,13 @@ docker compose --project-name yume --project-directory /srv/yume --env-file /srv
 docker compose --project-name yume --project-directory /srv/yume --env-file /srv/yume/release.env --profile tunnel logs --tail 80 api nginx cloudflared
 ```
 
-Deploy locks against concurrent releases, pulls first, atomically writes the image
+Deploy locks against concurrent releases, pulls new releases first, atomically writes the image
 pair, waits for Compose health and probes readiness plus the frontend through Nginx.
 On failure it restores the old pair. An unsuccessful first internal deployment
 stops Nginx/API and removes the release record. Reapplying the same pair preserves
-the last distinct rollback pair. Only older app-specific image references are
+the last distinct rollback pair. Manual rollback first uses locally cached exact digest images, so a registry outage
+does not prevent recovery when both images remain on disk. It pulls only missing
+rollback images and leaves state unchanged if that pull fails. Only older app-specific image references are
 retired; there is no global prune and uploads are never deleted. Failed rollback
 requires operator recovery. Public-check rollback on the **first** release stops Nginx/API and removes the
 release record because there is no previous pair. Repair before reopening the route.
@@ -238,8 +242,11 @@ origins with independent upload stores.
 
 ## Backups and restore
 
-Off-VM file backups are required before production acceptance. Proposed storage is
-one private Hot LRS Blob account/container, subject to separate cost approval.
+Preserve a verified private off-VM archive before cutover and risky operations.
+For the approved trial, use operator-controlled local storage without adding a paid
+cloud service. Continuous off-VM backup is not yet configured; record the resulting
+recovery limits. The following Blob procedure is an **unselected alternative**:
+one private Hot LRS Blob account/container would require separate cost approval.
 Do not enable public access, SAS URLs in config, or shared account keys. Give the
 VM's system-assigned managed identity `Storage Blob Data Contributor` scoped to the
 backup container. The Actions deployment identity is separate. Install a reviewed

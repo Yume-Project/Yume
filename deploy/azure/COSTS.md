@@ -1,21 +1,23 @@
 # Proposed inventory, costs and approval boundary
 
-Status: **repository preparation only; no billable Azure provisioning or merge is
-authorized**. Estimates use the December 17, 2026 subscription investigation and
+Status: the owner has approved an initial one-VM trial and merge after review/CI:
+B2ats_v2, Ubuntu 24.04, Indonesia Central if available, one 64 GiB P6 and no dedicated
+public IP, targeting a $0/month baseline. This is **not** approval for the paid
+fallback scenarios below, paid backups or additional recurring resources. Estimates use the December 17, 2026 subscription investigation and
 Indonesia Central retail meters, USD before taxes. They are planning figures,
 not a guarantee of free service. Recheck rates and actual entitlement consumption
 before and after any approved allocation.
 
-## Inventory to approve
+## Approved trial inventory and unapproved alternatives
 
 | Resource          | Quantity / proposed configuration                                                                      | Cost and status                                                                                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Resource group    | 1, `rg-yume-prod`                                                                                      | Logical grouping; not yet created                                                                                                                       |
 | VM                | 1, `vm-yume-prod`, Ubuntu 24.04 LTS x64, Standard_B2ats_v2, Indonesia Central, regional placement      | 2 vCPU / 1 GiB; user-confirmed 750 eligible hours/month; capacity untested                                                                              |
-| OS disk           | 1, 64 GiB Premium SSD LRS P6, no paid bursting                                                         | $10.207/month unless exact managed-P6 benefit is established; blocked on reconciliation/approval                                                        |
+| OS disk           | 1, 64 GiB Premium SSD LRS P6, no paid bursting                                                         | $10.207/month unless exact managed-P6 benefit is established; initial trial approved; actual benefit consumption still needs reconciliation             |
 | VNet/subnet       | 1 each, proposed `10.40.0.0/16` / `10.40.1.0/24`                                                       | Check overlap; no peering/NAT Gateway                                                                                                                   |
 | NIC / NSG         | 1 each                                                                                                 | No public inbound app/SSH rules; outbound and recovery must be verified                                                                                 |
-| Egress option A   | Explicitly nonprivate subnet (`defaultOutboundAccess: true`), no owned public IP                       | Cost-first proposal; implicit outbound IP can change; not yet tested or approved                                                                        |
+| Egress option A   | Explicitly nonprivate subnet (`defaultOutboundAccess: true`), no owned public IP                       | Approved trial choice; implicit outbound IP can change; must verify connectivity                                                                        |
 | Egress option B   | 1 Standard static IPv4 on the NIC                                                                      | Paid fallback $0.005/hour; $3.65 at 730 hours; no inbound app exposure                                                                                  |
 | Managed identity  | VM system-assigned identity                                                                            | Only needed for proposed private file backup access; not configured                                                                                     |
 | Boot diagnostics  | Azure-managed storage, no custom account                                                               | [Managed diagnostic data is currently unbilled](https://learn.microsoft.com/en-us/azure/virtual-machines/boot-diagnostics); Serial Console prerequisite |
@@ -24,7 +26,7 @@ before and after any approved allocation.
 | Cloudflare        | 1 named tunnel, 1 published route/CNAME for `yume.quangdung.dev`                                       | Existing DNS account; no paid Cloudflare plan or new domain purchase proposed                                                                           |
 | GHCR              | 2 linked packages, API and web; retain current/previous release digests                                | No Azure Container Registry; anonymous pull visibility still to configure                                                                               |
 | Existing services | Neon PostgreSQL and Mailjet                                                                            | Preserve accounts/data/credentials; existing plan limits and costs continue                                                                             |
-| Cost controls     | Budget alerts, e.g. $5 monthly at 50/80/100%; spending limit On                                        | Suggested alerts need owner recipients/configuration; alerts are not a hard cap                                                                         |
+| Cost controls     | Monthly budget alerts at $1, $5 and $10; spending limit On                                             | Configured at subscription scope to the signed-in owner; alerts are not a hard cap                                                                      |
 
 No second VM, data disk, public load balancer, Bastion, NAT Gateway, Log Analytics,
 ACR, managed PostgreSQL, paid monitoring or DevMind migration is included. Proposed
@@ -62,7 +64,7 @@ assume that matching names/prices establish coverage. Similarly, the owner's
 Price it as paid until exact coverage is confirmed. The Free Services preview API
 returned no rows; that does not negate the owner's Portal evidence. A Microsoft
 billing confirmation or an explicitly approved bounded pilot with delayed usage
-reconciliation is still needed. No pilot spending is currently approved.
+reconciliation is still needed. The initial P6/no-IP trial is approved; do not silently retain a paid configuration if benefit coverage fails.
 
 Indonesia's location-level B2ats listing and unused quota support a candidate, not
 a capacity promise. Zones 1 and 3 were restricted. India South Central is another
@@ -155,5 +157,10 @@ credit/benefit expiry; ongoing free hosting beyond that date is not promised.
   Azure RBAC/OIDC and live tunnel token operation are operator setup gates.
 - Bootstrap, reboot, load and real VM rollback are not proved by local/CI tests.
 
-No resource in this inventory is authorization to provision. The owner must approve
-the disk, egress and backup selections, expected cost and unresolved risks first.
+Only the initial P6/no-IP one-VM trial is approved. If P6 is not covered, first
+evaluate a cheaper Standard SSD (including a smaller image/disk where feasible).
+If no-IP egress fails, investigate exact Standard IPv4 free coverage before asking
+for a paid IP. The $6.05 and $13.857 scenarios are comparison figures, not accepted
+plans. Paid backups, extra VMs, NAT Gateway, Bastion and other recurring services
+still require separate approval. Check actual meters/credits when reporting arrives;
+no current usage record is proof of zero future charges.

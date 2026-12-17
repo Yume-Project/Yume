@@ -11,10 +11,11 @@ checks from acceptance on a provisioned Azure VM. No Azure VM has been provision
   build passed. 49 database-gated tests were skipped locally; CI runs the dedicated
   PostgreSQL job paths. Existing unnecessary-assertion warnings and the frontend
   bundle-size warning remain unchanged.
-- Nine deployment-script tests pass: successful release, startup rollback, pull
+- Eleven deployment-script tests pass: successful release, startup rollback, pull
   failure, readiness rollback, manual rollback, foreign/mutable reference rejection,
   failed first deployment, idempotent release preserving rollback images, and
-  stopping a publicly rejected first release. These mock only the Docker CLI;
+  stopping a publicly rejected first release, cached-image rollback during registry
+  outage, and missing-cache/pull failure preserving release state. These mock only the Docker CLI;
   they are not a live VM rollback drill.
 - Bash syntax validation and ShellCheck 0.11.0 passed for bootstrap, deploy, backup
   and the integration shell harness. Actionlint 1.7.12 passed for CI, Images and
@@ -69,4 +70,8 @@ proved by local tests or a green PR:
   administrator flows, measured memory/CPU credits/latency, VM reboot and live
   deployment rollback. No additional real email was sent during preparation.
 
-Repository merge and billable provisioning remain separate owner decisions.
+The owner subsequently approved merge after review/CI and the initial one-VM
+P6/no-IP trial. Paid alternatives and additional recurring resources remain
+unapproved. Budget alerts at $1/$5/$10 were configured with spending limit On.
+Northflank automatic rebuilds were disabled while retaining its deployed commit.
+These changes do not establish VM/Tunnel readiness or free-meter coverage.

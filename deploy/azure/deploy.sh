@@ -37,6 +37,7 @@ ready() {
   return 1
 }
 
+rollback=false
 old_api='' old_web='' retired_api='' retired_web=''
 if [[ -f $release ]]; then
   old_api=$(read_ref "$release" API_IMAGE)
@@ -51,6 +52,7 @@ if [[ -f $previous ]]; then
   retired_web=$(read_ref "$previous" WEB_IMAGE)
 fi
 if [[ ${1:-} == --rollback && $# == 1 ]]; then
+  rollback=true
   if [[ ! -f $previous ]]; then
     # Public acceptance can fail on the very first release. With no previous
     # pair to restore, close origin traffic and retain every uploaded file.
@@ -75,9 +77,14 @@ if ! valid_ref "$api" api || ! valid_ref "$web" web; then
   exit 1
 fi
 
-# Pull before changing the recorded release. Failed pulls leave it intact.
-docker pull "$api"
-docker pull "$web"
+# Normal releases must pull before changing state. Recovery can use exact local
+# digest references when GHCR or Internet egress is unavailable.
+for image in "$api" "$web"; do
+  if [[ $rollback == true ]] && docker image inspect "$image" >/dev/null 2>&1; then
+    continue
+  fi
+  docker pull "$image"
+done
 write_release "$release" "$api" "$web"
 if compose up -d --wait --wait-timeout 120 && ready; then
   if [[ -n $old_api && ( $old_api != "$api" || $old_web != "$web" ) ]]; then
