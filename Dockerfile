@@ -20,6 +20,17 @@ RUN pnpm build
 FROM workspace AS production-deps
 RUN pnpm --filter api... install --prod --frozen-lockfile
 
+# Azure serves the same application through Nginx; keep runtime as the default
+# target so existing combined-container deployments continue to work.
+FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03 AS nginx
+COPY --from=build /app/apps/web/dist /usr/share/nginx/html
+COPY deploy/azure/nginx.conf /etc/nginx/nginx.conf
+COPY deploy/azure/static-headers.conf deploy/azure/proxy.conf /etc/nginx/
+USER 101:101
+RUN nginx -t
+ENTRYPOINT ["nginx"]
+CMD ["-g", "daemon off;"]
+
 FROM base AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \

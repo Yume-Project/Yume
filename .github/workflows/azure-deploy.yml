@@ -1,0 +1,100 @@
+name: Azure deploy
+on:
+  workflow_dispatch:
+    inputs:
+      api_image:
+        description: Approved API image including @sha256 digest
+        required: true
+      web_image:
+        description: Approved Nginx image including @sha256 digest
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azure-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      API_IMAGE: ${{ inputs.api_image }}
+      WEB_IMAGE: ${{ inputs.web_image }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_VM_NAME: ${{ vars.AZURE_VM_NAME }}
+      AZURE_CORE_OUTPUT: none
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate images and their checked source commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          prefix="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          api_prefix="$prefix/yume-api@sha256:"
+          web_prefix="$prefix/yume-web@sha256:"
+          [[ "$API_IMAGE" == "$api_prefix"* && "${API_IMAGE#"$api_prefix"}" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$WEB_IMAGE" == "$web_prefix"* && "${WEB_IMAGE#"$web_prefix"}" =~ ^[0-9a-f]{64}$ ]]
+          [[ -n "$AZURE_RESOURCE_GROUP" && -n "$AZURE_VM_NAME" ]]
+          docker pull "$API_IMAGE"
+          docker pull "$WEB_IMAGE"
+          for image in "$API_IMAGE" "$WEB_IMAGE"; do
+            source=$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.source"}}')
+            [[ "$source" == "https://github.com/$GITHUB_REPOSITORY" ]]
+          done
+          revision=$(docker image inspect "$API_IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
+          web_revision=$(docker image inspect "$WEB_IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
+          [[ "$revision" =~ ^[0-9a-f]{40}$ && "$revision" == "$web_revision" ]]
+          git merge-base --is-ancestor "$revision" origin/main
+          gh run list --workflow ci.yml --branch main --commit "$revision" \
+            --json conclusion --jq 'any(.[]; .conclusion == "success")' | grep -qx true
+      - name: Azure OIDC login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy on the existing approved VM
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          marker="YUME_DEPLOY_OK:$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT"
+          printf 'set -eu\n/srv/yume/bin/deploy %q %q\nprintf "%%s\\n" %q\n' "$API_IMAGE" "$WEB_IMAGE" "$marker" > "$RUNNER_TEMP/deploy.sh"
+          az vm run-command invoke --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_VM_NAME" --command-id RunShellScript \
+            --scripts "@$RUNNER_TEMP/deploy.sh" --output json > "$RUNNER_TEMP/deploy-result.json"
+          # Run Command can report extension success even if the shell failed.
+          # Require the wrapper's exact success line after deploy exits zero.
+          jq -e --arg marker "$marker" \
+            '[.value[].message] | join("\n") | gsub("\r"; "") | split("\n") | index($marker) != null' \
+            "$RUNNER_TEMP/deploy-result.json"
+      - name: Verify public routing and application contracts
+        run: node scripts/smoke-azure-public.mjs https://yume.quangdung.dev
+      - name: Roll back if public verification fails
+        if: failure() && steps.release.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          marker="YUME_ROLLBACK_OK:$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT"
+          printf 'set -eu\n/srv/yume/bin/deploy --rollback\nprintf "%%s\\n" %q\n' "$marker" > "$RUNNER_TEMP/rollback.sh"
+          az vm run-command invoke --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_VM_NAME" --command-id RunShellScript \
+            --scripts "@$RUNNER_TEMP/rollback.sh" --output json > "$RUNNER_TEMP/rollback-result.json"
+          jq -e --arg marker "$marker" \
+            '[.value[].message] | join("\n") | gsub("\r"; "") | split("\n") | index($marker) != null' \
+            "$RUNNER_TEMP/rollback-result.json"

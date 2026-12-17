@@ -1,0 +1,16 @@
+[Unit]
+Description=Back up Yume persistent uploads
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/yume/backup.env
+ExecStart=/srv/yume/bin/backup
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+MemoryMax=192M
+Nice=10
