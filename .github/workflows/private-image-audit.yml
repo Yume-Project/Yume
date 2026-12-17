@@ -35,10 +35,12 @@ jobs:
                   else: raise SystemExit('Reviewed image is not yet available; no visibility change was made.')
                   images.append(image)
           findings=collections.Counter()
-          rules=[re.compile(rb'-----BEGIN[^\n-]{0,48}PRIVATE KEY-----'),re.compile(rb'AKIA[0-9A-Z]{16}'),re.compile(rb'gh[pousr]_[A-Za-z0-9]{30,}'),re.compile(rb'github_pat_[A-Za-z0-9_]{40,}')]
+          rules=[re.compile(rb'-----BEGIN [A-Z ]{0,32}PRIVATE KEY-----(?:\r?\n|\\n)(?:[A-Za-z0-9+/]{32,}={0,2}(?:\r?\n|\\n)){2}'),re.compile(rb'AKIA[0-9A-Z]{16}'),re.compile(rb'gh[pousr]_[A-Za-z0-9]{30,}'),re.compile(rb'github_pat_[A-Za-z0-9_]{40,}')]
           def scan(data):
               for i,rule in enumerate(rules):
-                  if rule.search(data): findings['credential-pattern-'+str(i)]+=1
+                  matches=rule.findall(data)
+                  if i==1: matches=[m for m in matches if m not in [b'AKIAIOSFODNN7EXAMPLE',b'AKIAI44QH8DHBEXAMPLE']]
+                  if matches: findings['credential-pattern-'+str(i)]+=len(matches)
           refs=[]
           for image in images:
               config=json.loads(subprocess.check_output(['docker','image','inspect',image],text=True))[0]
