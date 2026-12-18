@@ -2,6 +2,8 @@
 
 Ứng dụng web hỗ trợ học tiếng Nhật toàn diện: từ điển, từ vựng, kanji, ngữ pháp và flashcard.
 
+**Ứng dụng đang hoạt động:** [yume.quangdung.dev](https://yume.quangdung.dev).
+
 ## Tech Stack
 
 **Frontend**
@@ -24,7 +26,7 @@
 **Testing & Tooling**
 
 - Vitest, Supertest
-- ESLint, Prettier
+- oxlint, oxfmt
 - GitHub Actions CI
 
 **Dev Services**
@@ -127,8 +129,11 @@ nối và thoát với mã 1. Đặt thời gian này thấp hơn thời hạn d
 Import bị ngắt vẫn có thể tiếp tục bằng receipt và tải lại tệp như mô tả bên dưới.
 Pool ứng dụng giới hạn chờ kết nối 5 giây; transaction chờ bắt đầu tối đa 5 giây.
 Các giới hạn này giúp tránh chờ vô hạn và tăng thời gian cho kết nối lạnh,
-nhưng không bảo đảm database luôn sẵn sàng. Giữ health check Render hiện tại;
-chỉ chuyển sang readiness sau khi kiểm chứng hành vi khởi động lạnh của môi trường.
+nhưng không bảo đảm database luôn sẵn sàng. Docker dùng `/api/health` cho
+liveness để không giữ Neon hoạt động khi ứng dụng không có người dùng.
+Readiness có thể trả `503` khi Neon khởi động lại sau thời gian nhàn rỗi:
+kết nối mới có thể vượt giới hạn 2 giây dù VM còn đủ tài nguyên. Điều chỉnh
+timeout được hoãn sang một thay đổi riêng; cấu hình hiện tại chưa thay đổi.
 
 _Lưu ý: Nếu bạn có thay đổi cấu trúc Database (sửa file `schema.prisma`), hãy nhớ chạy `pnpm db:migrate` lại._
 
@@ -148,13 +153,29 @@ có thể kết nối và chạy Prisma migrations trước khi khởi động. 
 
 ## Deployment
 
-The current hosted baseline is Northflank with the existing Neon database and
-Mailjet account. The Azure deployment preparation uses Nginx, Docker Compose,
-GHCR and Cloudflare Tunnel; see the English [operations guide](deploy/azure/README.md)
-and [resource and cost review](deploy/azure/COSTS.md). Infrastructure provisioning
-and PR merge require owner approval. Preserve the current upload files and review
-Northflank auto-deploy settings before merging or cutting over. Azure deployment
-is manual; CI no longer calls the obsolete Render deploy hook.
+Yume is live at **https://yume.quangdung.dev** on the existing Azure VM.
+Cloudflare Tunnel carries HTTPS traffic to Nginx, which serves React and proxies
+relative `/api` and `/uploads` requests to Express. PostgreSQL remains on Neon;
+production email uses Mailjet. DevMind shares the VM through a separate Compose
+project, network and secrets.
+
+CI checks the app and Docker images. After successful CI on `main`, the **Images**
+workflow publishes the API and web images to GHCR. Deployment is a separate,
+manual **Azure deploy** workflow on `main`, using approved API/web `@sha256`
+digests and the `production` environment. It validates the checked source,
+deploys on the existing VM, verifies public routing, and rolls back on failed
+public verification. A merge does not automatically deploy to the VM.
+
+Runtime secrets stay in `/etc/yume`; release files and durable uploads are under
+`/srv/yume`, with avatars in `/srv/yume/data/uploads`. Never commit their real
+values. Apply required Prisma migrations before releasing schema-dependent code;
+the Azure cutover itself required no migration.
+
+Northflank is paused as the rollback service. Before reopening it for writes,
+sync current Azure uploads back and preserve a single active writer. See the
+English [operations guide](deploy/azure/README.md) for deployment/recovery
+procedures and the [resource and cost review](deploy/azure/COSTS.md) for planning
+context. Do not rerun infrastructure bootstrap for a routine release.
 
 ## Kiểm tra trước khi commit (Bắt buộc)
 
@@ -174,9 +195,9 @@ _(Lệnh `pnpm check` sẽ chạy: format check, lint, typecheck, test và build
 | `pnpm dev`         | Chạy web và api song song           |
 | `pnpm build`       | Build production cho tất cả package |
 | `pnpm test`        | Chạy test                           |
-| `pnpm lint`        | Chạy ESLint                         |
+| `pnpm lint`        | Chạy oxlint                         |
 | `pnpm typecheck`   | Kiểm tra TypeScript                 |
-| `pnpm format`      | Format code bằng Prettier           |
+| `pnpm format`      | Format code bằng oxfmt              |
 | `pnpm check`       | Chạy toàn bộ kiểm tra (giống CI)    |
 | `pnpm db:up`       | Khởi động PostgreSQL                |
 | `pnpm db:migrate`  | Tạo và áp dụng migration mới        |
@@ -226,7 +247,7 @@ To run the same check locally:
 ```sh
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
-YUME_PRODUCTION_URL=https://yume-02n1.onrender.com pnpm smoke:production
+YUME_PRODUCTION_URL=https://yume.quangdung.dev pnpm smoke:production
 ```
 
 ### Bulk import learning content
@@ -358,7 +379,7 @@ failures roll back content and cascades. No migration is required.
 
 ### Request protection
 
-Browser writes validate Origin and Fetch Metadata against `WEB_BASE_URL`; clients without these browser headers still require normal authentication. Configure `TRUST_PROXY_HOPS` for the exact number of trusted reverse proxies (default 1 in production for Render, 0 locally). Do not expose an origin through a shorter proxy path with a larger trust value.
+Browser writes validate Origin and Fetch Metadata against `WEB_BASE_URL`; clients without these browser headers still require normal authentication. Configure `TRUST_PROXY_HOPS` for the exact number of trusted reverse proxies (1 for the current Nginx-to-Express production path, 0 locally). Do not expose an origin through a shorter proxy path with a larger trust value.
 
 Authentication uses per-instance IP limits: 20 login attempts per 15 minutes, 5 registrations per hour, 10 verification requests per hour, and 10 password changes per 15 minutes. HTTP 429 includes rate-limit and retry headers. Verification email creation also has a database-coordinated 60-second account cooldown, returning the same generic 202 response. Move IP limiting to a shared store before scaling to multiple instances.
 
