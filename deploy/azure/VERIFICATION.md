@@ -1,8 +1,57 @@
 # Verification record
 
-Repository preparation, December 17, 2026. This record distinguishes workstation
-checks from acceptance on Azure. The approved initial VM is now running; application
-cutover has not yet occurred.
+This record separates production acceptance from historical repository
+preparation. The December 18 completion below supersedes the old pending
+cutover gates; backup/restore work and the readiness adjustment remain separate.
+
+## Production acceptance — December 18, 2026
+
+Yume is live at `https://yume.quangdung.dev` on the existing Azure VM.
+[Azure workflow 50241187702](https://github.com/Yume-Project/Yume/actions/runs/50241187702),
+attempt 2, succeeded with approved images from source `836f3a4`. Image artifact
+classification and anonymous public GHCR pulls passed.
+
+Public HTTPS/redirect, database readiness, dictionary data, frontend/security
+checks, owner email verification, browser login/logout, avatar upload/retrieval,
+release rollback/redeployment and full VM restart recovery passed. The saved
+session and uploaded image survived recovery. Temporary smoke data was removed.
+Northflank ingress was paused before final upload inventory/archive (zero files);
+the pre-existing missing-avatar reference was left unchanged. Synchronize current
+Azure uploads before reopening Northflank for writes.
+
+DevMind deployment acceptance on the shared VM is recorded separately in
+[DevMind PR #85](https://github.com/LiLQD/DevMind/pull/85). Its containers and
+private routing are separate; Yume's container IDs/start times were preserved.
+
+## Readiness investigation — December 18, 2026
+
+Existing Nginx logs recorded readiness 503 at 06:40, 07:25, 13:58 and 14:08 UTC,
+all after approximately two seconds with matching upstream durations. The first
+failure predates DevMind deployment. Readiness suppresses individual database
+exceptions, so those historical error details cannot be recovered.
+
+A read-only diagnostic at 14:37:52 UTC, after idle, completed DNS/TCP/TLS in
+42/273/747 ms, then failed with `timeout expired` at 2,003 ms. PostgreSQL's start
+time advanced during the attempt, showing compute wake-up; two fresh retries
+succeeded in about 1.63 seconds. App readiness afterward returned 200 in 1.66
+seconds. A reused database connection took about 0.23 seconds. The API VM is in
+Indonesia Central and Neon in US East (Ohio).
+
+Azure metrics during the recent failures showed 401–427 MiB available RAM and
+1.27–2.71% CPU, with CPU credits available. The reproduction showed no active
+memory pressure, swap-in/out or new CPU throttling; memory-limit/OOM counters
+and kernel OOM count were zero. Database connections were well below the reported
+limit. The evidence identifies database wake-up/connection latency exceeding the
+readiness connection deadline, rather than VM resource exhaustion.
+
+No source, runtime configuration or infrastructure was changed. The owner
+explicitly deferred the readiness timeout adjustment to a separate follow-up.
+This investigation does not establish continuous readiness or replace monitoring.
+
+## Historical preparation — December 17, 2026
+
+The remaining sections retain the preparation baseline and its original gates.
+Use the completion record above to distinguish resolved gates from deferred work.
 
 ## Completed local checks
 
@@ -52,7 +101,7 @@ port reassignment across restarts. The regex is quoted, syntax is build-checked,
 the dynamic address pool excludes the connector, and test clients use an explicit
 HTTP Host boundary through the edge network with a stable disposable host port.
 
-## Remaining operator acceptance gates
+## Historical operator acceptance gates
 
 These require approved infrastructure or provider configuration and cannot be
 proved by local tests or a green PR:
@@ -109,8 +158,7 @@ These changes do not establish VM/Tunnel readiness or free-meter coverage.
   commit. Its current upload inventory is empty, matching the recorded baseline.
   The pre-existing database avatar reference remains unchanged.
 
-Still pending: anonymous pulls of Yume's published GHCR packages, production
-OIDC deployment execution, actual app functionality/email/uploads, one-writer
-cutover, host reboot/restart and real deployment rollback. A requested full local
-Neon backup/restore drill is awaiting explicit data/destination approval. Billing
-meters and credit consumption must be rechecked after reporting catches up.
+The application cutover gates listed at this checkpoint were subsequently
+completed as recorded above. The owner deferred a full Neon backup/restore drill;
+no restore or extra paid backup infrastructure was introduced. Billing review is
+outside the application acceptance record; keep the spending limit On.
