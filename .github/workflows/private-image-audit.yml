@@ -21,7 +21,7 @@ jobs:
           trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -f /tmp/yume-inspection.tar' EXIT
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           python3 - <<'PY'
-          import collections, io, json, os, pathlib, re, subprocess, tarfile, time
+          import collections, io, json, os, pathlib, re, subprocess, tarfile, time, urllib.request, hashlib
           revisions=['ace150db219f26ab207399038fc74329bc14e7cc',os.environ['REVISION']]
           assert all(re.fullmatch('[a-f0-9]{40}',r) for r in revisions)
           images=[]
@@ -36,13 +36,43 @@ jobs:
                   images.append(image)
           findings=collections.Counter()
           rules=[re.compile(rb'-----BEGIN [A-Z ]{0,32}PRIVATE KEY-----(?:\r?\n|\\n)(?:[A-Za-z0-9+/]{32,}={0,2}(?:\r?\n|\\n)){2}'),re.compile(rb'AKIA[0-9A-Z]{16}'),re.compile(rb'gh[pousr]_[A-Za-z0-9]{30,}'),re.compile(rb'github_pat_[A-Za-z0-9_]{40,}')]
+          # Match only artifacts already present in official public distributions.
+          public_matches=[set() for _ in rules]
+          def collect_public(data):
+              for i,rule in enumerate(rules):
+                  public_matches[i].update(hashlib.sha256(m).digest() for m in rule.findall(data))
+          upstream=['node:24-bookworm-slim','nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03']
+          for ref in upstream:
+              subprocess.run(['docker','pull',ref],check=True,stdout=subprocess.DEVNULL)
+          subprocess.run(['docker','save','-o','/tmp/yume-upstream.tar',*upstream],check=True)
+          with tarfile.open('/tmp/yume-upstream.tar') as outer:
+              seen=set()
+              for manifest in json.load(outer.extractfile('manifest.json')):
+                  for layer in manifest['Layers']:
+                      if layer in seen: continue
+                      seen.add(layer)
+                      with tarfile.open(fileobj=outer.extractfile(layer),mode='r|*') as inner:
+                          for item in inner:
+                              if not item.isfile(): continue
+                              stream=inner.extractfile(item); tail=b''
+                              while True:
+                                  block=stream.read(1024*1024)
+                                  if not block: break
+                                  collect_public(tail+block);tail=block[-4096:]
+          with urllib.request.urlopen('https://registry.npmjs.org/@prisma/client/-/client-7.10.1.tgz') as response:
+              with tarfile.open(fileobj=io.BytesIO(response.read()),mode='r:gz') as archive:
+                  for item in archive:
+                      if item.isfile() and 'wasm-base64' in item.name:
+                          collect_public(archive.extractfile(item).read())
+          print('PUBLIC_UPSTREAM_REFERENCES_LOADED')
           def scan(data, path="config/history") :
               for i,rule in enumerate(rules):
                   matches=rule.findall(data)
                   if i==1: matches=[m for m in matches if m not in [b'AKIAIOSFODNN7EXAMPLE',b'AKIAI44QH8DHBEXAMPLE']]
                   if matches:
-                      findings['credential-pattern-'+str(i)]+=len(matches)
-                      print('FINDING_PATH='+path+' RULE='+str(i)+' COUNT='+str(len(matches)))
+                      unresolved=[m for m in matches if hashlib.sha256(m).digest() not in public_matches[i]]
+                      if unresolved: findings['credential-pattern-'+str(i)]+=len(unresolved)
+                      print('FINDING_PATH='+path+' RULE='+str(i)+' COUNT='+str(len(matches))+' PUBLIC_UPSTREAM_MATCH='+str(not unresolved))
           refs=[]
           for image in images:
               config=json.loads(subprocess.check_output(['docker','image','inspect',image],text=True))[0]
