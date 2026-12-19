@@ -19,7 +19,7 @@ Implemented semantic CSS properties, editorial font usage, SVG brand/favicon/def
 
 The homepage uses public grammar rather than authenticated vocabulary; it never fabricates vocabulary examples or related entries. Member-specific personal decks are deferred to PR 5. Authentication branding remains for PR 2. Existing assets remain until their consumers migrate.
 
-Automated verification is deliberately skipped at owner request: no tests, browser runs, screenshots, benchmarks or pnpm check. Existing tests and CI are unchanged. Visual and functional acceptance requires owner local review.
+Standalone lint was subsequently requested by the owner and passes after fixing navigation initialization and vocabulary URL-state synchronization. Formatting is also checked. Runtime verification remains skipped at owner request: no tests, browser runs, screenshots, benchmarks or pnpm check. Existing tests and CI are unchanged. Visual and functional acceptance requires owner local review.
 
 ## Separate data issue
 

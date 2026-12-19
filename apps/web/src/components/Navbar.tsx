@@ -21,6 +21,7 @@ export default function Navbar() {
   const { pathname } = useLocation();
   const menuId = useId();
   const headerRef = useRef<HTMLElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
     function closeDisclosures(event: Event) {
       const header = headerRef.current;
@@ -45,7 +46,6 @@ export default function Navbar() {
       document.removeEventListener("pointerdown", closeDisclosures);
     };
   }, []);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
   const closeMenu = () => {
