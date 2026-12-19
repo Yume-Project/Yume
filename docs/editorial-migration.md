@@ -19,7 +19,19 @@ Implemented semantic CSS properties, editorial font usage, SVG brand/favicon/def
 
 The homepage uses public grammar rather than authenticated vocabulary; it never fabricates vocabulary examples or related entries. Member-specific personal decks are deferred to PR 5. Authentication branding remains for PR 2. Existing assets remain until their consumers migrate.
 
-Standalone lint was subsequently requested by the owner and passes after fixing navigation initialization and vocabulary URL-state synchronization. Formatting is also checked. Runtime verification remains skipped at owner request: no tests, browser runs, screenshots, benchmarks or pnpm check. Existing tests and CI are unchanged. Visual and functional acceptance requires owner local review.
+## Editorial migration verification policy
+
+This owner-approved policy supersedes earlier blanket testing restrictions and the general full-check/browser requirements for the editorial migration, including PR #74 and all six migration PRs. The six-PR roadmap and manual merge workflow are unchanged.
+
+- Before every push, run formatting, linting, type checking, and `git diff --check`.
+- Run the production build after substantial frontend changes.
+- Run existing targeted tests for changes to behavior, authentication, permissions, fetching, search, pagination, or learning logic.
+- Add or update regression tests for meaningful behavior changes or confirmed bugs.
+- Avoid repeatedly running the full local suite for visual/CSS-only work.
+- Preserve existing CI and monitor each pushed head. Investigate application failures, fixture issues, and infrastructure failures separately. Retry transient infrastructure failures reasonably without lengthy unrelated troubleshooting.
+- Never weaken tests or disable CI to obtain passing status.
+- Do not introduce visual regression infrastructure, exhaustive screenshot matrices, or unnecessary testing frameworks. The owner reviews visual quality and usability on localhost.
+- Report precisely which checks passed, failed, or could not run; keep verification proportional to scope and risk.
 
 ## Separate data issue
 
@@ -35,4 +47,8 @@ Production public Kanji responses reported jlpt=1 for 一 (11), 日 (6), 人 (8)
 
 ## CI fixture follow-up
 
-Owner authorized fixing the existing catalog-lock CI failure. Concurrent Kanji fixture inserts used numeric suffixes, and update targets reused the same namespace with database IDs. Opposite ID allocation could collide with the other fixture. Rename targets now use a separate `updated-` prefix; locking assertions, test execution and CI configuration are unchanged. Local test runs remain skipped; the existing CI run validates the patch.
+Owner authorized fixing the existing catalog-lock CI failure. Concurrent Kanji fixture inserts used numeric suffixes, and update targets reused the same namespace with database IDs. Opposite ID allocation could collide with the other fixture. Rename targets now use a separate `updated-` prefix; locking assertions, test execution and CI configuration are unchanged. The subsequent verification policy revision permits targeted local tests and regression updates. CI confirmed the fixture fix, then hit an HTTP 403 from the runner package feed during browser dependency installation; retry once reasonably.
+
+## Verification under revised policy
+
+Local formatting, lint, type checking and production builds passed. Type checking reports three warnings in unchanged API test files; Vite reports the existing large-chunk warning. Focused existing navigation, vocabulary API and grammar presentation tests passed (47 tests). Vocabulary and auth-session browser checks passed on the existing desktop/mobile projects (20 tests), including new URL/history and guest public-lookup regressions. The session-race test now supplies valid grammar/reading homepage fixtures without changing its assertions. The initial local browser attempt lacked the matching binary; downloading only the matching headless binary resolved that setup issue. No new test framework, screenshot matrix or CI change was introduced. Latest-head CI remains to be monitored after push.
