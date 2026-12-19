@@ -32,3 +32,7 @@ Production public Kanji responses reported jlpt=1 for 一 (11), 日 (6), 人 (8)
 - Admin vocabulary creation/editing, quality filters, bulk review and delete cancellation/error states.
 - Mobile Menu; account/notification disclosures, unread actions, logout; missing/failed avatar image.
 - Long Vietnamese names and Japanese entries at phone/tablet/desktop widths.
+
+## CI fixture follow-up
+
+Owner authorized fixing the existing catalog-lock CI failure. Concurrent Kanji fixture inserts used numeric suffixes, and update targets reused the same namespace with database IDs. Opposite ID allocation could collide with the other fixture. Rename targets now use a separate `updated-` prefix; locking assertions, test execution and CI configuration are unchanged. Local test runs remain skipped; the existing CI run validates the patch.
