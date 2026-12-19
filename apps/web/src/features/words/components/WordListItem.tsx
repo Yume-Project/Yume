@@ -22,7 +22,9 @@ export default function WordListItem({
         {word.text}
       </span>
       <span className="word-lookup-summary">
-        {word.kana && <span lang="ja">{word.kana}</span>}
+        {word.kana && word.kana !== word.text && (
+          <span lang="ja">{word.kana}</span>
+        )}
         <span>{meaning ?? "Chưa cập nhật nghĩa"}</span>
       </span>
       <span className="word-lookup-chevron" aria-hidden="true">

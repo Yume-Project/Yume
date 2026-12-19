@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { WordLookup } from "@app/shared";
 
 export default function WordPreview({
@@ -10,6 +10,7 @@ export default function WordPreview({
   onDelete?: (word: WordLookup) => void;
 }) {
   const headingId = useId();
+  const location = useLocation();
   const partsOfSpeech = [
     ...new Set(word.senses.flatMap((sense) => sense.partOfSpeech)),
   ];
@@ -22,14 +23,18 @@ export default function WordPreview({
           <h2 id={headingId} lang="ja">
             {word.text}
           </h2>
-          {word.kana && (
+          {word.kana && word.kana !== word.text && (
             <p className="word-lookup-reading" lang="ja">
               {word.kana}
             </p>
           )}
           {word.romaji && <p className="word-lookup-romaji">{word.romaji}</p>}
         </div>
-        <Link to={`/words/${word.id}`} className="word-lookup-detail">
+        <Link
+          to={`/words/${word.id}`}
+          state={{ lookupSearch: location.search }}
+          className="word-lookup-detail"
+        >
           Xem chi tiết <span aria-hidden="true">→</span>
         </Link>
       </header>

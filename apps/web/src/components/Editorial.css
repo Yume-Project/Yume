@@ -1,0 +1,42 @@
+@import url("https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Noto+Serif+JP:wght@500&display=swap");
+
+.editorial-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid var(--vermilion);
+  border-radius: 4px;
+  background: var(--vermilion);
+  color: white;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.editorial-button:hover {
+  background: var(--vermilion-hover);
+}
+.editorial-link {
+  color: var(--vermilion);
+  text-underline-offset: 6px;
+}
+.editorial-avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--stone);
+  color: var(--ink);
+  font-size: 14px;
+}
+.editorial-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

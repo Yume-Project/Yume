@@ -1,271 +1,231 @@
-.yume-home {
-  --home-blue: #075bb1;
-  --home-blue-dark: #064c96;
-  --home-ink: #0b1a2c;
-  --home-text: #293546;
-  --home-line: #cfdeea;
-  --home-pale: #eaf5fd;
-  --home-radius: 12px;
+.editorial-home {
+  background: var(--paper);
+  color: var(--ink);
   min-height: 100svh;
-  background: #fff;
-  color: var(--home-ink);
-  font-family: "Be Vietnam Pro", "Noto Sans JP", system-ui, sans-serif;
 }
-
-.yume-home *,
-.yume-home *::before,
-.yume-home *::after {
-  box-sizing: border-box;
-}
-
-.yume-home :is(h1, h2, h3, p, dl, dd) {
-  margin: 0;
-}
-
-.yume-home :is(h1, h2, h3) {
-  color: inherit;
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-}
-
-.yume-home a {
-  color: var(--home-blue);
-  text-decoration: none;
-}
-
-.yume-home :focus-visible {
-  outline: 2px solid var(--home-blue);
-  outline-offset: 4px;
-}
-
-.yume-home__container {
-  width: min(1180px, calc(100% - 56px));
+.editorial-home-main,
+.editorial-footer {
+  width: min(var(--page-width), calc(100% - 48px));
   margin-inline: auto;
 }
-
-.yume-home .yume-home__button {
-  display: inline-flex;
-  min-height: 42px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border: 1px solid var(--home-blue);
-  border-radius: 8px;
-  background: var(--home-blue);
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  text-align: center;
-}
-
-.yume-home .yume-home__button:hover {
-  background: var(--home-blue-dark);
-}
-
-.yume-home .yume-home__button--outline {
-  background: #fff;
-  color: var(--home-blue);
-}
-
-.yume-home .yume-home__button--outline:hover {
-  background: var(--home-pale);
-}
-
-.yume-home__hero {
+.editorial-hero {
   display: grid;
-  grid-template-columns: 0.88fr 1fr;
-  align-items: center;
-  gap: clamp(24px, 4vw, 52px);
-  padding-block: clamp(36px, 5vw, 64px);
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 40px;
+  padding: 48px 0;
 }
-
-.yume-home__hero h1 {
-  font-size: clamp(2.25rem, 4.65vw, 4.25rem);
-  font-weight: 700;
+.editorial-intro {
+  padding: 12px 0;
 }
-
-.yume-home__hero p {
+.editorial-intro h1 {
+  margin: 0 0 20px;
+  font: 600 clamp(38px, 4.5vw, 62px)/1.12 var(--font-editorial);
+  letter-spacing: -0.035em;
+}
+.editorial-intro h1 span {
+  color: var(--vermilion);
+}
+.editorial-intro > p {
+  font-size: 18px;
   max-width: 31rem;
-  margin-top: 18px;
-  color: var(--home-text);
-  font-size: clamp(1rem, 1.8vw, 1.3rem);
+  line-height: 1.7;
+  color: var(--muted);
 }
-
-.yume-home__hero-actions {
+.editorial-hero-actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 24px;
   margin-top: 28px;
 }
-
-.yume-home__hero-actions .yume-home__button {
-  min-height: 52px;
-  min-width: min(100%, 164px);
-  padding-inline: 22px;
+.editorial-home-lookup {
+  border-left: 1px solid var(--stone);
+  padding-left: 40px;
+  min-width: 0;
 }
-
-.yume-home__hero-image {
+.editorial-home-lookup label {
   display: block;
-  width: 100%;
-  height: auto;
-  border-radius: var(--home-radius);
+  font-size: 14px;
+  margin-bottom: 8px;
 }
-
-.yume-home__start {
-  padding-block: clamp(32px, 4.5vw, 60px);
-  background: var(--home-pale);
-  scroll-margin-top: 16px;
+.editorial-home-lookup form > div {
+  display: flex;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--surface);
 }
-
-.yume-home h2 {
-  font-size: clamp(1.8rem, 3.5vw, 2.9rem);
+.editorial-home-lookup input {
+  min-width: 0;
+  flex: 1;
+  padding: 12px;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  color: var(--ink);
 }
-
-.yume-home__start-grid,
-.yume-home__practice-grid {
-  display: grid;
-  gap: 18px;
+.editorial-home-lookup button {
+  padding: 8px 16px;
+  min-height: 44px;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  color: var(--vermilion);
+  cursor: pointer;
+}
+.editorial-home-lookup h2 {
+  font: 500 clamp(28px, 3.5vw, 48px)/1.5 var(--font-japanese-display);
+  overflow-wrap: break-word;
+  margin: 8px 0;
+}
+.editorial-kicker {
+  color: var(--vermilion);
+  font-size: 13px;
+  margin: 24px 0 0;
+}
+.editorial-entry-meaning {
+  font-size: 18px;
+  margin: 8px 0 20px;
+}
+.editorial-home-note {
+  font-size: 13px;
+  color: var(--muted);
   margin-top: 24px;
 }
-
-.yume-home__start-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.yume-home__practice-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.yume-home .yume-home__card {
-  padding: clamp(18px, 2.4vw, 28px);
-  border: 1px solid var(--home-line);
-  border-radius: var(--home-radius);
-  background: #fff;
-  color: var(--home-ink);
-}
-
-.yume-home__start-card:hover {
-  border-color: var(--home-blue);
-}
-
-.yume-home__icon {
-  flex: none;
-  color: var(--home-blue);
-}
-
-.yume-home__start-card h3 {
-  margin-top: 12px;
-}
-
-.yume-home h3 {
-  font-size: clamp(1.15rem, 2vw, 1.6rem);
-}
-
-.yume-home__card > p,
-.yume-home__practice > p {
-  margin-top: 8px;
-  color: var(--home-text);
-}
-
-.yume-home__practice {
-  padding-block: clamp(32px, 4.5vw, 60px);
-}
-
-.yume-home__practice-card {
-  display: flex;
-  flex-direction: column;
-}
-
-.yume-home__practice-card h3 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.yume-home__practice-card h3 .yume-home__icon {
-  width: 32px;
-  height: 32px;
-}
-
-.yume-home__sample {
-  flex: 1;
-  overflow: hidden;
-  margin-block: 16px;
-  border: 1px solid var(--home-line);
-  border-radius: 8px;
-}
-
-.yume-home__kanji {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  padding: 14px;
-}
-
-.yume-home__kanji > span {
+.editorial-subjects {
   display: grid;
-  min-width: 66px;
-  min-height: 66px;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--home-pale);
-  font-size: 2.5rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-block: 1px solid var(--control-border);
+  padding: 20px 0;
 }
-
-.yume-home__kanji dl div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.editorial-subjects a {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 0 20px;
+  text-decoration: none;
+  color: var(--ink);
+  border-left: 1px solid var(--stone);
 }
-
-.yume-home__kanji dt {
-  font-weight: 700;
+.editorial-subjects a:first-child {
+  border-left: 0;
+  padding-left: 0;
 }
-
-.yume-home__sample .yume-home__sentence {
-  padding: 12px 16px;
-  background: var(--home-pale);
-  font-size: 1.5rem;
+.editorial-subjects strong {
+  color: var(--vermilion);
+  font-size: 16px;
 }
-
-.yume-home__example {
-  padding: 12px 16px;
-  border-top: 1px solid var(--home-line);
-}
-
-.yume-home__example ul {
-  margin-block: 4px 0;
-  padding-inline-start: 20px;
-}
-
-.yume-home__practice-card > a {
-  align-self: start;
-  font-weight: 700;
-}
-
-.yume-home__practice-card > a:hover {
+.editorial-subjects a:hover strong {
   text-decoration: underline;
+  text-underline-offset: 5px;
 }
-
-.yume-home :lang(ja) {
-  font-family: "Noto Sans JP", sans-serif;
+.editorial-subjects [lang="ja"] {
+  font: 500 22px/1.5 var(--font-japanese-display);
 }
-
-@media (max-width: 680px) {
-  .yume-home__container {
+.editorial-subjects small {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.editorial-library {
+  padding: 28px 0 40px;
+}
+.editorial-library header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.editorial-library h2 {
+  margin: 0;
+  font: 600 32px/1.3 var(--font-editorial);
+}
+.editorial-library header p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.editorial-library ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.editorial-library li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--stone);
+}
+.editorial-reading-level {
+  color: var(--vermilion);
+  font-size: 14px;
+}
+.editorial-library h3 {
+  margin: 0;
+  font: 500 23px/1.5 var(--font-japanese-display);
+}
+.editorial-library li p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.editorial-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--stone);
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .editorial-hero {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 28px 0;
+  }
+  .editorial-home-lookup {
+    border-left: 0;
+    border-top: 1px solid var(--stone);
+    padding: 24px 0 0;
+  }
+  .editorial-subjects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 0;
+  }
+  .editorial-subjects a {
+    padding: 0 12px;
+  }
+  .editorial-subjects a:nth-child(odd) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .editorial-library li {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .editorial-reading-level {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 480px) {
+  .editorial-home-main,
+  .editorial-footer {
     width: calc(100% - 32px);
   }
-
-  .yume-home__hero,
-  .yume-home__start-grid,
-  .yume-home__practice-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .editorial-library header {
+    align-items: start;
   }
-
-  .yume-home__title-break {
-    display: none;
+  .editorial-library header > a {
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .editorial-footer {
+    flex-direction: column;
   }
 }

@@ -52,8 +52,22 @@ export default function NavbarNotifications() {
 
   return (
     <details className="nav-popover">
-      <summary className="nav-button nav-button--text">
-        Thông báo{unread > 0 && ` (${unread})`}
+      <summary
+        className="nav-button nav-button--text nav-bell"
+        aria-label={`Thông báo${unread > 0 ? ` (${unread} chưa đọc)` : ""}`}
+      >
+        <svg
+          width="23"
+          height="23"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          aria-hidden="true"
+        >
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4M12 2V0" />
+        </svg>
+        {unread > 0 && <span className="nav-unread">{unread}</span>}
       </summary>
       <div className="nav-popover-panel nav-notification-panel">
         {error && <p role="alert">{error}</p>}

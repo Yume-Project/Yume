@@ -1,0 +1,215 @@
+.word-lookup-layout,
+.words-layout {
+  --lookup-blue: var(--vermilion);
+  --lookup-ink: var(--ink);
+  --lookup-muted: var(--muted);
+  --lookup-line: var(--stone);
+  --lookup-pale: var(--selected);
+  background: var(--paper);
+}
+.word-lookup,
+.words-main {
+  width: min(var(--page-width), calc(100% - 48px));
+  padding-block: 32px 48px;
+}
+.word-lookup-heading h1,
+.words-section-heading h1 {
+  font: 600 clamp(30px, 3vw, 40px)/1.3 var(--font-editorial);
+  letter-spacing: -0.025em;
+}
+.word-lookup-heading p {
+  font-size: 14px;
+}
+.word-lookup .catalog-search {
+  margin-block: 24px;
+}
+.word-lookup .catalog-search-field {
+  background: var(--surface);
+  border-color: var(--control-border);
+  border-radius: 4px;
+}
+.word-lookup .catalog-search-submit,
+.word-lookup-primary {
+  background: var(--vermilion);
+  border-color: var(--vermilion);
+  border-radius: 4px;
+}
+.word-lookup .catalog-search-submit:hover,
+.word-lookup-primary:hover:not(:disabled) {
+  background: var(--vermilion-hover);
+}
+.word-lookup-results {
+  border: 0;
+  border-top: 1px solid var(--stone);
+  border-radius: 0;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+}
+.word-lookup-list-pane {
+  padding: 20px 0 0;
+}
+.word-lookup-row {
+  border-radius: 0;
+  background: transparent;
+  grid-template-columns: minmax(4em, 32%) minmax(0, 1fr) auto;
+  min-height: 88px;
+  padding: 14px 16px;
+}
+.word-lookup-row:hover,
+.word-lookup-row[aria-pressed="true"] {
+  background: var(--selected);
+}
+.word-lookup-headword {
+  font: 500 clamp(24px, 2.5vw, 34px)/1.5 var(--font-japanese-display);
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.word-lookup-summary {
+  font-size: 14px;
+}
+.word-lookup-desktop-preview {
+  align-self: start;
+  padding-top: 20px;
+}
+.word-lookup-preview {
+  padding: 16px 28px 28px;
+  overflow-wrap: break-word;
+}
+.word-lookup-preview h2,
+.word-detail-title {
+  font-family: var(--font-japanese-display);
+  font-weight: 500;
+  font-size: clamp(36px, 4.5vw, 64px);
+  line-height: 1.4;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.word-lookup-preview-header {
+  gap: 16px;
+}
+.word-lookup-reading,
+.word-detail-reading {
+  font-size: 20px;
+}
+.word-lookup-preview h3 {
+  border-top: 1px solid var(--stone);
+  padding-top: 20px;
+  margin-top: 24px;
+  font-size: 16px;
+}
+.word-lookup-tags li {
+  border-radius: 3px;
+  background: var(--stone);
+  color: var(--ink);
+  font-size: 12px;
+}
+.word-lookup-senses {
+  line-height: 1.9;
+}
+.word-lookup-list-pane .words-pagination {
+  margin: 20px 0;
+  padding-inline: 8px;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.words-pagination button {
+  background: transparent;
+  border: 1px solid var(--control-border);
+  color: var(--ink);
+  border-radius: 4px;
+}
+.word-detail-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 24px 0;
+}
+.word-detail-header {
+  border-bottom: 1px solid var(--stone);
+  padding-bottom: 24px;
+}
+.word-sense {
+  border: 0;
+  border-top: 1px solid var(--stone);
+  border-radius: 0;
+  background: transparent;
+}
+.words-layout.content-editor main {
+  --color-bg: var(--paper);
+  --color-brand: var(--vermilion);
+  --color-brand-hover: var(--vermilion-hover);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--stone);
+  --editor-field-line: var(--control-border);
+}
+.words-layout.content-editor {
+  background: var(--paper);
+}
+.word-editor-section {
+  border-radius: 4px;
+  box-shadow: none;
+}
+.word-editor-form :is(input, textarea, select) {
+  border-color: var(--control-border);
+  border-radius: 4px;
+}
+.word-editor-form button {
+  border-radius: 4px;
+}
+@media (max-width: 760px) {
+  .word-lookup,
+  .words-main {
+    width: calc(100% - 32px);
+    padding-top: 24px;
+  }
+  .word-lookup-results {
+    display: block;
+  }
+  .word-lookup-mobile-preview {
+    border: 0;
+    border-radius: 0;
+    border-left: 2px solid var(--vermilion);
+  }
+  .word-lookup-preview {
+    padding: 16px;
+  }
+  .word-lookup-row {
+    grid-template-columns: minmax(4em, 32%) minmax(0, 1fr) auto;
+    padding-inline: 8px;
+  }
+}
+
+.word-editor-form fieldset {
+  border-radius: 4px;
+  box-shadow: none;
+}
+.word-editor-sense {
+  background: var(--paper);
+  border-radius: 0;
+}
+.word-editor-form button:hover:not(:disabled) {
+  background: var(--selected);
+}
+.word-detail-reading:empty {
+  display: none;
+}
+.words-layout .word-pos-tag {
+  background: var(--stone);
+  color: var(--ink);
+  border-radius: 3px;
+}
+.word-lookup-desktop-preview .word-lookup-preview {
+  position: static;
+}
+.word-lookup-desktop-preview {
+  position: sticky;
+  top: 90px;
+}
+@media (max-height: 650px) {
+  .word-lookup-desktop-preview {
+    position: static;
+  }
+}
