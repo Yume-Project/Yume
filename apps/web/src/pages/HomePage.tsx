@@ -1,100 +1,166 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import Navbar from "../components/Navbar";
-import HomePractice from "../features/home/HomePractice";
-import LearningIcon from "../features/home/LearningIcon";
-import studyDesk from "../features/home/study-desk.webp";
+import { fetchGrammarList } from "../features/grammar/api";
+import { fetchReadingList } from "../features/reading/api";
 import "./HomePage.css";
 
-const startingPoints = [
-  {
-    to: "/words",
-    title: "Từ vựng cơ bản",
-    icon: "book",
-    description:
-      "Học những từ thông dụng trong cuộc sống hằng ngày, phù hợp cho người mới bắt đầu.",
-  },
-  {
-    to: "/grammar",
-    title: "Ngữ pháp N5",
-    icon: "layers",
-    description:
-      "Làm quen với các mẫu ngữ pháp cơ bản và luyện đặt câu đơn giản.",
-  },
-  {
-    to: "/flashcards",
-    title: "Ôn tập bằng flashcard",
-    icon: "cards",
-    description:
-      "Ghi nhớ từ vựng và mẫu câu bằng thẻ hai mặt, rồi ôn lại theo nhịp của bạn.",
-  },
-] as const;
+const destinations = [
+  ["/words", "Từ vựng", "言葉", "Tra nghĩa và cách đọc."],
+  ["/kanji", "Kanji", "学", "Tra cứu chữ Hán và từ liên quan."],
+  ["/grammar", "Ngữ pháp", "〜てみる", "Tìm hiểu cấu trúc qua ví dụ."],
+  ["/reading", "Luyện đọc", "読む", "Đọc tiếng Nhật theo cấp độ JLPT."],
+  ["/flashcards", "Flashcard", "単語カード", "Ôn tập với bộ thẻ của bạn."],
+];
 
 export default function HomePage() {
+  const [input, setInput] = useState("");
+  const [keyword, setKeyword] = useState("");
+  const grammar = useQuery({
+    queryKey: ["home-grammar", keyword],
+    queryFn: () => fetchGrammarList(1, 1, keyword || undefined),
+    retry: false,
+  });
+  const reading = useQuery({
+    queryKey: ["home-reading"],
+    queryFn: () => fetchReadingList(1, null),
+    retry: false,
+  });
+  const entry = grammar.data?.grammars[0];
   return (
-    <div className="yume-home">
+    <div className="editorial-home">
       <Navbar />
-      <main>
-        <section
-          className="yume-home__container yume-home__hero"
-          aria-labelledby="home-title"
-        >
-          <div>
+      <main className="editorial-home-main">
+        <section className="editorial-hero" aria-labelledby="home-title">
+          <div className="editorial-intro">
             <h1 id="home-title">
               Học tiếng Nhật
-              <br className="yume-home__title-break" /> từ con số 0
+              <br />
+              mỗi ngày<span>.</span>
             </h1>
-            <p>
-              Bắt đầu với từ vựng và ngữ pháp cơ bản, rồi luyện đọc và ôn tập
-              bằng flashcard.
-            </p>
-            <div className="yume-home__hero-actions">
-              <a className="yume-home__button" href="#bat-dau">
-                Bắt đầu học
-              </a>
-              <Link
-                className="yume-home__button yume-home__button--outline"
-                to="/words"
-              >
-                Tra từ điển
+            <p>Tra cứu, luyện đọc và ghi nhớ theo nhịp của bạn.</p>
+            <div className="editorial-hero-actions">
+              <Link className="editorial-button" to="/reading">
+                Bắt đầu học →
+              </Link>
+              <Link className="editorial-link" to="/words">
+                Tra từ điển →
               </Link>
             </div>
           </div>
-          <img
-            className="yume-home__hero-image"
-            src={studyDesk}
-            width="492"
-            height="406"
-            alt="Sổ tay và thẻ từ vựng tiếng Nhật trên bàn học"
-            fetchPriority="high"
-          />
-        </section>
-
-        <section
-          className="yume-home__start"
-          id="bat-dau"
-          aria-labelledby="home-start-title"
-        >
-          <div className="yume-home__container">
-            <h2 id="home-start-title">Bắt đầu từ đâu?</h2>
-            <div className="yume-home__start-grid">
-              {startingPoints.map(({ to, title, icon, description }) => (
-                <Link
-                  to={to}
-                  state={to === "/grammar" ? { jlpt: "5" } : undefined}
-                  className="yume-home__card yume-home__start-card"
-                  key={to}
-                >
-                  <LearningIcon name={icon} />
-                  <h3>{title}</h3>
-                  <p>{description}</p>
+          <div className="editorial-home-lookup">
+            <form
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setKeyword(input.trim());
+              }}
+            >
+              <label htmlFor="home-lookup">Tra ngữ pháp</label>
+              <div>
+                <input
+                  id="home-lookup"
+                  type="search"
+                  placeholder="Mẫu tiếng Nhật hoặc nghĩa tiếng Việt"
+                  value={input}
+                  onChange={(event) => setInput(event.target.value)}
+                />
+                <button type="submit" aria-label="Tìm ngữ pháp">
+                  →
+                </button>
+              </div>
+            </form>
+            {grammar.isPending ? (
+              <p role="status">Đang tải ngữ pháp…</p>
+            ) : grammar.isError ? (
+              <div role="alert">
+                <p>Chưa thể tải nội dung.</p>
+                <button type="button" onClick={() => void grammar.refetch()}>
+                  Thử lại
+                </button>
+              </div>
+            ) : entry ? (
+              <article>
+                <p className="editorial-kicker">
+                  Ngữ pháp{entry.jlpt ? ` · N${entry.jlpt}` : ""}
+                </p>
+                <h2 lang="ja">{entry.pattern}</h2>
+                <p className="editorial-entry-meaning">{entry.meaning}</p>
+                <Link className="editorial-link" to={`/grammar/${entry.id}`}>
+                  Xem giải thích và ví dụ →
                 </Link>
-              ))}
-            </div>
+              </article>
+            ) : (
+              <p role="status">
+                Không tìm thấy mẫu phù hợp. Thử một từ khóa khác.
+              </p>
+            )}
+            <p className="editorial-home-note">
+              Tra từ vựng cần <Link to="/login">đăng nhập</Link>.
+            </p>
           </div>
         </section>
-
-        <HomePractice />
+        <nav className="editorial-subjects" aria-label="Nội dung học tập">
+          {destinations.map(([to, label, japanese, description]) => (
+            <Link to={to} key={to}>
+              <strong>{label} →</strong>
+              <span lang="ja">{japanese}</span>
+              <small>{description}</small>
+            </Link>
+          ))}
+        </nav>
+        <section
+          className="editorial-library"
+          aria-labelledby="home-reading-title"
+        >
+          <header>
+            <div>
+              <h2 id="home-reading-title">Luyện đọc</h2>
+              <p>Đọc hiểu các bài đọc theo trình độ JLPT.</p>
+            </div>
+            <Link className="editorial-link" to="/reading">
+              Xem tất cả →
+            </Link>
+          </header>
+          {reading.isPending ? (
+            <p role="status">Đang tải bài đọc…</p>
+          ) : reading.isError ? (
+            <div role="alert">
+              <p>Chưa thể tải bài đọc.</p>
+              <button type="button" onClick={() => void reading.refetch()}>
+                Thử lại
+              </button>
+            </div>
+          ) : reading.data?.passages.length ? (
+            <ul>
+              {reading.data.passages.slice(0, 3).map((passage) => (
+                <li key={passage.id}>
+                  <span className="editorial-reading-level">
+                    {passage.jlpt ? `JLPT N${passage.jlpt}` : "Chưa phân cấp"}
+                  </span>
+                  <div>
+                    <h3 lang="ja">{passage.title}</h3>
+                    {passage.excerpt && <p lang="ja">{passage.excerpt}</p>}
+                  </div>
+                  <Link
+                    className="editorial-link"
+                    to={`/reading/${passage.id}`}
+                    aria-label={`Đọc bài: ${passage.title}`}
+                  >
+                    Đọc bài →
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Chưa có bài đọc.</p>
+          )}
+        </section>
       </main>
+      <footer className="editorial-footer">
+        ゆ yume. <span>Học tiếng Nhật theo nhịp của bạn.</span>
+      </footer>
     </div>
   );
 }

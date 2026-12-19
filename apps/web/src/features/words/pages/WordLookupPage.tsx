@@ -1,6 +1,12 @@
 import WordBulkDelete from "../components/WordBulkDelete";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { Link, useSearchParams } from "react-router";
 import {
   invertWordJlpt,
   wordQualityFilterSchema,
@@ -26,6 +32,8 @@ import {
 } from "../api";
 import "./WordsPage.css";
 import "./WordLookupPage.css";
+import "../../../components/Editorial.css";
+import "./EditorialWords.css";
 
 const qualityLabels = {
   "unclassified-jlpt": "Chưa phân cấp JLPT (tùy chọn)",
@@ -36,9 +44,40 @@ const qualityLabels = {
 } satisfies Record<WordQualityFilter, string>;
 
 function WordLookupPage() {
-  const [input, setInput] = useState("");
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") ?? "";
+  const requestedPage = Number(params.get("page") ?? 1);
+  const page =
+    Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? requestedPage
+      : 1;
+  const [input, setInput] = useState(query);
+  const [previousQuery, setPreviousQuery] = useState(query);
+  if (previousQuery !== query) {
+    setPreviousQuery(query);
+    setInput(query);
+  }
+  function setQuery(next: string) {
+    setParams((previous) => {
+      const updated = new URLSearchParams(previous);
+      if (next) updated.set("q", next);
+      else updated.delete("q");
+      updated.delete("page");
+      return updated;
+    });
+  }
+  const setPage = useCallback(
+    (next: number | ((current: number) => number)) => {
+      const value = typeof next === "function" ? next(page) : next;
+      setParams((previous) => {
+        const updated = new URLSearchParams(previous);
+        if (value > 1) updated.set("page", String(value));
+        else updated.delete("page");
+        return updated;
+      });
+    },
+    [page, setParams],
+  );
   const [quality, setQuality] = useState<WordQualityFilter>();
   const inputRef = useRef<HTMLInputElement>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -136,19 +175,17 @@ function WordLookupPage() {
     return () => {
       cancelled = true;
     };
-  }, [activeQuality, page, query, requestKey]);
+  }, [activeQuality, page, query, requestKey, setPage]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     clearSelection();
-    setPage(1);
     setQuery(input.trim());
   }
 
   function clearSearch() {
     clearSelection();
     setInput("");
-    setPage(1);
     setQuery("");
     inputRef.current?.focus();
   }
@@ -337,6 +374,36 @@ function WordLookupPage() {
                     </li>
                   ))}
                 </ul>
+                {!isLoading && !errorMessage && totalPages > 1 && (
+                  <nav
+                    className="words-pagination"
+                    aria-label="Phân trang từ vựng"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearSelection();
+                        setPage((current) => current - 1);
+                      }}
+                      disabled={page <= 1}
+                    >
+                      ← Trang trước
+                    </button>
+                    <span>
+                      Trang <strong>{page}</strong> / {totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearSelection();
+                        setPage((current) => current + 1);
+                      }}
+                      disabled={page >= totalPages}
+                    >
+                      Trang sau →
+                    </button>
+                  </nav>
+                )}
               </div>
               <div className="word-lookup-desktop-preview">
                 <WordPreview word={selectedWord} onDelete={onDelete} />
@@ -351,34 +418,6 @@ function WordLookupPage() {
                   : "Thử một từ khóa khác bằng tiếng Nhật hoặc tiếng Việt."}
               </span>
             </div>
-          )}
-
-          {!isLoading && !errorMessage && totalPages > 1 && (
-            <nav className="words-pagination" aria-label="Phân trang từ vựng">
-              <button
-                type="button"
-                onClick={() => {
-                  clearSelection();
-                  setPage((current) => current - 1);
-                }}
-                disabled={page <= 1}
-              >
-                ← Trang trước
-              </button>
-              <span>
-                Trang <strong>{page}</strong> / {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  clearSelection();
-                  setPage((current) => current + 1);
-                }}
-                disabled={page >= totalPages}
-              >
-                Trang sau →
-              </button>
-            </nav>
           )}
         </section>
       </main>

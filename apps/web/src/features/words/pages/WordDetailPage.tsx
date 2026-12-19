@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { invertWordJlpt, type WordLookup } from "@app/shared";
 import Navbar from "../../../components/Navbar";
 import { useAuth } from "../../../contexts/auth-context";
 import ConfirmDialog from "../../kanji/components/ConfirmDialog";
 import { deleteWord, fetchWord } from "../api";
 import "./WordsPage.css";
+import "../../../components/Editorial.css";
+import "./EditorialWords.css";
 
 const NOT_FOUND_MESSAGE = "Không tìm thấy từ vựng phù hợp";
 const NOT_UPDATED_MESSAGE = "Chưa cập nhật thông tin";
@@ -25,6 +27,13 @@ function getJlptLabel(jlpt: number | null) {
 function WordDetailPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const savedSearch = (location.state as { lookupSearch?: unknown } | null)
+    ?.lookupSearch;
+  const backTo =
+    typeof savedSearch === "string" && savedSearch.startsWith("?")
+      ? `/words${savedSearch}`
+      : "/words";
   const { id: idParam } = useParams();
   const id = Number(idParam);
   const isValidId = Number.isInteger(id) && id > 0;
@@ -87,7 +96,7 @@ function WordDetailPage() {
     <div className="words-layout words-detail-layout">
       <Navbar />
       <main className="words-main words-detail-main">
-        <Link to="/words" className="words-back-link">
+        <Link to={backTo} className="words-back-link">
           <span aria-hidden="true">←</span> Quay lại tra cứu
         </Link>
 
@@ -117,7 +126,9 @@ function WordDetailPage() {
                   className="word-detail-reading"
                   lang={word.kana ? "ja" : undefined}
                 >
-                  {word.kana ?? NOT_UPDATED_MESSAGE}
+                  {word.kana === word.text
+                    ? ""
+                    : (word.kana ?? NOT_UPDATED_MESSAGE)}
                 </p>
                 <p className="word-detail-romaji">
                   {word.romaji ?? NOT_UPDATED_MESSAGE}

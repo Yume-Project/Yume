@@ -1,21 +1,46 @@
 :root {
   color-scheme: light;
 
-  /* Design tokens */
-  --color-brand: #2f3e9e;
-  --color-brand-hover: #26338a;
-  --color-accent: #b83a26;
-  --color-ink: #1e2230;
-  --color-muted: #5a6072;
-  --color-bg: #faf8f4;
-  --color-surface: #ffffff;
-  --color-line: #e6e3db;
-  --color-danger: #b42318;
-
-  --radius-card: 16px;
-  --radius-pill: 999px;
-  --shadow-card: 0 10px 30px rgba(30, 34, 48, 0.1);
-  --shadow-nav: 0 2px 12px rgba(30, 34, 48, 0.08);
+  --paper: #f8f7f4;
+  --surface: #fff;
+  --ink: #262522;
+  --muted: #65615a;
+  --vermilion: #b63e32;
+  --vermilion-hover: #9f342a;
+  --stone: #e6e2db;
+  --control-border: #918a80;
+  --selected: #f3e8e3;
+  --success: #527563;
+  --success-bg: #edf3ee;
+  --danger: #a32f2b;
+  --danger-bg: #f9eae7;
+  --warning: #805b20;
+  --warning-bg: #f8efcf;
+  --disabled-bg: #eeeae4;
+  --disabled-text: #746f67;
+  --font-editorial: "Source Serif 4", Georgia, serif;
+  --font-japanese-display: "Noto Serif JP", "Yu Mincho", serif;
+  --page-width: 1200px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --color-brand: var(--vermilion);
+  --color-brand-hover: var(--vermilion-hover);
+  --color-accent: var(--vermilion);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-bg: var(--paper);
+  --color-surface: var(--surface);
+  --color-line: var(--stone);
+  --color-danger: var(--danger);
+  --radius-card: 6px;
+  --radius-pill: 4px;
+  --shadow-card: none;
+  --shadow-nav: none;
 
   --font-sans:
     "Be Vietnam Pro", "Noto Sans JP", system-ui, "Segoe UI", sans-serif;

@@ -5,6 +5,8 @@ import { useAuth } from "../../../contexts/auth-context";
 import { createWord } from "../api";
 import "./WordsPage.css";
 import "./WordFormPage.css";
+import "../../../components/Editorial.css";
+import "./EditorialWords.css";
 
 export default function WordCreatePage() {
   const { user } = useAuth();

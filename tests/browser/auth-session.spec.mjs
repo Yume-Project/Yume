@@ -108,6 +108,14 @@ test("a late refresh response cannot restore a logged-out user", async ({
       if (++lookups > 1) await delayed;
       return route.fulfill({ json: { user } });
     }
+    if (path === "/api/grammar")
+      return route.fulfill({
+        json: { grammars: [], total: 0, page: 1, pageSize: 1 },
+      });
+    if (path === "/api/reading")
+      return route.fulfill({
+        json: { passages: [], total: 0, page: 1, pageSize: 20 },
+      });
     return route.fulfill({
       json:
         path === "/api/users/me"

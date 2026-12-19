@@ -5,6 +5,8 @@ import Navbar from "../../../components/Navbar";
 import { fetchWordForEdit, updateWord } from "../api";
 import "./WordsPage.css";
 import "./WordFormPage.css";
+import "../../../components/Editorial.css";
+import "./EditorialWords.css";
 
 export default function WordEditPage() {
   const { id } = useParams();

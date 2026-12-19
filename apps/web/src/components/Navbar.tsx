@@ -1,8 +1,10 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../contexts/auth-context";
+import Avatar from "./Avatar";
 import NavbarNotifications from "./NavbarNotifications";
 import "./Navbar.css";
+import "./Editorial.css";
 
 const links = [
   { to: "/", label: "Trang chủ" },
@@ -18,10 +20,40 @@ export default function Navbar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const menuId = useId();
+  const headerRef = useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    function closeDisclosures(event: Event) {
+      const header = headerRef.current;
+      if (!header) return;
+      const escape = event instanceof KeyboardEvent && event.key === "Escape";
+      if (
+        !escape &&
+        (event.type !== "pointerdown" || header.contains(event.target as Node))
+      )
+        return;
+      header.querySelectorAll("details[open]").forEach((element) => {
+        element.removeAttribute("open");
+        if (escape && element.contains(document.activeElement))
+          element.querySelector("summary")?.focus();
+      });
+      if (escape) setMenuOpen(false);
+    }
+    document.addEventListener("keydown", closeDisclosures);
+    document.addEventListener("pointerdown", closeDisclosures);
+    return () => {
+      document.removeEventListener("keydown", closeDisclosures);
+      document.removeEventListener("pointerdown", closeDisclosures);
+    };
+  }, []);
   const [logoutError, setLogoutError] = useState("");
 
-  const closeMenu = () => setMenuOpen(false);
+  const closeMenu = () => {
+    setMenuOpen(false);
+    headerRef.current
+      ?.querySelectorAll("details[open]")
+      .forEach((element) => element.removeAttribute("open"));
+  };
 
   async function handleLogout() {
     setLogoutError("");
@@ -35,7 +67,7 @@ export default function Navbar() {
   }
 
   return (
-    <header className="navbar">
+    <header className="navbar" ref={headerRef}>
       <div className="nav-container">
         <Link
           to="/"
@@ -44,13 +76,15 @@ export default function Navbar() {
           onClick={closeMenu}
         >
           <img
-            src="/logo.png"
+            src="/brand-mark.svg"
             alt=""
             className="brand-logo"
             width="50"
             height="50"
           />
-          <span>YUME</span>
+          <span className="editorial-wordmark">
+            yume<span>.</span>
+          </span>
         </Link>
         <button
           type="button"
@@ -89,14 +123,10 @@ export default function Navbar() {
                   <NavbarNotifications key={`notifications-${user.id}`} />
                   <details className="nav-popover" key={`profile-${user.id}`}>
                     <summary className="nav-button nav-button--outline">
-                      {user.avatarKey && (
-                        <img
-                          src={`/uploads/${user.avatarKey}`}
-                          alt=""
-                          width="24"
-                          height="24"
-                        />
-                      )}
+                      <Avatar
+                        name={user.displayName}
+                        avatarKey={user.avatarKey}
+                      />
                       <span>{user.displayName}</span>
                     </summary>
                     <div className="nav-popover-panel">
