@@ -1,11 +1,15 @@
 # Yume on Azure: Nginx, Compose and Cloudflare Tunnel
 
-The owner approved an initial trial for **one Yume VM**, targeting $0/month, and
-merge after security review and passing CI. Nothing in this directory provisions
-Azure infrastructure automatically. Paid fallbacks and recurring backup services
-remain unapproved.
-Read [COSTS.md](COSTS.md) before choosing a disk or outbound network configuration.
-DevMind, ARM images and a second VM are outside this release.
+Yume runs at `https://yume.quangdung.dev` on the existing Azure VM. This guide
+covers service operations, recovery and the original provisioning procedures.
+Use the deployed release workflow for routine changes; do not repeat bootstrap
+or cutover steps on a running system.
+
+DevMind shares the VM through its own Compose project, network and secrets. Yume
+owns the existing tunnel connector. Preserve the other application's containers
+and routing during releases. Infrastructure changes and paid services require
+separate owner approval; [COSTS.md](COSTS.md) retains planning context. See
+[VERIFICATION.md](VERIFICATION.md) for dated acceptance and incident records.
 
 ## Architecture and responsibilities
 
@@ -335,7 +339,7 @@ VM is authorized.
 
 ## Verification and portability
 
-See [VERIFICATION.md](VERIFICATION.md) for actual checks and outstanding VM gates.
+See [VERIFICATION.md](VERIFICATION.md) for dated local and production acceptance records.
 For a disposable Docker host with working bridges and Node 24:
 
 ```sh
@@ -363,3 +367,81 @@ the tunnel connector, freeze old writes, transfer verified uploads, then test an
 cut over with a single writer. Neon and Mailjet remain unchanged. Replace Azure
 OIDC/Run Command with the new provider's reviewed administration mechanism. Check
 its backup, firewall and billing controls independently.
+
+## Application runtime settings
+
+### Email delivery
+
+`EMAIL_PROVIDER` defaults to SMTP in development and Mailjet when
+`NODE_ENV=production`; an explicit `smtp` or `mailjet` value overrides the default.
+Invalid settings or delivery failure do not silently switch providers. SMTP uses
+`SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`. Mailjet uses backend-only
+`MAILJET_API_KEY`, `MAILJET_API_SECRET` and `MAILJET_SENDER_EMAIL`, with an HTTPS
+`WEB_BASE_URL` for verification links. Keep the sender verified and real values
+in private runtime settings. Apps sharing a Mailjet account share its quota.
+Delivery is not automatically retried. Verification links expire after 30 minutes;
+requests retain the database-coordinated 60-second account cooldown.
+
+### Liveness, readiness and shutdown
+
+`HEALTH_LOG_ENABLED=true` records health status and processing time. Startup logs
+include the listening port and `GIT_COMMIT_SHA` or `RENDER_GIT_COMMIT`, if supplied.
+Health does not query PostgreSQL. Readiness returns `200 {"status":"ready"}` or
+503 with `unavailable` / `draining`, before session middleware.
+
+The readiness pool allows one connection per instance, shares an in-flight probe,
+and bounds connection establishment, client query time and statement execution
+to two seconds each. Its idle connection expires after ten seconds. Budget one
+extra database connection per instance. The Prisma application pool allows five
+seconds for connection establishment and transactions wait up to five seconds
+before starting. These limits bound waiting; they do not guarantee readiness
+during database wake-up. Docker liveness deliberately does not keep Neon awake.
+
+SIGTERM/SIGINT stops accepting new connections, rejects new requests on existing
+connections, waits for active work and closes Prisma/readiness pools.
+`SHUTDOWN_TIMEOUT_MS` defaults to 10000 (allowed range 100–30000). Keep it below
+the platform stop grace period; expiry closes remaining connections and exits 1.
+Interrupted content imports resume through receipts as described in the
+[data-model guide](../../docs/data-model.md#bulk-import-learning-content).
+
+### Request protection
+
+Browser writes validate Origin and Fetch Metadata against `WEB_BASE_URL`.
+Clients without those headers still need normal authentication. Set
+`TRUST_PROXY_HOPS` for the actual path: one for the Nginx-to-Express production
+path, zero locally. Do not allow a shorter route to Express with a larger trust
+value or accept unnormalized caller-supplied proxy headers.
+
+Per-instance IP limits are 20 logins per 15 minutes, five registrations per hour,
+ten verification requests per hour and ten password changes per 15 minutes.
+HTTP 429 includes rate-limit/retry headers. Verification requests also reserve
+a database-backed account cooldown and return a generic 202 response. Scaling
+beyond one instance requires accounting for the per-instance IP limiter.
+
+### Production smoke workflow
+
+Set the repository variable `YUME_PRODUCTION_URL` to the deployed HTTPS origin.
+Run **Actions → Production smoke test → Run workflow**. It checks grammar search,
+detail and a translated example using the seeded pattern `〜は〜です`, independently
+of release CI. Failed browser runs retain screenshots/traces for seven days.
+To run the same check locally:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+YUME_PRODUCTION_URL=https://yume.quangdung.dev pnpm smoke:production
+```
+
+Only run production checks within the authorized scope; use disposable services
+for mutating database, authentication and upload tests. The default combined
+Docker runtime remains available for local verification:
+
+```sh
+docker build -t yume:local .
+bash scripts/smoke-docker.sh yume:local
+```
+
+It serves web/API on port 3000 (`PORT` can override it). A real deployment needs a
+reachable `DATABASE_URL`, matching `WEB_BASE_URL` and applied production Prisma
+migrations before code that depends on them starts. Never run development seed
+or `prisma migrate dev` commands against production.
