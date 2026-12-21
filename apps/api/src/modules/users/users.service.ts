@@ -51,7 +51,7 @@ export async function updateUserStatus(
 ) {
   if (id === actorId && status === "LOCKED")
     throw conflict("Bạn không thể tự khóa tài khoản quản trị.");
-  return prisma.$transaction(async (tx) => {
+  const updated = await prisma.$transaction(async (tx) => {
     // Coordinate status decisions across requests, including two admins trying
     // to lock one another using sessions loaded before either request commits.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(89751106)`;
@@ -94,16 +94,17 @@ export async function updateUserStatus(
       });
     }
 
-    const updated = await tx.user.findUnique({
+    const changedUser = await tx.user.findUnique({
       where: { id },
       select: { ...userListSelect, updatedAt: true },
     });
-    if (status === "LOCKED") await revokeAccountSessions(id);
-    return updated;
+    return changedUser;
   });
+  if (status === "LOCKED" && updated) await revokeAccountSessions(id);
+  return updated;
 }
 export async function deleteUser(id: number) {
-  return prisma.$transaction(async (tx) => {
+  const deleted = await prisma.$transaction(async (tx) => {
     const user = await tx.user.findUnique({
       where: { id },
       select: { id: true, role: true },
@@ -120,8 +121,8 @@ export async function deleteUser(id: number) {
     await tx.user.delete({
       where: { id },
     });
-    await revokeAccountSessions(id);
-
     return true;
   });
+  if (deleted) await revokeAccountSessions(id);
+  return deleted;
 }

@@ -54,6 +54,18 @@ export async function changePassword(
 
   const newHash = await hashPassword(newPass);
 
+  // Commit removal of legacy PostgreSQL sessions before the Redis revocation.
+  // If the password transaction fails after revoking Redis sessions, rolling
+  // back to the older app must not restore sessions it can authenticate.
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+    const current = await tx.user.findUnique({ where: { id: userId } });
+    if (!current || current.passwordHash !== user.passwordHash) {
+      throw unauthorized("Mật khẩu cũ không chính xác");
+    }
+    await tx.session.deleteMany({ where: { userId } });
+  });
+
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
     const current = await tx.user.findUnique({ where: { id: userId } });

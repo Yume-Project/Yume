@@ -142,12 +142,13 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
         await prisma.$disconnect();
       }
     });
-    it("rolls back password and session revocation when the transactional notification fails", async () => {
+    it("does not restore legacy PostgreSQL sessions when commit fails after Redis revocation", async () => {
       const { prisma } = await import("../src/lib/prisma.js");
       const { changePassword } =
         await import("../src/modules/profile/profile.service.js");
       const { redis } = await import("../src/lib/redis.js");
-      const { sessionStoreKeys } = await import("../src/lib/session-store.js");
+      const { issueSession, resolveSessionUserId, sessionStoreKeys } =
+        await import("../src/lib/session-store.js");
       if (redis.status !== "ready")
         await new Promise<void>((resolve) => redis.once("ready", resolve));
       const passwordHash = await hash("OldPassword1", 4);
@@ -160,6 +161,7 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
         },
       });
       const name = `auth_failure_${randomUUID().replaceAll("-", "")}`;
+      const issuedTokenHash = tokenHash();
       try {
         await prisma.session.create({
           data: {
@@ -168,11 +170,16 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
             expiresAt: new Date(Date.now() + 60_000),
           },
         });
+        await issueSession(
+          user.id,
+          issuedTokenHash,
+          new Date(Date.now() + 60_000),
+        );
         await prisma.$executeRawUnsafe(
           `CREATE FUNCTION "${name}"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW."userId" = ${user.id} THEN RAISE EXCEPTION 'forced notification failure'; END IF; RETURN NEW; END $$`,
         );
         await prisma.$executeRawUnsafe(
-          `CREATE TRIGGER "${name}" BEFORE INSERT ON notifications FOR EACH ROW EXECUTE FUNCTION "${name}"()`,
+          `CREATE CONSTRAINT TRIGGER "${name}" AFTER INSERT ON notifications DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "${name}"()`,
         );
         await expect(
           changePassword(user.id, "OldPassword1", "NewPassword1"),
@@ -182,14 +189,18 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
             .passwordHash,
         ).toBe(passwordHash);
         expect(await prisma.session.count({ where: { userId: user.id } })).toBe(
-          1,
+          0,
         );
+        expect(await resolveSessionUserId(issuedTokenHash)).toBeNull();
       } finally {
         await prisma.$executeRawUnsafe(
           `DROP TRIGGER IF EXISTS "${name}" ON notifications`,
         );
         await prisma.$executeRawUnsafe(`DROP FUNCTION IF EXISTS "${name}"()`);
-        await redis.del(sessionStoreKeys.generationKey(user.id));
+        await redis.del(
+          sessionStoreKeys.sessionKey(issuedTokenHash),
+          sessionStoreKeys.generationKey(user.id),
+        );
         await prisma.user.delete({ where: { id: user.id } });
         await prisma.$disconnect();
       }

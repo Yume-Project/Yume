@@ -310,13 +310,13 @@ router.post("/logout", async (req, res, next) => {
     if (sessionToken) {
       const tokenHash = createHash("sha256").update(sessionToken).digest("hex");
 
-      await removeSession(tokenHash);
-
       await prisma.session.deleteMany({
         where: {
           tokenHash,
         },
       });
+
+      await removeSession(tokenHash);
     }
 
     res.clearCookie("yume_session", {

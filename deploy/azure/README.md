@@ -204,14 +204,16 @@ authenticated lookup uses a token `GET` and an account-generation `GET` so no
 script needs to construct a key dynamically. PostgreSQL remains authoritative for
 current user status and role.
 
-The session key stores only the database user ID and a revocation generation;
-the opaque browser token is SHA-256 hashed before it becomes a Redis key. Cookie
-and Redis expiry share the existing seven-day lifetime. A revocation generation
-is retained through that lifetime with a small expiry margin and refreshed when a
-new session is issued.
+The session key stores only the database user ID and a random 128-bit account
+generation; the opaque browser token is SHA-256 hashed before it becomes a Redis
+key. Cookie and Redis expiry share the existing seven-day lifetime. Generation
+keys live slightly longer than the maximum session lifetime. Lookup fails closed
+when a generation key is missing, and a later login creates a fresh random
+generation instead of restoring a default value. A missing or evicted generation
+therefore cannot make an older session valid again.
 Expected Redis work is two `GET`s per authenticated request, one `EVAL` plus its
 three script commands on login, one `EVAL` plus `DEL` on logout, and one `EVAL`
-plus `INCR`/`PEXPIRE` per account-wide revocation. The scripts receive their keys
+plus `SET` per account-wide revocation. The scripts receive their keys
 explicitly; no key scans, new Redis database, new account, migration or new paid
 service is involved. See [Upstash billing](https://upstash.com/docs/redis/overall/billing)
 for how scripts and their internal commands are counted.
@@ -222,7 +224,12 @@ Existing users must sign in again because old PostgreSQL sessions are not copied
 to Redis. New Redis sessions are not written to PostgreSQL; after an image rollback,
 users who signed in since cutover must sign in again. Keep the PostgreSQL table in
 place. Existing logout, password-change and account-lock flows still remove any
-legacy PostgreSQL session rows while invalidating Redis sessions.
+legacy PostgreSQL session rows while invalidating Redis sessions. PostgreSQL
+session deletions commit before a later Redis revocation can invalidate sessions;
+this prevents a failed PostgreSQL transaction followed by image rollback from
+restoring a legacy session the older app would accept. Lock and delete revocations
+run after the PostgreSQL transaction commits, with current user status or row
+absence denying access if Redis revocation fails.
 
 Use a disposable Redis instance for CI and local integration tests. Never aim test
 commands at the shared production database. No Redis service is added to Azure

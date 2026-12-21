@@ -1,4 +1,5 @@
 import type { Redis } from "ioredis";
+import { randomBytes } from "node:crypto";
 import { AppError } from "../errors.js";
 import { redis } from "./redis.js";
 
@@ -6,10 +7,15 @@ const prefix = "yume:session:v1:";
 const maxSessionTtlMs = 7 * 24 * 60 * 60 * 1000;
 
 const issueScript = `
-local generation = redis.call('GET', KEYS[2]) or '0'
-redis.call('SET', KEYS[2], generation, 'PX', tonumber(ARGV[2]) + 1000)
+local generation = redis.call('GET', KEYS[2])
+if not generation then
+  generation = ARGV[3]
+  redis.call('SET', KEYS[2], generation, 'PX', tonumber(ARGV[4]))
+else
+  redis.call('PEXPIRE', KEYS[2], tonumber(ARGV[4]))
+end
 redis.call('SET', KEYS[1], ARGV[1] .. ':' .. generation, 'PX', ARGV[2])
-return 1
+return generation
 `;
 
 const logoutScript = `
@@ -17,9 +23,8 @@ return redis.call('DEL', KEYS[1])
 `;
 
 const revokeAccountScript = `
-local generation = redis.call('INCR', KEYS[1])
-redis.call('PEXPIRE', KEYS[1], ARGV[1])
-return generation
+redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[2])
+return ARGV[1]
 `;
 
 const unavailable = () =>
@@ -51,6 +56,7 @@ export function createSessionStore(client: Pick<Redis, "eval" | "get">) {
         ttlMs > maxSessionTtlMs
       )
         throw new TypeError("Invalid session lifetime");
+      const generationCandidate = randomBytes(16).toString("hex");
       try {
         const result = await client.eval(
           issueScript,
@@ -59,8 +65,11 @@ export function createSessionStore(client: Pick<Redis, "eval" | "get">) {
           generationKey(userId),
           String(userId),
           String(ttlMs),
+          generationCandidate,
+          String(maxSessionTtlMs + 1000),
         );
-        if (result !== 1) throw unavailable();
+        if (typeof result !== "string" || !/^[a-f0-9]{32}$/.test(result))
+          throw unavailable();
       } catch {
         throw unavailable();
       }
@@ -71,11 +80,12 @@ export function createSessionStore(client: Pick<Redis, "eval" | "get">) {
       try {
         const session = await client.get(sessionKey(tokenHash));
         if (!session) return null;
-        const match = /^(\d+):(\d+)$/.exec(session);
+        const match = /^(\d+):([a-f0-9]{32})$/.exec(session);
         if (!match) return null;
         const userId = Number(match[1]);
         if (!Number.isSafeInteger(userId) || userId <= 0) return null;
-        const generation = (await client.get(generationKey(userId))) ?? "0";
+        const generation = await client.get(generationKey(userId));
+        if (!generation) return null;
         return match[2] === generation ? userId : null;
       } catch {
         throw unavailable();
@@ -94,15 +104,16 @@ export function createSessionStore(client: Pick<Redis, "eval" | "get">) {
     async revokeAccountSessions(userId: number) {
       if (!Number.isSafeInteger(userId) || userId <= 0)
         throw new TypeError("Invalid account ID");
+      const generation = randomBytes(16).toString("hex");
       try {
         const result: unknown = await client.eval(
           revokeAccountScript,
           1,
           generationKey(userId),
+          generation,
           String(maxSessionTtlMs + 1000),
         );
-        if (typeof result !== "number" || !Number.isSafeInteger(result))
-          throw unavailable();
+        if (result !== generation) throw unavailable();
       } catch {
         throw unavailable();
       }

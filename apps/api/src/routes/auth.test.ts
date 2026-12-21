@@ -455,6 +455,9 @@ describe("POST /api/auth/logout", () => {
     expect(sessionDeleteManyMock).toHaveBeenCalledWith({
       where: { tokenHash },
     });
+    expect(sessionDeleteManyMock.mock.invocationCallOrder[0]).toBeLessThan(
+      removeSessionMock.mock.invocationCallOrder[0]!,
+    );
     expect(response.headers["set-cookie"]?.[0]).toContain("HttpOnly");
     expect(response.headers["set-cookie"]?.[0]).toContain("Expires=");
   });

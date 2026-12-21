@@ -66,7 +66,7 @@ describe.skipIf(!enabled)("Redis-backed sessions", () => {
       await control!.pttl(sessionStoreKeys.generationKey(userId)),
     ).toBeGreaterThan(await control!.pttl(sessionStoreKeys.sessionKey(hash)));
     expect(await control!.get(sessionStoreKeys.sessionKey(hash))).toMatch(
-      new RegExp(`^${userId}:\\d+$`),
+      new RegExp(`^${userId}:[a-f0-9]{32}$`),
     );
   });
 
@@ -112,6 +112,24 @@ describe.skipIf(!enabled)("Redis-backed sessions", () => {
     const replacement = tokenHash();
     remember(userId, replacement);
     await issueSession(userId, replacement, expiresAt);
+    expect(await resolveSessionUserId(replacement)).toBe(userId);
+  });
+
+  it("fails closed when a revoked account generation key is missing, even after a new login", async () => {
+    const userId = accountId();
+    const revoked = tokenHash();
+    remember(userId, revoked);
+    const expiresAt = new Date(Date.now() + 60_000);
+    await issueSession(userId, revoked, expiresAt);
+    await revokeAccountSessions(userId);
+    await control!.del(sessionStoreKeys.generationKey(userId));
+
+    expect(await resolveSessionUserId(revoked)).toBeNull();
+
+    const replacement = tokenHash();
+    remember(userId, replacement);
+    await issueSession(userId, replacement, expiresAt);
+    expect(await resolveSessionUserId(revoked)).toBeNull();
     expect(await resolveSessionUserId(replacement)).toBe(userId);
   });
 
