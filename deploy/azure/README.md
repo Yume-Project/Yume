@@ -53,17 +53,17 @@ reviewed checkout. It installs Docker's Ubuntu packages, enables Docker and dail
 security updates (without automatic reboot), and installs the files below. It
 creates no Azure resources. Schedule and verify security reboots manually.
 
-| Path/process                            | Owner / purpose                                   |
-| --------------------------------------- | ------------------------------------------------- |
-| `/etc/yume`                             | root, 0700; secret files live here                |
-| `/etc/yume/api.env`                     | root, 0600; existing database/email configuration |
-| `/etc/yume/tunnel.token`                | UID 65532, 0400; only connector needs read access |
-| `/srv/yume/compose.yaml`                | root-managed reviewed service definition          |
-| `/srv/yume/bin/deploy`, `backup`        | root, 0750; privileged operations                 |
-| `/srv/yume/release.env`, `previous.env` | root, 0600; current/previous image digests        |
-| `/srv/yume/data/uploads`                | UID/GID 1000, 0750; durable avatar files          |
-| API / Nginx / connector                 | UID 1000 / 101 / 65532 respectively               |
-| Docker / backup systemd service         | root; Docker access is effectively root access    |
+| Path/process                            | Owner / purpose                                     |
+| --------------------------------------- | --------------------------------------------------- |
+| `/etc/yume`                             | root, 0700; secret files live here                  |
+| `/etc/yume/api.env`                     | root, 0600; database, Redis and email configuration |
+| `/etc/yume/tunnel.token`                | UID 65532, 0400; only connector needs read access   |
+| `/srv/yume/compose.yaml`                | root-managed reviewed service definition            |
+| `/srv/yume/bin/deploy`, `backup`        | root, 0750; privileged operations                   |
+| `/srv/yume/release.env`, `previous.env` | root, 0600; current/previous image digests          |
+| `/srv/yume/data/uploads`                | UID/GID 1000, 0750; durable avatar files            |
+| API / Nginx / connector                 | UID 1000 / 101 / 65532 respectively                 |
+| Docker / backup systemd service         | root; Docker access is effectively root access      |
 
 Rootless application processes have read-only container roots, all capabilities
 dropped, no privilege escalation, bounded logs and restart policies. Temporary
@@ -170,8 +170,8 @@ confirm compatibility when choosing an older image pair.
 
 ## First release and manual operations
 
-Populate `/etc/yume/api.env` from `api.env.example`, retaining existing Neon and
-Mailjet values privately. Preserve any existing `CONTENT_IMPORT_PREVIEW_SECRET`
+Populate `/etc/yume/api.env` from `api.env.example`, retaining existing Neon,
+Redis and Mailjet values privately. Preserve any existing `CONTENT_IMPORT_PREVIEW_SECRET`
 so restarts do not invalidate previews unexpectedly. Use the exact public
 `WEB_BASE_URL=https://yume.quangdung.dev`. Never copy the example placeholders.
 
@@ -185,8 +185,48 @@ pnpm --filter api exec prisma migrate deploy --config prisma7.config.ts
 ```
 
 Do not run seeds, reset the database or use `migrate dev` on production. This patch
-contains no new schema migration. Session tokens remain in Neon; changing the
-hostname still requires browser login because cookies are scoped to the host.
+contains no new schema migration.
+
+## Redis session store
+
+Yume shares the existing DevMind Upstash Redis database over TLS. Keep Yume data
+under `yume:session:v1:`; do not change Redis database settings or use broad
+cleanup commands. `REDIS_URL` belongs only in the existing root-owned,
+0600 `/etc/yume/api.env` file. Enter it through the approved secure host-secret
+process. Do not put it in GitHub workflow inputs, release metadata, command-line
+arguments, logs, deployment output or repository files. The checked-in example
+uses only a local development URL.
+
+Configure `REDIS_URL` before deploying the Redis-session API image. The API uses
+the existing ioredis TCP/TLS connection, bounded request timeouts and fail-closed
+authentication. Session issue and revocation each use one short atomic Lua call;
+authenticated lookup uses a token `GET` and an account-generation `GET` so no
+script needs to construct a key dynamically. PostgreSQL remains authoritative for
+current user status and role.
+
+The session key stores only the database user ID and a revocation generation;
+the opaque browser token is SHA-256 hashed before it becomes a Redis key. Cookie
+and Redis expiry share the existing seven-day lifetime. A revocation generation
+is retained through that lifetime with a small expiry margin and refreshed when a
+new session is issued.
+Expected Redis work is two `GET`s per authenticated request, one `EVAL` plus its
+three script commands on login, one `EVAL` plus `DEL` on logout, and one `EVAL`
+plus `INCR`/`PEXPIRE` per account-wide revocation. The scripts receive their keys
+explicitly; no key scans, new Redis database, new account, migration or new paid
+service is involved. See [Upstash billing](https://upstash.com/docs/redis/overall/billing)
+for how scripts and their internal commands are counted.
+
+No data migration is performed. The PostgreSQL `sessions` table and its existing
+rows remain for rollback, but Redis is authoritative after the new image starts.
+Existing users must sign in again because old PostgreSQL sessions are not copied
+to Redis. New Redis sessions are not written to PostgreSQL; after an image rollback,
+users who signed in since cutover must sign in again. Keep the PostgreSQL table in
+place. Existing logout, password-change and account-lock flows still remove any
+legacy PostgreSQL session rows while invalidating Redis sessions.
+
+Use a disposable Redis instance for CI and local integration tests. Never aim test
+commands at the shared production database. No Redis service is added to Azure
+Compose and no production keys are touched by build or test workflows.
 
 Host commands (run as root; replace placeholders with actual reviewed digests):
 

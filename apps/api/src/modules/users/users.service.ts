@@ -1,6 +1,7 @@
 import type { UserListQuery } from "@app/shared";
 import { conflict, forbidden } from "../../errors.js";
 import { prisma } from "../../lib/prisma.js";
+import { revokeAccountSessions } from "../../lib/session-store.js";
 
 // Never select passwordHash: these fields are sent to the admin UI.
 const userListSelect = {
@@ -93,10 +94,12 @@ export async function updateUserStatus(
       });
     }
 
-    return tx.user.findUnique({
+    const updated = await tx.user.findUnique({
       where: { id },
       select: { ...userListSelect, updatedAt: true },
     });
+    if (status === "LOCKED") await revokeAccountSessions(id);
+    return updated;
   });
 }
 export async function deleteUser(id: number) {
@@ -117,6 +120,7 @@ export async function deleteUser(id: number) {
     await tx.user.delete({
       where: { id },
     });
+    await revokeAccountSessions(id);
 
     return true;
   });

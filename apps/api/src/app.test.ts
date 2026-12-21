@@ -2,12 +2,14 @@ import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
-  sessionFindFirstMock,
+  resolveSessionUserIdMock,
+  sessionUserFindUniqueMock,
   flashcardDeckFindManyMock,
   flashcardDeckFindFirstMock,
   flashcardDeckCountMock,
 } = vi.hoisted(() => ({
-  sessionFindFirstMock: vi.fn(),
+  resolveSessionUserIdMock: vi.fn(),
+  sessionUserFindUniqueMock: vi.fn(),
   flashcardDeckFindManyMock: vi.fn(),
   flashcardDeckFindFirstMock: vi.fn(),
   flashcardDeckCountMock: vi.fn(),
@@ -15,7 +17,7 @@ const {
 
 vi.mock("./lib/prisma.js", () => ({
   prisma: {
-    session: { findFirst: sessionFindFirstMock },
+    user: { findUnique: sessionUserFindUniqueMock },
     $transaction: vi.fn((queries: Promise<unknown>[]) => Promise.all(queries)),
     flashcardDeck: {
       findMany: flashcardDeckFindManyMock,
@@ -25,14 +27,17 @@ vi.mock("./lib/prisma.js", () => ({
   },
 }));
 
+vi.mock("./lib/session-store.js", () => ({
+  resolveSessionUserId: resolveSessionUserIdMock,
+}));
+
 import { createApp } from "./app.js";
 
 beforeEach(() => {
   vi.clearAllMocks();
   flashcardDeckCountMock.mockResolvedValue(0);
-  sessionFindFirstMock.mockResolvedValue({
-    user: { id: 42, role: "USER" },
-  });
+  resolveSessionUserIdMock.mockResolvedValue(42);
+  sessionUserFindUniqueMock.mockResolvedValue({ id: 42, role: "USER" });
 });
 
 describe("GET /api/health", () => {
@@ -42,7 +47,7 @@ describe("GET /api/health", () => {
       .set("Cookie", "yume_session=valid-token");
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: "ok" });
-    expect(sessionFindFirstMock).not.toHaveBeenCalled();
+    expect(resolveSessionUserIdMock).not.toHaveBeenCalled();
   });
 
   it("logs probe timing when enabled without including request data", async () => {
@@ -117,8 +122,10 @@ describe("GET /api/flashcards/decks", () => {
       [42, 4],
       [99, 5],
     ]) {
-      sessionFindFirstMock.mockResolvedValueOnce({
-        user: { id: userId, role: "USER" },
+      resolveSessionUserIdMock.mockResolvedValueOnce(userId);
+      sessionUserFindUniqueMock.mockResolvedValueOnce({
+        id: userId,
+        role: "USER",
       });
       flashcardDeckCountMock.mockResolvedValueOnce(4);
       flashcardDeckFindManyMock.mockResolvedValueOnce([
@@ -358,7 +365,7 @@ describe("GET /api/flashcards/decks/:deckId/learning", () => {
   });
 
   it("does not allow guests to start a learning session", async () => {
-    sessionFindFirstMock.mockResolvedValue(null);
+    resolveSessionUserIdMock.mockResolvedValue(null);
 
     const res = await request(createApp()).get(
       "/api/flashcards/decks/9/learning",
@@ -368,10 +375,24 @@ describe("GET /api/flashcards/decks/:deckId/learning", () => {
     expect(flashcardDeckFindFirstMock).not.toHaveBeenCalled();
   });
 
-  it("does not allow administrators to use the learner endpoint", async () => {
-    sessionFindFirstMock.mockResolvedValue({
-      user: { id: 42, role: "ADMIN" },
+  it("checks current PostgreSQL account status after resolving a Redis session", async () => {
+    sessionUserFindUniqueMock.mockResolvedValue(null);
+
+    const res = await request(createApp())
+      .get("/api/flashcards/decks/9/learning")
+      .set("Cookie", "yume_session=valid-token");
+
+    expect(res.status).toBe(401);
+    expect(resolveSessionUserIdMock).toHaveBeenCalledOnce();
+    expect(sessionUserFindUniqueMock).toHaveBeenCalledWith({
+      where: { id: 42, status: "ACTIVE" },
+      select: { id: true, role: true },
     });
+    expect(flashcardDeckFindFirstMock).not.toHaveBeenCalled();
+  });
+
+  it("does not allow administrators to use the learner endpoint", async () => {
+    sessionUserFindUniqueMock.mockResolvedValue({ id: 42, role: "ADMIN" });
 
     const res = await request(createApp())
       .get("/api/flashcards/decks/9/learning")

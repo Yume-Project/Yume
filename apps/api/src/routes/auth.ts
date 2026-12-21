@@ -1,6 +1,7 @@
 import { reserveVerificationToken } from "../lib/verification-tokens.js";
 import { Router } from "express";
 import { createLoginSession } from "../lib/login-session.js";
+import { removeSession } from "../lib/session-store.js";
 import { requireAuth } from "../middleware/auth.js";
 import { hashPassword, verifyPassword } from "../lib/passwords.js";
 import { createHash, randomBytes } from "node:crypto";
@@ -308,6 +309,8 @@ router.post("/logout", async (req, res, next) => {
 
     if (sessionToken) {
       const tokenHash = createHash("sha256").update(sessionToken).digest("hex");
+
+      await removeSession(tokenHash);
 
       await prisma.session.deleteMany({
         where: {

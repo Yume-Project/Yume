@@ -7,6 +7,7 @@ import sharp from "sharp";
 
 import { badRequest, unauthorized } from "../../errors.js";
 import type { UpdateProfileInput } from "@app/shared";
+import { revokeAccountSessions } from "../../lib/session-store.js";
 
 const profileSelect = {
   id: true,
@@ -71,6 +72,7 @@ export async function changePassword(
         payload: { message: "Mật khẩu của bạn đã được thay đổi thành công." },
       },
     });
+    await revokeAccountSessions(userId);
   });
 }
 
