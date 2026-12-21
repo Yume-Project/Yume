@@ -66,7 +66,11 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
             table: "kanji",
             rows: kanji,
             update: (id: number) =>
-              updateKanji(id, { character: marker + id, jlpt: 5 }, actorId),
+              updateKanji(
+                id,
+                { character: `${marker}-edited-${id}`, jlpt: 5 },
+                actorId,
+              ),
           },
         ];
         for (const item of cases) {

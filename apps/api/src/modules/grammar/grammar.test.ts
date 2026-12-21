@@ -4,6 +4,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "../../types.js";
 import { Prisma } from "../../../generated/prisma/client.js";
+import { AppError } from "../../errors.js";
 
 const {
   findManyMock,
@@ -12,7 +13,8 @@ const {
   createMock,
   updateMock,
   deleteMock,
-  sessionFindFirstMock,
+  resolveSessionUserIdMock,
+  sessionUserFindUniqueMock,
   transactionMock,
   queryRawMock,
 } = vi.hoisted(() => ({
@@ -22,7 +24,8 @@ const {
   createMock: vi.fn(),
   updateMock: vi.fn(),
   deleteMock: vi.fn(),
-  sessionFindFirstMock: vi.fn(),
+  resolveSessionUserIdMock: vi.fn(),
+  sessionUserFindUniqueMock: vi.fn(),
   transactionMock: vi.fn(),
   queryRawMock: vi.fn(),
 }));
@@ -42,10 +45,14 @@ vi.mock("../../lib/prisma.js", () => ({
       create: vi.fn(),
       deleteMany: vi.fn(),
     },
-    session: { findFirst: sessionFindFirstMock },
+    user: { findUnique: sessionUserFindUniqueMock },
     $transaction: transactionMock,
     $queryRaw: queryRawMock,
   },
+}));
+
+vi.mock("../../lib/session-store.js", () => ({
+  resolveSessionUserId: resolveSessionUserIdMock,
 }));
 
 import { loadSession } from "../../middleware/load-session.js";
@@ -72,6 +79,8 @@ function makeApp(user?: AuthUser, withSessionMiddleware = false) {
 }
 
 beforeEach(() => {
+  resolveSessionUserIdMock.mockResolvedValue(1);
+  sessionUserFindUniqueMock.mockResolvedValue({ id: 1, role: "ADMIN" });
   transactionMock.mockImplementation(async (work) =>
     Array.isArray(work)
       ? Promise.all(work)
@@ -288,7 +297,7 @@ describe("POST /api/grammar", () => {
   });
 
   it("returns 503 when loadSession cannot connect to the database", async () => {
-    sessionFindFirstMock.mockRejectedValue(
+    sessionUserFindUniqueMock.mockRejectedValue(
       Object.assign(new Error("session query failed"), {
         code: "ECONNREFUSED",
       }),
@@ -302,6 +311,22 @@ describe("POST /api/grammar", () => {
     expect(res.status).toBe(503);
     expect(res.body.error.code).toBe("DATABASE_UNAVAILABLE");
     expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the session store is unavailable", async () => {
+    resolveSessionUserIdMock.mockRejectedValue(
+      new AppError(503, "INTERNAL", "Authentication service unavailable"),
+    );
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await request(makeApp(undefined, true))
+      .post("/api/grammar")
+      .set("Cookie", "yume_session=valid-session")
+      .send(input);
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe("INTERNAL");
+    expect(createMock).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 
   it("returns 503 for a recognized database connection error in the service", async () => {

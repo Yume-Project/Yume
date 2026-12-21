@@ -21,15 +21,15 @@ workspace, with tools for administrators to maintain the learning catalog.
 
 ## Tech stack
 
-| Area       | Technologies                                             |
-| ---------- | -------------------------------------------------------- |
-| Frontend   | React 19, TypeScript, Vite, React Router, TanStack Query |
-| API        | Node.js 24, Express 5, TypeScript, Zod, Helmet           |
-| Data       | PostgreSQL 17, Prisma 7; Neon in production              |
-| Email      | Mailpit/SMTP locally; Mailjet HTTPS API in production    |
-| Testing    | Vitest, Supertest, Playwright, Bruno                     |
-| Tooling    | pnpm, oxlint, oxfmt, GitHub Actions                      |
-| Deployment | Azure VM, Docker Compose, Nginx, Cloudflare Tunnel, GHCR |
+| Area       | Technologies                                                |
+| ---------- | ----------------------------------------------------------- |
+| Frontend   | React 19, TypeScript, Vite, React Router, TanStack Query    |
+| API        | Node.js 24, Express 5, TypeScript, Zod, Helmet              |
+| Data       | PostgreSQL 17, Prisma 7; Neon in production; Redis sessions |
+| Email      | Mailpit/SMTP locally; Mailjet HTTPS API in production       |
+| Testing    | Vitest, Supertest, Playwright, Bruno                        |
+| Tooling    | pnpm, oxlint, oxfmt, GitHub Actions                         |
+| Deployment | Azure VM, Docker Compose, Nginx, Cloudflare Tunnel, GHCR    |
 
 ## Architecture
 
@@ -43,15 +43,17 @@ flowchart LR
         API --> Uploads[Persistent avatar files]
     end
     API -->|TLS| DB[(Neon PostgreSQL)]
+    API -->|TLS| Redis[(Shared Upstash Redis)]
     API -->|HTTPS| Mail[Mailjet]
 ```
 
 - **Shared contracts:** `packages/shared` supplies API types and Zod schemas to
   both apps. The frontend uses relative `/api` and `/uploads` URLs; Vite proxies
   them locally and Nginx routes them in production.
-- **Server-side access control:** session cookies reference revocable database
-  sessions, with token hashes stored instead of raw tokens. Administrator checks
-  run in the API; browser writes also validate Origin and Fetch Metadata.
+- **Server-side access control:** opaque HttpOnly cookies reference expiring,
+  revocable Redis sessions stored by token hash. PostgreSQL remains authoritative
+  for users, roles and account status. Administrator checks run in the API;
+  browser writes also validate Origin and Fetch Metadata.
 - **Transactional content changes:** supported admin mutations commit their audit
   record with the content change. Bulk deletion uses preview/apply confirmation;
   imports use source IDs and receipts to support safe retries.
@@ -89,6 +91,7 @@ database; never run seed or development migration commands against production.
 | Web           | http://localhost:5173 |
 | API           | http://localhost:3000 |
 | PostgreSQL    | `localhost:5433`      |
+| Redis         | `localhost:6379`      |
 | Mailpit inbox | http://localhost:8025 |
 
 For later sessions, run `docker compose up -d` and `pnpm dev`.
@@ -102,6 +105,7 @@ from host port 5433 to container port 5432.
 | Setting            | Purpose                                                   |
 | ------------------ | --------------------------------------------------------- |
 | `DATABASE_URL`     | PostgreSQL connection used by Prisma and readiness checks |
+| `REDIS_URL`        | Redis connection used by authenticated sessions           |
 | `WEB_BASE_URL`     | Browser origin for request protection and email links     |
 | `API_PROXY_TARGET` | Vite proxy destination, configured in `apps/web/.env`     |
 | `EMAIL_PROVIDER`   | `smtp` locally or `mailjet` for production delivery       |

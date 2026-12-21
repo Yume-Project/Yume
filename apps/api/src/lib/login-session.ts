@@ -1,4 +1,5 @@
 import { prisma } from "./prisma.js";
+import { issueSession } from "./session-store.js";
 
 // bcrypt runs before this transaction; recheck the exact credential under the
 // same user-row lock taken by password changes before issuing a session.
@@ -18,7 +19,7 @@ export async function createLoginSession(
       !current.emailVerifiedAt
     )
       return false;
-    await tx.session.create({ data: { userId, tokenHash, expiresAt } });
+    await issueSession(userId, tokenHash, expiresAt);
     return true;
   });
 }

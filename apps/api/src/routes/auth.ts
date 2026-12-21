@@ -1,6 +1,7 @@
 import { reserveVerificationToken } from "../lib/verification-tokens.js";
 import { Router } from "express";
 import { createLoginSession } from "../lib/login-session.js";
+import { removeSession } from "../lib/session-store.js";
 import { requireAuth } from "../middleware/auth.js";
 import { hashPassword, verifyPassword } from "../lib/passwords.js";
 import { createHash, randomBytes } from "node:crypto";
@@ -314,6 +315,8 @@ router.post("/logout", async (req, res, next) => {
           tokenHash,
         },
       });
+
+      await removeSession(tokenHash);
     }
 
     res.clearCookie("yume_session", {

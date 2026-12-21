@@ -24,7 +24,7 @@ smoke_port=$(node --input-type=module -e '
 compose() { docker compose --project-name "$project" "$@"; }
 cleanup() {
   local status=$?
-  if (( status != 0 )); then compose logs --tail 40 api nginx >&2 || true; fi
+  if (( status != 0 )); then compose logs --tail 40 api nginx redis >&2 || true; fi
   compose down --volumes --remove-orphans >/dev/null 2>&1 || true
   rm -rf -- "$temporary"
 }
@@ -35,6 +35,7 @@ chmod 0777 "$temporary/uploads" "$temporary/evidence"
 printf 'not-a-real-token' > "$temporary/tunnel.token"
 cat > "$API_ENV_FILE" <<'ENV'
 DATABASE_URL=postgresql://app:disposable-test-only@db:5432/app
+REDIS_URL=redis://redis:6379
 WEB_BASE_URL=http://localhost
 EMAIL_PROVIDER=smtp
 SMTP_HOST=mailpit
@@ -57,6 +58,13 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     networks: [app, edge]
+  redis:
+    image: redis:7-alpine
+    networks: [app]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 1s
+      retries: 30
   api:
     healthcheck:
       interval: 1s
@@ -88,7 +96,7 @@ services:
       - $repo/scripts/smoke-nginx.mjs:/checks/smoke-nginx.mjs:ro
 YAML
 
-compose up -d --wait --wait-timeout 90 db mailpit nginx
+compose up -d --wait --wait-timeout 90 db mailpit redis nginx
 export PUBLIC_ORIGIN
 PUBLIC_ORIGIN="http://localhost:$(compose port nginx 8080 | sed 's/.*://')"
 printf '\nWEB_BASE_URL=%s\n' "$PUBLIC_ORIGIN" >> "$API_ENV_FILE"

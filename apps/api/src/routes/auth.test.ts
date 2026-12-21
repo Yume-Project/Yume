@@ -1,7 +1,10 @@
 import express from "express";
+import cookieParser from "cookie-parser";
+import { createHash } from "node:crypto";
 import request from "supertest";
 import { hash } from "bcryptjs";
 import { verifyPassword } from "../lib/passwords.js";
+import { AppError } from "../errors.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -13,6 +16,9 @@ const {
   verificationTokenUpdateManyMock,
   userUpdateMock,
   transactionMock,
+  issueSessionMock,
+  removeSessionMock,
+  sessionDeleteManyMock,
 } = vi.hoisted(() => ({
   findUniqueMock: vi.fn(),
   createMock: vi.fn(),
@@ -22,6 +28,14 @@ const {
   verificationTokenUpdateManyMock: vi.fn(),
   userUpdateMock: vi.fn(),
   transactionMock: vi.fn(),
+  issueSessionMock: vi.fn(),
+  removeSessionMock: vi.fn(),
+  sessionDeleteManyMock: vi.fn(),
+}));
+
+vi.mock("../lib/session-store.js", () => ({
+  issueSession: issueSessionMock,
+  removeSession: removeSessionMock,
 }));
 
 vi.mock("../modules/notifications/notifications.service.js", () => ({
@@ -41,6 +55,7 @@ vi.mock("../lib/prisma.js", () => ({
       updateMany: verificationTokenUpdateManyMock,
     },
     $transaction: transactionMock,
+    session: { deleteMany: sessionDeleteManyMock },
   },
 }));
 
@@ -54,6 +69,7 @@ import { errorHandler, notFoundHandler } from "../middleware/error.js";
 function makeApp() {
   const app = express();
   app.use(express.json());
+  app.use(cookieParser());
   app.use("/api/auth", authRouter);
   app.use(notFoundHandler);
   app.use(errorHandler);
@@ -340,7 +356,6 @@ describe("POST /api/auth/verification/confirm", () => {
 });
 
 describe("POST /api/auth/login credential recheck", () => {
-  const sessionCreate = vi.fn();
   let fixture: {
     id: number;
     email: string;
@@ -362,12 +377,11 @@ describe("POST /api/auth/login credential recheck", () => {
       emailVerifiedAt: new Date(),
     };
     findUniqueMock.mockResolvedValue(fixture);
-    sessionCreate.mockResolvedValue({ id: 1 });
+    issueSessionMock.mockResolvedValue(undefined);
     transactionMock.mockImplementation((write) =>
       write({
         $queryRaw: vi.fn().mockResolvedValue([{ id: 10 }]),
         user: { findUnique: findUniqueMock },
-        session: { create: sessionCreate },
       }),
     );
   });
@@ -377,7 +391,16 @@ describe("POST /api/auth/login credential recheck", () => {
       .send({ email: fixture.email, password: "Password123" });
     expect(response.status).toBe(200);
     expect(response.headers["set-cookie"]?.[0]).toContain("yume_session=");
-    expect(sessionCreate).toHaveBeenCalledOnce();
+    expect(issueSessionMock).toHaveBeenCalledOnce();
+    const token = response.headers["set-cookie"]?.[0].match(
+      /yume_session=([a-f0-9]{64})/,
+    )?.[1];
+    expect(token).toBeDefined();
+    expect(issueSessionMock).toHaveBeenCalledWith(
+      fixture.id,
+      createHash("sha256").update(token!).digest("hex"),
+      expect.any(Date),
+    );
   });
   it.each(["password", "locked", "deleted"])(
     "does not issue a session after concurrent %s changes",
@@ -397,7 +420,45 @@ describe("POST /api/auth/login credential recheck", () => {
         .send({ email: fixture.email, password: "Password123" });
       expect(response.status).toBe(401);
       expect(response.headers["set-cookie"]).toBeUndefined();
-      expect(sessionCreate).not.toHaveBeenCalled();
+      expect(issueSessionMock).not.toHaveBeenCalled();
     },
   );
+
+  it("does not issue a cookie when Redis cannot persist the session", async () => {
+    issueSessionMock.mockRejectedValue(
+      new AppError(503, "INTERNAL", "Authentication service unavailable"),
+    );
+    const response = await request(makeApp())
+      .post("/api/auth/login")
+      .send({ email: fixture.email, password: "Password123" });
+    expect(response.status).toBe(503);
+    expect(response.headers["set-cookie"]).toBeUndefined();
+  });
+});
+
+describe("POST /api/auth/logout", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    removeSessionMock.mockResolvedValue(undefined);
+    sessionDeleteManyMock.mockResolvedValue({ count: 0 });
+  });
+
+  it("revokes the hashed session and clears the HttpOnly cookie", async () => {
+    const token = "opaque-session-token";
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const response = await request(makeApp())
+      .post("/api/auth/logout")
+      .set("Cookie", `yume_session=${token}`)
+      .expect(200);
+
+    expect(removeSessionMock).toHaveBeenCalledWith(tokenHash);
+    expect(sessionDeleteManyMock).toHaveBeenCalledWith({
+      where: { tokenHash },
+    });
+    expect(sessionDeleteManyMock.mock.invocationCallOrder[0]).toBeLessThan(
+      removeSessionMock.mock.invocationCallOrder[0]!,
+    );
+    expect(response.headers["set-cookie"]?.[0]).toContain("HttpOnly");
+    expect(response.headers["set-cookie"]?.[0]).toContain("Expires=");
+  });
 });

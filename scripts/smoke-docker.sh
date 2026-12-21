@@ -4,7 +4,8 @@ set -euo pipefail
 image=${1:?Usage: bash scripts/smoke-docker.sh IMAGE}
 # The health route needs a valid URL at startup, but does not query PostgreSQL.
 container=$(docker run -d -p 127.0.0.1::3000 \
-  -e DATABASE_URL=postgresql://smoke:smoke@127.0.0.1:5432/smoke "$image")
+  -e DATABASE_URL=postgresql://smoke:smoke@127.0.0.1:5432/smoke \
+  -e REDIS_URL=redis://127.0.0.1:6379 "$image")
 
 cleanup() {
   local status=$?

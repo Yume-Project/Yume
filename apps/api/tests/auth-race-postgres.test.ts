@@ -1,7 +1,10 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { hash } from "bcryptjs";
 import { verifyPassword } from "../src/lib/passwords.js";
 import { describe, expect, it } from "vitest";
+
+const tokenHash = () =>
+  createHash("sha256").update(randomBytes(32)).digest("hex");
 
 // These tests use a disposable database, just like the other PostgreSQL suites.
 describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
@@ -11,6 +14,10 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
       const { prisma } = await import("../src/lib/prisma.js");
       const { createLoginSession } =
         await import("../src/lib/login-session.js");
+      const { redis } = await import("../src/lib/redis.js");
+      const { sessionStoreKeys } = await import("../src/lib/session-store.js");
+      if (redis.status !== "ready")
+        await new Promise<void>((resolve) => redis.once("ready", resolve));
       const oldHash = await hash("OldPassword1", 4);
       const newHash = await hash("NewPassword1", 4);
       const user = await prisma.user.create({
@@ -29,6 +36,7 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
       const gate = new Promise<void>((resolve) => {
         release = resolve;
       });
+      const nextTokenHash = tokenHash();
       const changing = prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR UPDATE`;
         locked();
@@ -58,13 +66,17 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
           createLoginSession(
             user.id,
             newHash,
-            randomUUID(),
+            nextTokenHash,
             new Date(Date.now() + 60_000),
           ),
         ).resolves.toBe(true);
       } finally {
         release();
         await changing.catch(() => {});
+        await redis.del(
+          sessionStoreKeys.sessionKey(nextTokenHash),
+          sessionStoreKeys.generationKey(user.id),
+        );
         await prisma.user.delete({ where: { id: user.id } });
         await prisma.$disconnect();
       }
@@ -76,6 +88,11 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
         await import("../src/lib/login-session.js");
       const { changePassword } =
         await import("../src/modules/profile/profile.service.js");
+      const { redis } = await import("../src/lib/redis.js");
+      const { sessionStoreKeys, resolveSessionUserId } =
+        await import("../src/lib/session-store.js");
+      if (redis.status !== "ready")
+        await new Promise<void>((resolve) => redis.once("ready", resolve));
       const passwordHash = await hash("OldPassword1", 4);
       const user = await prisma.user.create({
         data: {
@@ -85,16 +102,19 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
           emailVerifiedAt: new Date(),
         },
       });
+      const issuedTokenHash = tokenHash();
       try {
         await expect(
           createLoginSession(
             user.id,
             passwordHash,
-            randomUUID(),
+            issuedTokenHash,
             new Date(Date.now() + 60_000),
           ),
         ).resolves.toBe(true);
+        expect(await resolveSessionUserId(issuedTokenHash)).toBe(user.id);
         await changePassword(user.id, "OldPassword1", "NewPassword1");
+        expect(await resolveSessionUserId(issuedTokenHash)).toBeNull();
         expect(await prisma.session.count({ where: { userId: user.id } })).toBe(
           0,
         );
@@ -114,14 +134,23 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
           }),
         ).toBe(1);
       } finally {
+        await redis.del(
+          sessionStoreKeys.sessionKey(issuedTokenHash),
+          sessionStoreKeys.generationKey(user.id),
+        );
         await prisma.user.delete({ where: { id: user.id } });
         await prisma.$disconnect();
       }
     });
-    it("rolls back password and session revocation when the transactional notification fails", async () => {
+    it("does not restore legacy PostgreSQL sessions when commit fails after Redis revocation", async () => {
       const { prisma } = await import("../src/lib/prisma.js");
       const { changePassword } =
         await import("../src/modules/profile/profile.service.js");
+      const { redis } = await import("../src/lib/redis.js");
+      const { issueSession, resolveSessionUserId, sessionStoreKeys } =
+        await import("../src/lib/session-store.js");
+      if (redis.status !== "ready")
+        await new Promise<void>((resolve) => redis.once("ready", resolve));
       const passwordHash = await hash("OldPassword1", 4);
       const user = await prisma.user.create({
         data: {
@@ -132,6 +161,7 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
         },
       });
       const name = `auth_failure_${randomUUID().replaceAll("-", "")}`;
+      const issuedTokenHash = tokenHash();
       try {
         await prisma.session.create({
           data: {
@@ -140,11 +170,16 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
             expiresAt: new Date(Date.now() + 60_000),
           },
         });
+        await issueSession(
+          user.id,
+          issuedTokenHash,
+          new Date(Date.now() + 60_000),
+        );
         await prisma.$executeRawUnsafe(
           `CREATE FUNCTION "${name}"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW."userId" = ${user.id} THEN RAISE EXCEPTION 'forced notification failure'; END IF; RETURN NEW; END $$`,
         );
         await prisma.$executeRawUnsafe(
-          `CREATE TRIGGER "${name}" BEFORE INSERT ON notifications FOR EACH ROW EXECUTE FUNCTION "${name}"()`,
+          `CREATE CONSTRAINT TRIGGER "${name}" AFTER INSERT ON notifications DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "${name}"()`,
         );
         await expect(
           changePassword(user.id, "OldPassword1", "NewPassword1"),
@@ -154,13 +189,18 @@ describe.skipIf(process.env.AUTH_RACE_DB_TEST !== "1")(
             .passwordHash,
         ).toBe(passwordHash);
         expect(await prisma.session.count({ where: { userId: user.id } })).toBe(
-          1,
+          0,
         );
+        expect(await resolveSessionUserId(issuedTokenHash)).toBeNull();
       } finally {
         await prisma.$executeRawUnsafe(
           `DROP TRIGGER IF EXISTS "${name}" ON notifications`,
         );
         await prisma.$executeRawUnsafe(`DROP FUNCTION IF EXISTS "${name}"()`);
+        await redis.del(
+          sessionStoreKeys.sessionKey(issuedTokenHash),
+          sessionStoreKeys.generationKey(user.id),
+        );
         await prisma.user.delete({ where: { id: user.id } });
         await prisma.$disconnect();
       }
